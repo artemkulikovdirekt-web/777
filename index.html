@@ -730,6 +730,8 @@
   </div>
 
   <script src="npc_rig_player.js"></script>
+  <script src="dialog_ui.js"></script>
+  <script src="cards_3d.js"></script>
   <script>
     /* 0. СБРОС ПРОГРЕССА КОСТЕЙ */
     const DEFAULT_OWNED_COUNTS = [6, 0, 0, 0, 0, 0, 0, 0];
@@ -785,7 +787,8 @@
     function isUiBusy() {
       return Boolean(
         state.isWalking || cardActivatingLock || cabinetTakeLock ||
-        isOchkoModalOpen || isOpeningBrochure || isClosingBrochure || isMenuOpen
+        isOchkoModalOpen || isOpeningBrochure || isClosingBrochure || isMenuOpen ||
+        Boolean(window.GameSettings && typeof window.GameSettings.isOpen === "function" && window.GameSettings.isOpen())
       );
     }
 
@@ -1216,6 +1219,7 @@
       });
 
       setBackButtonTarget(null);
+      if (window.SceneCamera && typeof window.SceneCamera.reset === "function") window.SceneCamera.reset();
       slotA.className = "scene-slot current";
       slotB.className = "scene-slot outgoing";
       applyBackgroundToSlot(slotA, "bedroom", true);
@@ -1259,7 +1263,7 @@
         if (hasActiveGameSession) performFullGameRestart();
         else startNewGameWithPreloader();
       } else if (action === "settings") {
-        showMenuToast("Дополнительные настройки появятся позже.");
+        if (window.GameSettings && typeof window.GameSettings.open === "function") window.GameSettings.open(); else showMenuToast("Дополнительные настройки появятся позже.");
       } else if (action === "load") {
         showMenuToast("Сохранённых игр пока нет.");
       }
@@ -2324,7 +2328,14 @@
       }, delayMs);
     }
 
-    const setEventText = (t) => { document.getElementById("narrative-text").textContent = t; };
+    const setEventText = (t, opts) => {
+      if (opts && window.DialogUI && typeof window.DialogUI.show === "function") {
+        window.DialogUI.show(t, opts);
+        return;
+      }
+      const el = document.getElementById("narrative-text");
+      if (el) el.textContent = typeof t === "string" ? t : (t && t.text ? t.text : "");
+    };
     function addStoryCard(id, front = false) {
       if (state.storyCardIds.includes(id)) return;
       front ? state.storyCardIds.unshift(id) : state.storyCardIds.push(id);
