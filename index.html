@@ -732,6 +732,8 @@
   <script src="npc_rig_player.js"></script>
   <script src="dialog_ui.js"></script>
   <script src="cards_3d.js"></script>
+  <script src="diary_module.js"></script>
+  <script src="hands_module.js"></script>
   <script>
     /* 0. СБРОС ПРОГРЕССА КОСТЕЙ */
     const DEFAULT_OWNED_COUNTS = [6, 0, 0, 0, 0, 0, 0, 0];
@@ -788,7 +790,8 @@
       return Boolean(
         state.isWalking || cardActivatingLock || cabinetTakeLock ||
         isOchkoModalOpen || isOpeningBrochure || isClosingBrochure || isMenuOpen ||
-        Boolean(window.GameSettings && typeof window.GameSettings.isOpen === "function" && window.GameSettings.isOpen())
+        Boolean(window.GameSettings && typeof window.GameSettings.isOpen === "function" && window.GameSettings.isOpen()) ||
+        Boolean(window.DiaryModule && typeof window.DiaryModule.isOpen === "function" && window.DiaryModule.isOpen())
       );
     }
 
@@ -1068,6 +1071,7 @@
 
       pausedLightByMenu = !state.lightPaused;
       pauseLightForView();
+      if (window.HandsModule && typeof window.HandsModule.stopKnock === "function") window.HandsModule.stopKnock();
       stopFlameInterval();
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
@@ -1220,6 +1224,8 @@
 
       setBackButtonTarget(null);
       if (window.SceneCamera && typeof window.SceneCamera.reset === "function") window.SceneCamera.reset();
+      if (window.DiaryModule && typeof window.DiaryModule.reset === "function") window.DiaryModule.reset();
+      if (window.HandsModule && typeof window.HandsModule.reset === "function") window.HandsModule.reset();
       slotA.className = "scene-slot current";
       slotB.className = "scene-slot outgoing";
       applyBackgroundToSlot(slotA, "bedroom", true);
@@ -1456,6 +1462,7 @@
       });
 
       await Promise.all(workers);
+      if (window.HandsModule && typeof window.HandsModule.preload === "function") await window.HandsModule.preload();
 
       stopMenuMedia();
       hasActiveGameSession = true;
@@ -2527,6 +2534,7 @@
       stopNpcSpeech();
       stopNpcRigOnly();
       stopFlameInterval();
+      if (window.HandsModule && typeof window.HandsModule.setVisible === "function") window.HandsModule.setVisible(false);
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
@@ -2582,6 +2590,7 @@
         iframe.onload = null;
         iframe.src = "about:blank";
       }
+      updateFlameVisibility();
       syncStaticLightingState();
       syncFlameIntervalState();
       if (activeNpcContext && !state.neighborInsideForDice && !state.inPeepholeDialog && !isOverlayModalBlockingNpc()) {
@@ -2735,14 +2744,18 @@
     });
 
     /* 9. СПИЧКА, СВЕЧА, ПАУЗА СВЕТА И ОБУЧАЮЩИЙ ПРОЛЁТ */
+    let matchTutorialDelayTimer = null;
+
     function resetTorchPosition() {
       isDraggingTorch = false;
       state.matchTutorialSweepActive = false;
+      if (matchTutorialDelayTimer) { clearTimeout(matchTutorialDelayTimer); matchTutorialDelayTimer = null; }
       torchOffsetX = 0; torchOffsetY = 0;
       smoothTorchX = 0; smoothTorchY = 0;
       lastTorchTransform = "";
       flameCanvas.classList.remove("dragging");
       flameCanvas.style.transform = "";
+      if (window.HandsModule && window.HandsModule.isActive()) syncHandsModuleFrame(performance.now());
     }
 
     function startMatchTutorialSweep() {
@@ -2754,6 +2767,7 @@
     }
 
     function hideMatchTutorialHint() {
+      if (matchTutorialDelayTimer) { clearTimeout(matchTutorialDelayTimer); matchTutorialDelayTimer = null; }
       const hintEl = document.getElementById("match-tutorial-hint");
       if (hintEl) hintEl.classList.remove("visible");
       state.matchTutorialSweepActive = false;
@@ -2765,13 +2779,26 @@
       state.lightPaused = false;
       state.lightPauseStart = 0;
       state.matchStart = performance.now();
+      if (window.HandsModule && typeof window.HandsModule.triggerMatchIgnite === "function") {
+        window.HandsModule.triggerMatchIgnite(state.matchStart);
+      }
       flameCanvas.style.display = "block";
       renderCenterMatchAndCandle(state.matchStart);
       syncStaticLightingState();
       syncFlameIntervalState();
       if (!state.firstMatchTutorialShown) {
         state.firstMatchTutorialShown = true;
-        startMatchTutorialSweep();
+        if (window.HandsModule && typeof window.HandsModule.isActive === "function" && window.HandsModule.isActive()) {
+          if (matchTutorialDelayTimer) clearTimeout(matchTutorialDelayTimer);
+          matchTutorialDelayTimer = setTimeout(() => {
+            matchTutorialDelayTimer = null;
+            if (state.lightMode === "match" && !state.lightPaused && !isMenuOpen && !isDraggingTorch) {
+              startMatchTutorialSweep();
+            }
+          }, 1550);
+        } else {
+          startMatchTutorialSweep();
+        }
       }
     }
 
@@ -2787,6 +2814,9 @@
       state.candleWickLitTime = now + 720;
       state.candleStart = now + 720;
       state.candleIgniteEnd = now + 2200;
+      if (window.HandsModule && typeof window.HandsModule.triggerCandleIgnite === "function") {
+        window.HandsModule.triggerCandleIgnite(now);
+      }
       flameCanvas.style.display = "block";
       renderCenterMatchAndCandle(now);
       syncStaticLightingState();
@@ -2802,6 +2832,7 @@
       resetTorchPosition();
       hideMatchTutorialHint();
       flameCanvas.style.display = "none";
+      if (window.HandsModule) window.HandsModule.setVisible(false);
       stopFlameInterval();
       syncStaticLightingState();
     }
@@ -2926,9 +2957,36 @@
       );
     }
 
+    function syncHandsModuleFrame(now = performance.now()) {
+      if (!window.HandsModule || typeof window.HandsModule.syncFrame !== "function") return;
+      let burnProgress = 0;
+      if (state.lightMode === "match") {
+        burnProgress = Math.max(0, Math.min(1, (now - state.matchStart) / MATCH_DURATION));
+      } else if (state.lightMode === "candle") {
+        burnProgress = Math.max(0, Math.min(1, (state.candleBurnedMs + Math.max(0, now - state.candleStart)) / CANDLE_DURATION));
+      } else if (state.lightMode === "kerosene") {
+        burnProgress = 0.15;
+      }
+      const tiltDeg = Math.max(-14, Math.min(14, smoothTorchX * 0.035));
+      const visible = isFlameVisibleNow() && !isMenuOpen && !isOchkoModalOpen;
+      window.HandsModule.syncFrame({
+        mode: state.lightMode,
+        burnProgress,
+        smoothTorchX,
+        smoothTorchY,
+        tiltDeg,
+        visible,
+        now,
+        onLightingUpdate: (tNow) => redrawDarknessCanvas(true, tNow)
+      });
+    }
+
     function updateFlameVisibility() {
       const nextDisplay = (hasActiveLightSource() && !state.lightPaused && !isSceneHidingTorch(state.currentScene)) ? "block" : "none";
       if (flameCanvas.style.display !== nextDisplay) flameCanvas.style.display = nextDisplay;
+      if (window.HandsModule && typeof window.HandsModule.setVisible === "function") {
+        window.HandsModule.setVisible(nextDisplay === "block" && !isMenuOpen && !isOchkoModalOpen);
+      }
     }
 
     function updateVignetteFullbright(sceneKey) {
@@ -4190,15 +4248,21 @@
           const info = APT_DESCRIPTIONS[apt];
           if (info && info.inhabited) preloadSceneKeysLazy([`door_${apt}_open`]);
           state.isWalking = true; renderUI(false);
-          await crossfadeToScene(`door_${apt}`, false);
-          await playSnd2(knockToggle++ % 2 === 0 ? "СТУК" : "СТУК 2", 0.85);
+          try {
+            await crossfadeToScene(`door_${apt}`, false);
+            await Promise.all([
+              playSnd2(knockToggle++ % 2 === 0 ? "СТУК" : "СТУК 2", 0.85),
+              window.HandsModule && typeof window.HandsModule.playKnock === "function" ? window.HandsModule.playKnock() : Promise.resolve()
+            ]);
 
-          if (info.inhabited) {
-            playDoorCreakSound();
-            await crossfadeToScene(`door_${apt}_open`, false);
-            showDoorNpc(apt);
+            if (info.inhabited) {
+              playDoorCreakSound();
+              await crossfadeToScene(`door_${apt}_open`, false);
+              showDoorNpc(apt);
+            }
+          } finally {
+            state.isWalking = false;
           }
-          state.isWalking = false;
           setEventText(info.text);
 
           if (apt === 20) state.neighborVisited = true;
@@ -4262,7 +4326,10 @@
           state.isWalking = true; renderUI(false);
           try {
             await crossfadeToScene(`b2_door_${pair}`, false);
-            await playSnd2(knockToggle++ % 2 === 0 ? "СТУК" : "СТУК 2", 0.85);
+            await Promise.all([
+              playSnd2(knockToggle++ % 2 === 0 ? "СТУК" : "СТУК 2", 0.85),
+              window.HandsModule && typeof window.HandsModule.playKnock === "function" ? window.HandsModule.playKnock() : Promise.resolve()
+            ]);
             if (!isClosed) {
               playDoorCreakSound();
               await crossfadeToScene(`b2_door_${pair}_open`, false);
@@ -4913,6 +4980,7 @@
 
     flameCanvas.addEventListener("pointerdown", (e) => {
       if (!hasActiveLightSource() || state.lightPaused || isMenuOpen || isOchkoModalOpen || isOpeningBrochure || isClosingBrochure) return;
+      if ((window.DiaryModule && window.DiaryModule.isOpen()) || (window.GameSettings && window.GameSettings.isOpen())) return;
       hideMatchTutorialHint();
       isDraggingTorch = true;
       flameCanvas.classList.add("dragging");
@@ -4987,6 +5055,10 @@
           renderUI(true);
           return;
         }
+        if (window.HandsModule && window.HandsModule.isActive()) {
+          syncHandsModuleFrame(now);
+          return;
+        }
         const botY = 174, fullLen = 110, topY = botY - fullLen;
         const burnY = topY + p * (fullLen - 20);
         lastFlameCanvasY = burnY - 12;
@@ -5020,6 +5092,10 @@
           syncFlameIntervalState();
           addStoryCard("light_candle", true);
           renderUI(true);
+          return;
+        }
+        if (window.HandsModule && window.HandsModule.isActive()) {
+          syncHandsModuleFrame(now);
           return;
         }
         const botY = 174, maxH = 102, minH = 24;
@@ -5148,6 +5224,7 @@
       let fy = 180;
       let r = LIGHT_RADIUS_640[mode] || 134;
       let warmAlpha = 1;
+      let drawHole = true;
 
       if (lit) {
         if (pausedCenterView) {
@@ -5157,21 +5234,35 @@
           r = Math.max(175, LIGHT_RADIUS_640[mode] || 175);
           warmAlpha = 0.85;
         } else {
-          const flameRatioY = Math.max(0.1, Math.min(0.9, lastFlameCanvasY / flameCanvas.height));
           const fl = currentFlickerFl;
           const jitterX = Math.sin(t * 11.4) * 1.45;
           const jitterY = Math.cos(t * 9.7) * 1.45;
-          fx = (FLAME_BASE_CENTER_X + smoothTorchX) * 0.5 + jitterX;
-          fy = (FLAME_BASE_TOP + FLAME_BASE_H * flameRatioY + smoothTorchY) * 0.5 + jitterY;
-          const baseR = LIGHT_RADIUS_640[mode] || 134;
-          const igniteScale = computeIgniteScale(now);
-          r = Math.max(24, baseR * igniteScale + fl * 6.5);
           warmAlpha = Math.max(0.68, Math.min(1, 0.88 + fl * 0.12));
+          if (window.HandsModule && window.HandsModule.isActive()) {
+            const hs = window.HandsModule.getLightState();
+            if (!hs.active) {
+              drawHole = false;
+            } else {
+              fx = hs.x1280 * 0.5 + jitterX;
+              fy = hs.y1280 * 0.5 + jitterY;
+              const baseR = hs.radius640 || LIGHT_RADIUS_640[mode] || 134;
+              const igniteScale = typeof hs.igniteScale === "number" ? hs.igniteScale : computeIgniteScale(now);
+              r = Math.max(24, baseR * igniteScale + fl * 6.5);
+              drawHole = true;
+            }
+          } else {
+            const flameRatioY = Math.max(0.1, Math.min(0.9, lastFlameCanvasY / flameCanvas.height));
+            fx = (FLAME_BASE_CENTER_X + smoothTorchX) * 0.5 + jitterX;
+            fy = (FLAME_BASE_TOP + FLAME_BASE_H * flameRatioY + smoothTorchY) * 0.5 + jitterY;
+            const baseR = LIGHT_RADIUS_640[mode] || 134;
+            const igniteScale = computeIgniteScale(now);
+            r = Math.max(24, baseR * igniteScale + fl * 6.5);
+          }
         }
       }
 
       const sig = lit
-        ? (pausedCenterView ? `P:${mode}:${r | 0}` : `L:${mode}:${(fx * 2) | 0}:${(fy * 2) | 0}:${(r * 2) | 0}`)
+        ? (pausedCenterView ? `P:${mode}:${r | 0}` : `L:${mode}:${drawHole ? 1 : 0}:${(fx * 2) | 0}:${(fy * 2) | 0}:${(r * 2) | 0}`)
         : `D:${mode}`;
       if (!force && sig === lastDarkSignature) return;
       lastDarkSignature = sig;
@@ -5184,7 +5275,7 @@
       darkCtx.fillStyle = mode === "intro" ? "rgba(5, 9, 16, 0.56)" : "rgba(2, 6, 15, 0.93)";
       darkCtx.fillRect(0, 0, 640, 360);
 
-      if (lit) {
+      if (lit && drawHole) {
         darkCtx.globalCompositeOperation = "destination-out";
         darkCtx.globalAlpha = 1;
         darkCtx.drawImage(holeStamp, fx - r, fy - r, r * 2, r * 2);
@@ -5272,6 +5363,7 @@
         lastTorchTransform = nextTorchTransform;
         flameCanvas.style.transform = nextTorchTransform;
       }
+      if (window.HandsModule && window.HandsModule.isActive()) syncHandsModuleFrame(now);
 
       if (isFlameVisibleNow() && !FULL_BRIGHT_SCENES.has(state.currentScene)) {
         redrawDarknessCanvas(false, now);
