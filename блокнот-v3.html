@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>KOLA PATHOGEN — Блокнот</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Marck+Script&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-drag: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      outline: none;
+    }
+
+    :root {
+      --book-w: 444px;
+      --book-h: 590px;
+      --flip-ms: 580ms;
+      --cover-ms: 700ms;
+      --ink-font: 'Marck Script', 'Segoe Script', cursive;
+      --ink-color: #151413;
+      --ink-scale: 1.1424;
+      --ink-line: 1.24;
+      --img-cover: none;
+      --img-spread: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      min-height: 100dvh;
+      overflow: hidden;
+      background: #020305;
+      font-family: 'Georgia', serif;
+      color: #e6dccb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.transparent-bg,
+    body.transparent-bg #stage-16x9 {
+      background: transparent;
+    }
+
+    #stage-16x9 {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      flex-shrink: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 48%, rgba(22, 28, 32, 0.55) 0%, rgba(5, 7, 10, 0.96) 68%, #020305 100%);
+      transform-origin: center center;
+    }
+
+    body.transparent-bg .backdrop-dim {
+      background: radial-gradient(circle at 50% 48%, rgba(4, 6, 9, 0.62) 0%, rgba(2, 3, 5, 0.86) 100%);
+    }
+
+    .backdrop-dim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        radial-gradient(ellipse 48% 58% at 50% 48%, rgba(255, 204, 140, 0.06) 0%, transparent 72%),
+        radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.85) 100%);
+    }
+
+    /* МИНИМАЛИСТИЧНЫЕ ИКОНКИ УПРАВЛЕНИЯ В ПРАВОМ ВЕРХНЕМ УГЛУ */
+    .corner-controls {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      padding: 7px;
+      background: rgba(8, 13, 16, 0.48);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      border-radius: 6px;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.68;
+      color: rgba(153, 246, 228, 0.85);
+      font: 600 12.5px/1 'Georgia', serif;
+      letter-spacing: -0.3px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease, color 0.18s ease;
+    }
+
+    .icon-btn svg {
+      width: 100%;
+      height: 100%;
+      stroke: rgba(153, 246, 228, 0.85);
+      fill: none;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.18s ease;
+    }
+
+    .icon-btn.active {
+      opacity: 1;
+      border-color: rgba(45, 212, 191, 0.8);
+      background: rgba(10, 26, 30, 0.78);
+      color: #99f6e4;
+      box-shadow: 0 0 12px rgba(45, 212, 191, 0.28);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .icon-btn:hover {
+        opacity: 1;
+        border-color: rgba(45, 212, 191, 0.78);
+        background: rgba(10, 24, 28, 0.72);
+        color: #99f6e4;
+        box-shadow: 0 0 12px rgba(45, 212, 191, 0.3);
+        transform: translateY(-1px);
+      }
+      .icon-btn:hover svg {
+        stroke: #99f6e4;
+      }
+    }
+
+    /* КОМПАКТНЫЙ РЕГУЛЯТОР РАЗМЕРА ПОЧЕРКА */
+    #size-popover {
+      position: absolute;
+      top: 58px;
+      right: 18px;
+      width: 224px;
+      z-index: 85;
+      background: rgba(9, 13, 16, 0.94);
+      border: 1px solid rgba(45, 212, 191, 0.34);
+      border-radius: 7px;
+      padding: 10px 12px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #size-popover.open {
+      display: flex;
+    }
+
+    .size-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(153, 246, 228, 0.72);
+    }
+
+    #size-val {
+      font-family: 'Georgia', serif;
+      font-size: 11.5px;
+      color: #d6f5f0;
+      letter-spacing: 0.3px;
+    }
+
+    #size-slider {
+      width: 100%;
+      accent-color: #2dd4bf;
+      cursor: pointer;
+    }
+
+    /* ТОНКАЯ ПОДСКАЗКА ВНИЗУ В ДЕЛИКАТНОЙ РАМКЕ */
+    #book-hint {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      padding: 6px 18px;
+      background: rgba(8, 10, 12, 0.68);
+      border: 1px solid rgba(176, 148, 110, 0.32);
+      border-radius: 4px;
+      color: rgba(226, 214, 194, 0.78);
+      font: italic 12.5px/1.25 'Georgia', serif;
+      letter-spacing: 0.35px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.28s ease;
+    }
+
+    #book-hint.is-ready {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* УВЕДОМЛЕНИЕ ПРИ ОТСУТСТВИИ ФАЙЛОВ КАРТИНОК В ПАПКЕ */
+    #asset-warning {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: none;
+      padding: 8px 16px;
+      background: rgba(24, 10, 10, 0.92);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      border-radius: 6px;
+      color: #fecaca;
+      font-size: 12.5px;
+      text-align: center;
+      max-width: 720px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.85);
+    }
+
+    #asset-warning.visible {
+      display: block;
+    }
+
+    /* 3D-СЦЕНА БЛОКНОТА (СКРЫТА ДО ПОЛНОГО ДЕКОДИРОВАНИЯ ТЕКСТУР И ШРИФТА) */
+    .book-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 2400px;
+      perspective-origin: 50% 47%;
+      touch-action: pan-y;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .book-stage.is-ready {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* Тень под книгой вынесена отдельно от preserve-3d, чтобы не ломать Z-буфер в Safari */
+    #book-shadow {
+      position: absolute;
+      width: var(--book-w);
+      height: var(--book-h);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.78);
+      filter: blur(26px);
+      transform: translate3d(0px, 8px, 0px);
+      transition: width var(--cover-ms) cubic-bezier(0.32, 0.08, 0.22, 1), opacity 0.4s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #book-shadow.is-open {
+      width: calc(var(--book-w) * 2);
+    }
+
+    #book-shell {
+      position: relative;
+      z-index: 2;
+      width: var(--book-w);
+      height: var(--book-h);
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transform: translate3d(0px, -10px, 0px) rotateX(2deg);
+      transition: transform var(--cover-ms) cubic-bezier(0.32, 0.08, 0.22, 1);
+      will-change: transform;
+    }
+
+    #book-shell.is-open {
+      transform: translate3d(calc(var(--book-w) * 0.5), -10px, 0px) rotateX(1.4deg);
+    }
+
+    /* НЕПОДВИЖНАЯ ПРАВАЯ ОСНОВА (правая половина разворот.jpg: толстая стопка + чёрная кожа) */
+    .book-base-right {
+      position: absolute;
+      inset: 0;
+      border-radius: 0 5px 5px 0;
+      overflow: hidden;
+      isolation: isolate;
+      background-color: transparent;
+      background-image: var(--img-spread);
+      background-size: 200.476% 101.133%;
+      background-position: 99.29% 84.211%;
+      background-repeat: no-repeat;
+      box-shadow:
+        inset 14px 0 20px -10px rgba(0, 0, 0, 0.5),
+        4px 6px 18px rgba(0, 0, 0, 0.62);
+      transform: translate3d(0px, 0px, 0px);
+      cursor: pointer;
+    }
+
+    .base-paper-overlay {
+      position: absolute;
+      top: 1.789%;
+      left: 0;
+      width: 91.118%;
+      height: 95.826%;
+      pointer-events: none;
+    }
+
+    /* ДВУСТОРОННИЕ 3D-ЛИСТЫ */
+    .sheet {
+      position: absolute;
+      left: 0;
+      transform-origin: left center;
+      -webkit-transform-origin: left center;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      will-change: transform;
+      transition: transform var(--flip-ms) cubic-bezier(0.36, 0.06, 0.22, 1);
+      cursor: pointer;
+    }
+
+    .sheet.cover-sheet {
+      top: 0;
+      width: 100%;
+      height: 100%;
+      transition: transform var(--cover-ms) cubic-bezier(0.32, 0.08, 0.22, 1);
+    }
+
+    .sheet.paper-sheet {
+      top: 1.789%;
+      width: 91.118%;
+      height: 95.826%;
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .face-front {
+      transform: rotateY(0deg) translateZ(0.15px);
+    }
+
+    .face-back {
+      transform: rotateY(180deg) translateZ(0.15px);
+    }
+
+    /* ОБЛОЖКА (обложка.jpg) И ФОРЗАЦ (левая половина разворот.jpg) */
+    .cover-front {
+      background-color: transparent;
+      background-image: var(--img-cover);
+      background-size: 102.05% 100.925%;
+      background-position: 55.556% 81.818%;
+      background-repeat: no-repeat;
+      border-radius: 2px 6px 6px 2px;
+      box-shadow:
+        6px 0 0 -1px #1c1916,
+        8px 0 0 -1px #cec0a2,
+        10px 0 0 -1px #b3a384,
+        12px 0 0 -1px #181614,
+        14px 10px 26px rgba(0, 0, 0, 0.85);
+      transition: box-shadow 0.35s ease;
+    }
+
+    #book-shell.is-open .cover-front {
+      box-shadow: none;
+    }
+
+    .cover-front::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(125deg, rgba(255, 224, 160, 0.07) 0%, transparent 45%, rgba(0, 0, 0, 0.24) 100%);
+      pointer-events: none;
+    }
+
+    .cover-back {
+      background-color: transparent;
+      background-image: var(--img-spread);
+      background-size: 202.727% 101.133%;
+      background-position: 0.859% 84.211%;
+      background-repeat: no-repeat;
+      border-radius: 6px 0 0 6px;
+      box-shadow:
+        inset -16px 0 22px -10px rgba(0, 0, 0, 0.58),
+        -4px 6px 18px rgba(0, 0, 0, 0.62);
+    }
+
+    /* БУМАЖНЫЕ СТРАНИЦЫ (ТЕКСТУРА ВЫРЕЗАЕТСЯ ЧИСТО ИЗ ПРАВОЙ ПОЛОВИНЫ разворот.jpg) */
+    .paper-front,
+    .paper-back {
+      background-color: transparent;
+    }
+
+    .paper-front::before,
+    .paper-back::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: var(--img-spread);
+      background-size: 220.017% 105.538%;
+      background-position: 91.226% 51.685%;
+      background-repeat: no-repeat;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Зеркалим ТОЛЬКО текстуру бумаги на оборотной (левой) стороне листа — текст остаётся прямым */
+    .paper-back::before {
+      transform: scaleX(-1);
+    }
+
+    .paper-front {
+      border-radius: 0 2px 2px 0;
+      box-shadow:
+        inset 16px 0 22px -10px rgba(32, 22, 12, 0.45),
+        1px 0 2px rgba(0, 0, 0, 0.16);
+    }
+
+    .paper-back {
+      border-radius: 2px 0 0 2px;
+      box-shadow:
+        inset -16px 0 22px -10px rgba(32, 22, 12, 0.45),
+        -2px 0 0 #d4c6a7,
+        -4px 0 0 #a39477,
+        -5px 2px 10px rgba(0, 0, 0, 0.42);
+    }
+
+    /* Светотень во время 3D-переворота листа */
+    .flip-lighting {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .face-front .flip-lighting {
+      background: linear-gradient(to left, rgba(255, 244, 214, 0.16) 0%, rgba(0, 0, 0, 0.32) 100%);
+    }
+
+    .face-back .flip-lighting {
+      background: linear-gradient(to right, rgba(255, 244, 214, 0.16) 0%, rgba(0, 0, 0, 0.32) 100%);
+    }
+
+    .sheet.is-turning .flip-lighting {
+      opacity: 1;
+    }
+
+    /* Мягкий уголок-подсказка при наведении мышью */
+    .corner-hint {
+      position: absolute;
+      bottom: 8px;
+      width: 26px;
+      height: 26px;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .paper-front .corner-hint {
+      right: 8px;
+      background: linear-gradient(315deg, rgba(40, 28, 16, 0.24) 0%, transparent 56%);
+    }
+
+    .paper-back .corner-hint {
+      left: 8px;
+      background: linear-gradient(45deg, rgba(40, 28, 16, 0.24) 0%, transparent 56%);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .sheet:hover .corner-hint {
+        opacity: 1;
+      }
+    }
+
+    /* РУКОПИСНЫЙ ТЕКСТ НА ФОРЗАЦЕ (MARCK SCRIPT + ТУШЬ) */
+    .endpaper-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      padding: 13% 10.5% 11% 11.5%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-family: var(--ink-font);
+      color: var(--ink-color);
+      opacity: 0.92;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+    }
+
+    .endpaper-text {
+      font-size: calc(19px * var(--ink-scale));
+      line-height: var(--ink-line);
+      font-weight: 400;
+      letter-spacing: 0.15px;
+      white-space: pre-wrap;
+      transform: rotate(-0.45deg);
+      text-shadow: 0 0 0.6px rgba(14, 13, 12, 0.45);
+    }
+
+    /* РУКОПИСНЫЙ ТЕКСТ НА СТРАНИЦАХ (MARCK SCRIPT + ТУШЬ, РАЗМЕР 112% ПО УМОЛЧАНИЮ, БЕЗ СКРОЛЛБАРОВ) */
+    .page-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--ink-font);
+      color: var(--ink-color);
+      opacity: 0.9;
+      mix-blend-mode: multiply;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 11px;
+    }
+
+    .page-content.side-right {
+      padding: 11% 11.2% 8.5% 8.5%;
+    }
+
+    .page-content.side-left {
+      padding: 11% 8.5% 8.5% 11.2%;
+    }
+
+    .entry-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .entry-date {
+      font-size: calc(19px * var(--ink-scale));
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: 0.25px;
+      display: inline-block;
+      align-self: flex-start;
+      padding-bottom: 1px;
+      border-bottom: 1.5px solid currentColor;
+      opacity: 0.92;
+      transform: rotate(-0.6deg);
+      margin-bottom: 2px;
+    }
+
+    .entry-text {
+      font-size: calc(19px * var(--ink-scale));
+      line-height: var(--ink-line);
+      font-weight: 400;
+      letter-spacing: 0.15px;
+      white-space: pre-wrap;
+    }
+
+    .entry-divider {
+      width: 56%;
+      height: 1.4px;
+      background: currentColor;
+      opacity: 0.26;
+      margin: 4px auto 2px auto;
+      transform: rotate(-0.5deg);
+    }
+
+    .page-num {
+      position: absolute;
+      bottom: 3.3%;
+      z-index: 2;
+      font-family: var(--ink-font);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink-color);
+      opacity: 0.62;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+    }
+
+    .side-right .page-num { right: 9.5%; }
+    .side-left .page-num { left: 9.5%; }
+
+    /* СКРЫТЫЙ ИЗМЕРИТЕЛЬ СТРАНИЦ ДЛЯ ТОЧНОЙ АВТОРАЗБИВКИ БЕЗ СКРОЛЛА */
+    #page-measurer {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: calc(var(--book-w) * 0.9112);
+      height: calc(var(--book-h) * 0.9583);
+      visibility: hidden;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-16x9">
+    <div class="backdrop-dim" id="backdrop-dim"></div>
+
+    <div class="corner-controls">
+      <button type="button" class="icon-btn" id="btn-size" title="Размер почерка" aria-label="Размер почерка">Aa</button>
+      <button type="button" class="icon-btn" id="btn-close" title="Закрыть блокнот" aria-label="Закрыть блокнот">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="6" y1="6" x2="18" y2="18" />
+          <line x1="18" y1="6" x2="6" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="size-popover">
+      <div class="size-head">
+        <span>Размер почерка</span>
+        <span id="size-val">112%</span>
+      </div>
+      <input type="range" id="size-slider" min="0.80" max="1.32" step="0.02" value="1.12" />
+    </div>
+
+    <div class="book-stage" id="book-stage">
+      <div id="book-shadow"></div>
+      <div id="book-shell">
+        <div class="book-base-right" id="book-base-right">
+          <div class="base-paper-overlay">
+            <div class="page-content side-right" id="base-right-content"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="book-hint">Кликните на блокнот, чтобы открыть или перелистнуть страницу</div>
+    <div id="asset-warning"></div>
+  </div>
+
+  <div id="page-measurer"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. ПРЕДЗАГРУЗКА И ДЕКОДИРОВАНИЕ РЕАЛЬНЫХ ФАЙЛОВ ИЗ ПАПКИ (НУЛЕВОЙ FLASH)
+         ===================================================================== */
+      const NOTEBOOK_ASSETS = {
+        cover: [
+          "блокнот/обложка.jpg", "обложка.jpg",
+          "блокнот/обложка.png", "обложка.png",
+          "блокнот/обложка.jfif", "обложка.jfif"
+        ],
+        spread: [
+          "блокнот/разворот.jpg", "разворот.jpg",
+          "блокнот/разворот.png", "разворот.png",
+          "блокнот/разворот.jfif", "разворот.jfif"
+        ]
+      };
+
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get("transparent") === "1" || urlParams.get("transparent") === "true") {
+        document.body.classList.add("transparent-bg");
+      }
+
+      const decodedImages = [];
+      let isBookReady = false;
+      let pendingOpenToLatest = null;
+
+      function resolveAndDecodeImage(candidates) {
+        return new Promise((resolve) => {
+          let i = 0;
+          function tryNext() {
+            if (i >= candidates.length) { resolve(null); return; }
+            const url = encodeURI(candidates[i++]);
+            const img = new Image();
+            img.decoding = "async";
+            img.onload = () => {
+              const finish = () => {
+                decodedImages.push(img);
+                resolve(url);
+              };
+              if (typeof img.decode === "function") {
+                img.decode().then(finish).catch(finish);
+              } else {
+                finish();
+              }
+            };
+            img.onerror = tryNext;
+            img.src = url;
+          }
+          tryNext();
+        });
+      }
+
+      function waitForHandwritingFont() {
+        if (!document.fonts || !document.fonts.ready) return Promise.resolve();
+        const loadTask = Promise.all([
+          document.fonts.load('400 22px "Marck Script"').catch(() => {}),
+          document.fonts.ready.catch(() => {})
+        ]);
+        const timeoutTask = new Promise((r) => setTimeout(r, 900));
+        return Promise.race([loadTask, timeoutTask]);
+      }
+
+      /* =====================================================================
+         2. МАСШТАБИРОВАНИЕ 1280×720 (1-В-1 КАК В ОСНОВНОЙ ИГРЕ)
+         ===================================================================== */
+      const stageEl = document.getElementById("stage-16x9");
+      const STAGE_W = 1280, STAGE_H = 720;
+
+      function updateStageScale() {
+        const vpW = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const vpH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const s = Math.min(Math.max(1, vpW) / STAGE_W, Math.max(1, vpH) / STAGE_H);
+        stageEl.style.transform = `scale(${s})`;
+      }
+
+      window.addEventListener("resize", updateStageScale, { passive: true });
+      window.addEventListener("orientationchange", () => setTimeout(updateStageScale, 120), { passive: true });
+      if (window.visualViewport) window.visualViewport.addEventListener("resize", updateStageScale, { passive: true });
+      updateStageScale();
+
+      /* =====================================================================
+         3. ЗВУК ОБЛОЖКИ И ШУРШАНИЯ БУМАГИ (WebAudio)
+         ===================================================================== */
+      let audioCtx = null;
+
+      function playBookSound(kind) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const t0 = audioCtx.currentTime;
+
+          const dur = kind === "cover" ? 0.22 : 0.15;
+          const count = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+          const buf = audioCtx.createBuffer(1, count, audioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < count; i++) {
+            const p = i / count;
+            data[i] = (Math.random() * 2 - 1) * Math.sin(p * Math.PI) * Math.pow(1 - p, kind === "cover" ? 1.15 : 1.55);
+          }
+
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+
+          const flt = audioCtx.createBiquadFilter();
+          flt.type = "bandpass";
+          if (kind === "cover") {
+            flt.frequency.setValueAtTime(320, t0);
+            flt.frequency.exponentialRampToValueAtTime(180, t0 + dur);
+            flt.Q.value = 1.1;
+          } else {
+            flt.frequency.setValueAtTime(920, t0);
+            flt.frequency.exponentialRampToValueAtTime(2150, t0 + dur * 0.65);
+            flt.frequency.exponentialRampToValueAtTime(1080, t0 + dur);
+            flt.Q.value = 1.4;
+          }
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(kind === "cover" ? 0.3 : 0.2, t0);
+
+          src.connect(flt);
+          flt.connect(gain);
+          gain.connect(audioCtx.destination);
+          src.start(t0);
+        } catch (e) {}
+      }
+
+      /* =====================================================================
+         4. ФОРЗАЦ, ЗАПИСИ ДНЕВНИКА И ТОЧНАЯ АВТОРАЗБИВКА (В ТОМ ЧИСЛЕ ДЛИННЫХ ЗАПИСЕЙ)
+         ===================================================================== */
+      const ENDPAPER_TEXT =
+        "Купил этот блокнот в Мурманске как сувенир и решил вести тут короткие заметки по командировке на Кольский полуостров. " +
+        "Неделю назад позвонил мой старый научный руководитель, профессор Коршунов. " +
+        "Он проявил интерес к моей диссертации по влиянию микроорганизмов на минеральные руды и пригласил к себе. " +
+        "Пообещал, что интересных исследований тут хватит с головой. " +
+        "Коршунов уже как год проживает в отдалённом шахтёрском посёлке.";
+
+      const ALL_STORY_ENTRIES = [
+        {
+          id: "nov29_arrival",
+          date: "Двадцать девятое ноября",
+          text:
+            "Добрался до полуострова с трудом. В это время полярная ночь тут в самом разгаре, также северное сияние почти не пропадает с неба — даже местных удивляет, что в этом году его видно так часто. " +
+            "От Мурманска до посёлка меня довезли на снегоходе — дорогу наглухо перемело. " +
+            "Коршунов заранее выбил мне служебную квартиру номер двадцать два по адресу Книповича, 13. " +
+            "Самого его я ещё не застал — вахтёр сказал, что он на комбинате или у себя, в единственной на весь посёлок девятиэтажке, где селят специалистов. " +
+            "Единственный, с кем успел перекинуться парой слов, — сосед из двадцатой квартиры. " +
+            "Он смотрел на меня как на сумасшедшего: удивился, как я вообще прорвался из Ленинграда, если в посёлок уже больше недели не возят продукты. " +
+            "Спросил в лоб: «Ты вообще понимаешь, куда попал? Что есть-то здесь будешь?» " +
+            "Когда я обмолвился, что привёз с собой небольшой паёк на первые дни, у него аж глаза загорелись. Неужели тут и правда голодают? " +
+            "Напоследок он бросил, что в посёлке в последнее время постоянно вырубают свет. Устал с дороги. Ложусь спать."
+        },
+        {
+          // Запись №2: в основной игре открывается после щелчка выключателем (id: "ev_switch")
+          id: "ev_switch",
+          startOnNewPage: true,
+          date: "Тридцатое ноября, ночь",
+          text:
+            "Проснулся от дикого холода и сухости во рту. Щёлкнул выключатель — глухо. Сосед из двадцатой не врал, электричества нет. В квартире хоть пар изо рта пускай. Надо хотя бы найти спички, накинуть что-то тёплое и понять, что происходит."
+        }
+      ];
+
+      let journalEntries = ALL_STORY_ENTRIES.slice();
+
+      function buildFragmentNode(frag) {
+        const wrap = document.createElement("div");
+        wrap.className = "entry-block";
+
+        if (frag.date) {
+          const head = document.createElement("div");
+          const dSpan = document.createElement("span");
+          dSpan.className = "entry-date";
+          dSpan.textContent = frag.date;
+          head.appendChild(dSpan);
+          wrap.appendChild(head);
+        }
+
+        const p = document.createElement("div");
+        p.className = "entry-text";
+        if (frag.html !== undefined) p.innerHTML = frag.html;
+        else p.textContent = frag.text || "";
+        wrap.appendChild(p);
+        return wrap;
+      }
+
+      function paginateEntries() {
+        const measurer = document.getElementById("page-measurer");
+        measurer.innerHTML = "";
+        const probe = document.createElement("div");
+        probe.className = "page-content side-right";
+        probe.style.height = "auto";
+        probe.style.overflow = "visible";
+        measurer.appendChild(probe);
+
+        const maxH = measurer.clientHeight - 30;
+        const pages = [];
+        let curPage = [];
+
+        function flushPage() {
+          if (curPage.length > 0) {
+            pages.push(curPage);
+            curPage = [];
+            probe.innerHTML = "";
+          }
+        }
+
+        function tryAppendWhole(frag) {
+          const hasPrev = curPage.length > 0;
+          let div = null;
+          if (hasPrev) {
+            div = document.createElement("div");
+            div.className = "entry-divider";
+            probe.appendChild(div);
+          }
+          const node = buildFragmentNode(frag);
+          probe.appendChild(node);
+          if (probe.scrollHeight <= maxH) {
+            curPage.push(frag);
+            return true;
+          }
+          probe.removeChild(node);
+          if (div) probe.removeChild(div);
+          return false;
+        }
+
+        for (const entry of journalEntries) {
+          if (entry.startOnNewPage && curPage.length > 0) {
+            flushPage();
+          }
+
+          if (tryAppendWhole(entry)) continue;
+
+          if (curPage.length > 0) {
+            flushPage();
+            if (tryAppendWhole(entry)) continue;
+          }
+
+          // Авто-перенос длинной записи по словам на следующие страницы без обрезки
+          const rawText = entry.text !== undefined ? String(entry.text) : String(entry.html || "");
+          const tokens = rawText.match(/\S+\s*/g) || [rawText];
+          let idx = 0;
+          let isFirstChunk = true;
+
+          while (idx < tokens.length) {
+            const hasPrev = curPage.length > 0;
+            let div = null;
+            if (hasPrev) {
+              div = document.createElement("div");
+              div.className = "entry-divider";
+              probe.appendChild(div);
+            }
+
+            const chunkWrap = document.createElement("div");
+            chunkWrap.className = "entry-block";
+            if (isFirstChunk && entry.date) {
+              const head = document.createElement("div");
+              const dSpan = document.createElement("span");
+              dSpan.className = "entry-date";
+              dSpan.textContent = entry.date;
+              head.appendChild(dSpan);
+              chunkWrap.appendChild(head);
+            }
+            const p = document.createElement("div");
+            p.className = "entry-text";
+            chunkWrap.appendChild(p);
+            probe.appendChild(chunkWrap);
+
+            // Бинарный поиск максимального числа слов, влезающих в текущую страницу
+            let lo = 1;
+            let hi = tokens.length - idx;
+            let best = 1;
+
+            while (lo <= hi) {
+              const mid = (lo + hi) >> 1;
+              p.textContent = tokens.slice(idx, idx + mid).join("").trimEnd();
+              if (probe.scrollHeight <= maxH) {
+                best = mid;
+                lo = mid + 1;
+              } else {
+                hi = mid - 1;
+              }
+            }
+
+            const chunkText = tokens.slice(idx, idx + best).join("").trimEnd();
+            p.textContent = chunkText;
+
+            curPage.push({
+              date: isFirstChunk ? entry.date : "",
+              text: chunkText
+            });
+
+            idx += best;
+            isFirstChunk = false;
+
+            if (idx < tokens.length) {
+              flushPage();
+            }
+          }
+        }
+
+        if (curPage.length > 0) pages.push(curPage);
+        measurer.innerHTML = "";
+        return pages;
+      }
+
+      /* =====================================================================
+         5. 3D-СТРАНИЦЫ И УПРАВЛЕНИЕ ПЕРЕЛИСТЫВАНИЕМ
+         ===================================================================== */
+      const bookStage = document.getElementById("book-stage");
+      const bookShell = document.getElementById("book-shell");
+      const bookShadow = document.getElementById("book-shadow");
+      const bookHint = document.getElementById("book-hint");
+      let sheetEls = [];
+      let currentSheet = 0; // 0 = закрыт; 1 = Форзац | Стр 1; 2 = Стр 2 | Стр 3; ...
+      let totalFlippable = 1;
+
+      function fillPageFace(container, fragmentsArr, pageNumber) {
+        container.innerHTML = "";
+        if (fragmentsArr && fragmentsArr.length > 0) {
+          fragmentsArr.forEach((frag, idx) => {
+            if (idx > 0) {
+              const div = document.createElement("div");
+              div.className = "entry-divider";
+              container.appendChild(div);
+            }
+            container.appendChild(buildFragmentNode(frag));
+          });
+        }
+        if (pageNumber > 0) {
+          const num = document.createElement("div");
+          num.className = "page-num";
+          num.textContent = String(pageNumber);
+          container.appendChild(num);
+        }
+      }
+
+      function rebuildBookDOM(preserveSheetIdx = true) {
+        const pages = paginateEntries();
+        const paperSheetsCount = Math.max(1, Math.floor(pages.length / 2));
+        totalFlippable = 1 + paperSheetsCount;
+
+        sheetEls.forEach((el) => el.remove());
+        sheetEls = [];
+
+        // Sheet 0: Твёрдая обложка + форзац с вступительной заметкой
+        const coverSheet = document.createElement("div");
+        coverSheet.className = "sheet cover-sheet";
+
+        const coverFront = document.createElement("div");
+        coverFront.className = "face face-front cover-front";
+        coverFront.innerHTML = '<div class="flip-lighting"></div>';
+
+        const coverBack = document.createElement("div");
+        coverBack.className = "face face-back cover-back";
+        const endpaperWrap = document.createElement("div");
+        endpaperWrap.className = "endpaper-content";
+        const endpaperP = document.createElement("div");
+        endpaperP.className = "endpaper-text";
+        endpaperP.textContent = ENDPAPER_TEXT;
+        endpaperWrap.appendChild(endpaperP);
+        coverBack.appendChild(endpaperWrap);
+        coverBack.insertAdjacentHTML("beforeend", '<div class="flip-lighting"></div>');
+
+        coverSheet.appendChild(coverFront);
+        coverSheet.appendChild(coverBack);
+
+        coverSheet.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (currentSheet === 0) flipNext();
+          else if (currentSheet === 1) flipPrev();
+        });
+        bookShell.appendChild(coverSheet);
+        sheetEls.push(coverSheet);
+
+        // Sheets 1..paperSheetsCount: Двусторонние бумажные листы
+        for (let k = 1; k <= paperSheetsCount; k++) {
+          const oddIdx = (k - 1) * 2;
+          const evenIdx = oddIdx + 1;
+
+          const sheet = document.createElement("div");
+          sheet.className = "sheet paper-sheet";
+
+          const frontFace = document.createElement("div");
+          frontFace.className = "face face-front paper-front";
+          const frontContent = document.createElement("div");
+          frontContent.className = "page-content side-right";
+          fillPageFace(frontContent, pages[oddIdx], oddIdx + 1);
+          frontFace.appendChild(frontContent);
+          frontFace.insertAdjacentHTML("beforeend", '<div class="flip-lighting"></div><div class="corner-hint"></div>');
+
+          const backFace = document.createElement("div");
+          backFace.className = "face face-back paper-back";
+          const backContent = document.createElement("div");
+          backContent.className = "page-content side-left";
+          fillPageFace(backContent, pages[evenIdx], evenIdx + 1);
+          backFace.appendChild(backContent);
+          backFace.insertAdjacentHTML("beforeend", '<div class="flip-lighting"></div><div class="corner-hint"></div>');
+
+          sheet.appendChild(frontFace);
+          sheet.appendChild(backFace);
+
+          const sheetIndex = k;
+          sheet.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (sheetIndex >= currentSheet) flipNext();
+            else flipPrev();
+          });
+
+          bookShell.appendChild(sheet);
+          sheetEls.push(sheet);
+        }
+
+        // Последняя правая страница на базовой стопке
+        const baseRightContent = document.getElementById("base-right-content");
+        const basePageIdx = paperSheetsCount * 2;
+        fillPageFace(baseRightContent, pages[basePageIdx] || null, basePageIdx + 1);
+
+        if (!preserveSheetIdx) currentSheet = 0;
+        else currentSheet = Math.max(0, Math.min(totalFlippable, currentSheet));
+
+        applyBookPositions(false);
+      }
+
+      const sheetTimers = new WeakMap();
+
+      function applyBookPositions(animate = true, turningIdx = -1) {
+        const isOpen = currentSheet > 0;
+        bookShell.classList.toggle("is-open", isOpen);
+        bookShadow.classList.toggle("is-open", isOpen);
+
+        const N = sheetEls.length;
+        const Z_STEP = 0.8;
+
+        sheetEls.forEach((sh, i) => {
+          const prevT = sheetTimers.get(sh);
+          if (prevT) { clearTimeout(prevT); sheetTimers.delete(sh); }
+
+          if (!animate) {
+            sh.style.transition = "none";
+            sh.classList.remove("is-turning");
+          } else {
+            sh.style.transition = "";
+          }
+
+          const isFlipped = i < currentSheet;
+          const zOrder = isFlipped ? (i + 1) : (N - i);
+          const worldZ = zOrder * Z_STEP;
+          const rotY = isFlipped ? -180 : 0;
+
+          if (animate && i === turningIdx) {
+            sh.classList.add("is-turning");
+            sh.style.zIndex = String(N + 40);
+            sh.style.transform = `translate3d(0px, 0px, ${(worldZ + 0.4).toFixed(2)}px) rotateY(${rotY}deg)`;
+
+            const dur = i === 0 ? 700 : 580;
+            const tId = setTimeout(() => {
+              sh.classList.remove("is-turning");
+              sh.style.zIndex = String(zOrder);
+              sh.style.transform = `translate3d(0px, 0px, ${worldZ.toFixed(2)}px) rotateY(${rotY}deg)`;
+              sheetTimers.delete(sh);
+            }, dur);
+            sheetTimers.set(sh, tId);
+          } else {
+            sh.style.zIndex = String(zOrder);
+            sh.style.transform = `translate3d(0px, 0px, ${worldZ.toFixed(2)}px) rotateY(${rotY}deg)`;
+          }
+
+          if (!animate) {
+            void sh.offsetWidth;
+            sh.style.transition = "";
+          }
+        });
+      }
+
+      function flipNext() {
+        if (!isBookReady || currentSheet >= totalFlippable) return;
+        const turning = currentSheet;
+        currentSheet++;
+        playBookSound(turning === 0 ? "cover" : "page");
+        applyBookPositions(true, turning);
+      }
+
+      function flipPrev() {
+        if (!isBookReady || currentSheet <= 0) return;
+        currentSheet--;
+        const turning = currentSheet;
+        playBookSound(turning === 0 ? "cover" : "page");
+        applyBookPositions(true, turning);
+      }
+
+      function closeBookAnimated(notifyParent = false) {
+        closeSizePopover();
+        if (currentSheet === 0) {
+          if (notifyParent && window.parent && window.parent !== window) {
+            try { window.parent.postMessage({ type: "NOTEBOOK_CLOSED" }, "*"); } catch (e) {}
+          }
+          return;
+        }
+        const stepBack = () => {
+          if (currentSheet <= 0) {
+            if (notifyParent && window.parent && window.parent !== window) {
+              setTimeout(() => {
+                try { window.parent.postMessage({ type: "NOTEBOOK_CLOSED" }, "*"); } catch (e) {}
+              }, 360);
+            }
+            return;
+          }
+          flipPrev();
+          if (currentSheet > 0) setTimeout(stepBack, 110);
+          else if (notifyParent && window.parent && window.parent !== window) {
+            setTimeout(() => {
+              try { window.parent.postMessage({ type: "NOTEBOOK_CLOSED" }, "*"); } catch (e) {}
+            }, 680);
+          }
+        };
+        stepBack();
+      }
+
+      /* =====================================================================
+         6. РЕГУЛИРОВКА РАЗМЕРА ШРИФТА (ПО УМОЛЧАНИЮ 112%)
+         ===================================================================== */
+      const BASE_MARCK_MULT = 1.02;
+      let userScale = 1.12;
+
+      const btnSize = document.getElementById("btn-size");
+      const sizePopover = document.getElementById("size-popover");
+      const sizeSlider = document.getElementById("size-slider");
+      const sizeVal = document.getElementById("size-val");
+
+      function closeSizePopover() {
+        sizePopover.classList.remove("open");
+        btnSize.classList.remove("active");
+      }
+
+      function applyInkScale(val) {
+        userScale = Math.max(0.80, Math.min(1.32, parseFloat(val) || 1.12));
+        document.documentElement.style.setProperty("--ink-scale", (BASE_MARCK_MULT * userScale).toFixed(4));
+        sizeVal.textContent = `${Math.round(userScale * 100)}%`;
+        if (isBookReady) rebuildBookDOM(true);
+      }
+
+      btnSize.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = sizePopover.classList.toggle("open");
+        btnSize.classList.toggle("active", open);
+      });
+
+      sizeSlider.addEventListener("input", () => {
+        applyInkScale(sizeSlider.value);
+      });
+
+      document.addEventListener("pointerdown", (e) => {
+        if (!sizePopover.classList.contains("open")) return;
+        if (!e.target.closest("#size-popover") && !e.target.closest("#btn-size")) {
+          closeSizePopover();
+        }
+      });
+
+      /* =====================================================================
+         7. ВЗАИМОДЕЙСТВИЕ: КРЕСТИК, КЛИК МИМО, КЛАВИАТУРА И СВАЙПЫ
+         ===================================================================== */
+      document.getElementById("btn-close").addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeBookAnimated(true);
+      });
+
+      document.getElementById("book-base-right").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (currentSheet < totalFlippable) flipNext();
+      });
+
+      bookStage.addEventListener("click", (e) => {
+        if (sizePopover.classList.contains("open")) {
+          closeSizePopover();
+          return;
+        }
+        if (e.target === e.currentTarget) {
+          closeBookAnimated(true);
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " ") {
+          e.preventDefault();
+          flipNext();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          flipPrev();
+        } else if (e.key === "Escape") {
+          if (sizePopover.classList.contains("open")) closeSizePopover();
+          else closeBookAnimated(true);
+        }
+      });
+
+      let touchX0 = 0, touchY0 = 0;
+      bookStage.addEventListener("touchstart", (e) => {
+        if (!e.touches || !e.touches.length) return;
+        touchX0 = e.touches[0].clientX;
+        touchY0 = e.touches[0].clientY;
+      }, { passive: true });
+
+      bookStage.addEventListener("touchend", (e) => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchX0;
+        const dy = e.changedTouches[0].clientY - touchY0;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          if (dx < 0) flipNext();
+          else flipPrev();
+        }
+      }, { passive: true });
+
+      /* =====================================================================
+         8. API ДЛЯ ОСНОВНОЙ ИГРЫ (postMessage + window.KolaNotebook)
+         ===================================================================== */
+      function jumpToLatestEntry(animated = true) {
+        const target = Math.max(1, totalFlippable);
+        if (!animated) {
+          currentSheet = target;
+          applyBookPositions(false);
+          return;
+        }
+        const step = () => {
+          if (currentSheet < target) {
+            flipNext();
+            if (currentSheet < target) setTimeout(step, 160);
+          }
+        };
+        step();
+      }
+
+      window.KolaNotebook = {
+        open(openToLatest = false) {
+          if (!isBookReady) {
+            pendingOpenToLatest = Boolean(openToLatest);
+            return;
+          }
+          if (openToLatest) jumpToLatestEntry(true);
+          else if (currentSheet === 0) flipNext();
+        },
+        close() {
+          closeBookAnimated(true);
+        },
+        setEntries(entriesArr) {
+          if (!Array.isArray(entriesArr)) return;
+          journalEntries = entriesArr.slice();
+          if (isBookReady) rebuildBookDOM(true);
+        },
+        addEntry(entry) {
+          if (!entry || typeof entry !== "object") return;
+          if (entry.id && journalEntries.some((x) => x.id === entry.id)) return;
+          journalEntries.push(entry);
+          if (isBookReady) rebuildBookDOM(true);
+        },
+        unlockStoryEntry(entryId) {
+          const found = ALL_STORY_ENTRIES.find((x) => x.id === entryId);
+          if (!found) return;
+          if (!journalEntries.some((x) => x.id === entryId)) {
+            journalEntries.push(found);
+            if (isBookReady) rebuildBookDOM(true);
+          }
+        }
+      };
+
+      window.addEventListener("message", (e) => {
+        const data = e.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type === "NOTEBOOK_SET_ENTRIES" && Array.isArray(data.entries)) {
+          window.KolaNotebook.setEntries(data.entries);
+        } else if (data.type === "NOTEBOOK_ADD_ENTRY" && data.entry) {
+          window.KolaNotebook.addEntry(data.entry);
+        } else if (data.type === "NOTEBOOK_UNLOCK_ENTRY" && data.id) {
+          window.KolaNotebook.unlockStoryEntry(data.id);
+        } else if (data.type === "NOTEBOOK_OPEN") {
+          if (Array.isArray(data.entries)) window.KolaNotebook.setEntries(data.entries);
+          if (data.transparent) document.body.classList.add("transparent-bg");
+          window.KolaNotebook.open(Boolean(data.openToLatest));
+        } else if (data.type === "NOTEBOOK_CLOSE") {
+          closeBookAnimated(false);
+        }
+      });
+
+      /* =====================================================================
+         9. ЧИСТЫЙ СТАРТ: СНАЧАЛА ДЕКОДИРУЕМ ТЕКСТУРЫ + ШРИФТ, ТОЛЬКО ПОТОМ ПОКАЗЫВАЕМ
+         ===================================================================== */
+      async function bootNotebook() {
+        const [coverUrl, spreadUrl] = await Promise.all([
+          resolveAndDecodeImage(NOTEBOOK_ASSETS.cover),
+          resolveAndDecodeImage(NOTEBOOK_ASSETS.spread),
+          waitForHandwritingFont()
+        ]);
+
+        const root = document.documentElement;
+        const missing = [];
+
+        if (coverUrl) root.style.setProperty("--img-cover", `url("${coverUrl}")`);
+        else missing.push("блокнот/обложка.jpg (или обложка.jpg)");
+
+        if (spreadUrl) root.style.setProperty("--img-spread", `url("${spreadUrl}")`);
+        else missing.push("блокнот/разворот.jpg (или разворот.jpg)");
+
+        if (missing.length > 0) {
+          const warn = document.getElementById("asset-warning");
+          if (warn) {
+            warn.textContent = "Не найдены файлы блокнота: " + missing.join(", ");
+            warn.classList.add("visible");
+          }
+          return;
+        }
+
+        rebuildBookDOM(false);
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            isBookReady = true;
+            bookStage.classList.add("is-ready");
+            bookHint.classList.add("is-ready");
+
+            if (window.parent && window.parent !== window) {
+              try { window.parent.postMessage({ type: "NOTEBOOK_READY" }, "*"); } catch (e) {}
+            }
+
+            if (pendingOpenToLatest !== null) {
+              const latest = pendingOpenToLatest;
+              pendingOpenToLatest = null;
+              window.KolaNotebook.open(latest);
+            }
+          });
+        });
+      }
+
+      bootNotebook();
+    })();
+  </script>
+</body>
+</html>
