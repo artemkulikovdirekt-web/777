@@ -5,7 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Костяное Очко</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-drag: none; }
+  * {
+    box-sizing: border-box; margin: 0; padding: 0; -webkit-user-drag: none;
+    -webkit-tap-highlight-color: transparent !important;
+    outline: none !important;
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+  }
+  html, body, #webgl-wrap, canvas, button, .subtle-link, .paper-label, .v2-corner-dice-btn {
+    -webkit-tap-highlight-color: transparent !important;
+    outline: none !important;
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+  }
   html {
     width: 100%; height: 100%; overflow: hidden;
     background: transparent;
@@ -43,6 +57,7 @@
   }
   #ochko-top-vignette {
     position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    display: none;
     transition: opacity 0.25s ease;
   }
   body.mode-box-boot #ochko-light-overlay,
@@ -344,8 +359,7 @@
 
   <button id="v2-btn-box" class="subtle-link interactive" disabled>Открыть ящик костей</button>
   <div id="v2-preset-stack">
-    <button id="v2-btn-cam" class="subtle-link interactive" type="button">Ракурс: I — Средний</button>
-    <button id="v2-btn-light" class="subtle-link interactive" type="button">Свет: I — Свеча</button>
+    <button id="v2-btn-light" class="subtle-link interactive" type="button">Свет: I — Тёплая свеча</button>
   </div>
 
   <div class="corner-profile right interactive" id="v2-prof-bot">
@@ -406,114 +420,68 @@ let isTransparentMatch = (
   INITIAL_URL_PARAMS.get('transparent') === 'true'
 );
 
-const CAM_PRESET_STORAGE_KEY = 'ochko_cam_preset_v1';
-const LIGHT_PRESET_STORAGE_KEY = 'ochko_light_preset_v1';
-
-const CAMERA_PRESETS = [
-  {
-    name: 'I — Средний (баланс)',
-    shortLabel: 'I — Средний',
-    pos: [0, 11.4, 15.2],
-    lookAt: [0, 1.7, -0.8],
-    fov: 34,
-    oppShiftY: 0,
-    oppZoom: 1.0
-  },
-  {
-    name: 'II — Наклон (Inscryption)',
-    shortLabel: 'II — Наклон',
-    pos: [0, 9.0, 16.4],
-    lookAt: [0, 2.2, -1.2],
-    fov: 34,
-    oppShiftY: -18,
-    oppZoom: 1.06
-  },
-  {
-    name: 'III — Высокий обзор',
-    shortLabel: 'III — Высокий',
-    pos: [0, 13.4, 13.2],
-    lookAt: [0, 1.2, -0.5],
-    fov: 34,
-    oppShiftY: -36,
-    oppZoom: 0.96
-  },
-  {
-    name: 'IV — Крупный стол',
-    shortLabel: 'IV — Крупный',
-    pos: [0, 8.2, 14.8],
-    lookAt: [0, 2.0, -1.0],
-    fov: 35,
-    oppShiftY: -14,
-    oppZoom: 1.12
-  }
-];
+const LIGHT_PRESET_STORAGE_KEY = 'ochko_light_preset_v2';
+const MATCH_CAMERA = { pos: [0, 11.4, 15.2], lookAt: [0, 1.7, -0.8], fov: 34 };
 
 const LIGHT_PRESETS = [
   {
-    name: 'I — Свеча на доске',
-    shortLabel: 'I — Свеча',
-    ambient: 0.48,
-    ambientColor: 0xffeacc,
-    spot: 118,
-    spotColor: 0xffdca8,
-    candle: 28,
+    name: 'I — Тёплая свеча',
+    shortLabel: 'I — Тёплая свеча',
+    ambient: 0.62,
+    ambientColor: 0xffe8c8,
+    spot: 126,
+    spotColor: 0xffdea8,
+    candle: 30,
     candleColor: 0xff9838,
     bgOverlay: [
-      'radial-gradient(ellipse 38% 28% at 50% 68%, rgba(255, 168, 72, 0.13) 0%, rgba(255, 140, 48, 0.04) 55%, rgba(0, 0, 0, 0) 100%)',
-      'radial-gradient(ellipse 22% 24% at 50% 28%, rgba(255, 198, 128, 0.08) 0%, rgba(0, 0, 0, 0) 100%)',
-      'linear-gradient(to bottom, rgba(2, 4, 8, 0.62) 0%, rgba(2, 4, 8, 0.24) 28%, rgba(2, 4, 8, 0.0) 56%, rgba(2, 4, 8, 0.28) 100%)',
-      'radial-gradient(ellipse 38% 52% at 50% 56%, rgba(2, 4, 8, 0.0) 0%, rgba(2, 4, 8, 0.16) 46%, rgba(2, 4, 8, 0.78) 76%, rgba(2, 4, 8, 0.94) 100%)'
-    ].join(', '),
-    topVignette: 'radial-gradient(ellipse 68% 64% at 50% 56%, rgba(0, 0, 0, 0) 52%, rgba(2, 4, 8, 0.52) 84%, rgba(2, 4, 8, 0.86) 100%)'
+      'radial-gradient(ellipse 36% 24% at 50% 66%, rgba(255, 174, 82, 0.14) 0%, rgba(255, 142, 48, 0.04) 55%, rgba(0, 0, 0, 0) 100%)',
+      'radial-gradient(ellipse 26% 36% at 50% 24%, rgba(255, 206, 138, 0.07) 0%, rgba(0, 0, 0, 0) 100%)',
+      'linear-gradient(to right, rgba(2, 4, 8, 0.94) 0%, rgba(2, 4, 8, 0.72) 14%, rgba(2, 4, 8, 0.22) 27%, rgba(2, 4, 8, 0.0) 37%, rgba(2, 4, 8, 0.0) 63%, rgba(2, 4, 8, 0.22) 73%, rgba(2, 4, 8, 0.72) 86%, rgba(2, 4, 8, 0.94) 100%)'
+    ].join(', ')
   },
   {
-    name: 'II — Узкий луч (мрачный)',
-    shortLabel: 'II — Узкий луч',
-    ambient: 0.32,
-    ambientColor: 0xffe4c4,
-    spot: 105,
-    spotColor: 0xffd59a,
-    candle: 24,
-    candleColor: 0xff9230,
+    name: 'II — Керосинка (ярче)',
+    shortLabel: 'II — Керосинка',
+    ambient: 0.76,
+    ambientColor: 0xfff0d8,
+    spot: 136,
+    spotColor: 0xffe6bc,
+    candle: 32,
+    candleColor: 0xffa44a,
     bgOverlay: [
-      'radial-gradient(ellipse 30% 24% at 50% 68%, rgba(255, 152, 58, 0.12) 0%, rgba(0, 0, 0, 0) 100%)',
-      'linear-gradient(to bottom, rgba(1, 3, 6, 0.78) 0%, rgba(1, 3, 6, 0.44) 28%, rgba(1, 3, 6, 0.04) 58%, rgba(1, 3, 6, 0.42) 100%)',
-      'radial-gradient(ellipse 28% 44% at 50% 58%, rgba(1, 3, 6, 0.0) 0%, rgba(1, 3, 6, 0.28) 42%, rgba(1, 3, 6, 0.88) 72%, rgba(1, 3, 6, 0.97) 100%)'
-    ].join(', '),
-    topVignette: 'radial-gradient(ellipse 56% 54% at 50% 60%, rgba(0, 0, 0, 0) 44%, rgba(1, 3, 6, 0.68) 78%, rgba(1, 3, 6, 0.94) 100%)'
+      'radial-gradient(ellipse 44% 28% at 50% 64%, rgba(255, 188, 98, 0.14) 0%, rgba(0, 0, 0, 0) 100%)',
+      'radial-gradient(ellipse 34% 42% at 50% 24%, rgba(255, 214, 152, 0.09) 0%, rgba(0, 0, 0, 0) 100%)',
+      'linear-gradient(to right, rgba(3, 5, 9, 0.82) 0%, rgba(3, 5, 9, 0.48) 12%, rgba(3, 5, 9, 0.10) 24%, rgba(3, 5, 9, 0.0) 33%, rgba(3, 5, 9, 0.0) 67%, rgba(3, 5, 9, 0.10) 76%, rgba(3, 5, 9, 0.48) 88%, rgba(3, 5, 9, 0.82) 100%)'
+    ].join(', ')
   },
   {
-    name: 'III — Мягкий полумрак',
-    shortLabel: 'III — Полумрак',
-    ambient: 0.66,
-    ambientColor: 0xffeed6,
-    spot: 128,
+    name: 'III — Узкий столб (контраст)',
+    shortLabel: 'III — Узкий столб',
+    ambient: 0.50,
+    ambientColor: 0xffe4c0,
+    spot: 122,
+    spotColor: 0xffd898,
+    candle: 28,
+    candleColor: 0xff9030,
+    bgOverlay: [
+      'radial-gradient(ellipse 32% 24% at 50% 68%, rgba(255, 160, 62, 0.15) 0%, rgba(0, 0, 0, 0) 100%)',
+      'linear-gradient(to right, rgba(1, 3, 6, 0.98) 0%, rgba(1, 3, 6, 0.88) 18%, rgba(1, 3, 6, 0.36) 29%, rgba(1, 3, 6, 0.0) 39%, rgba(1, 3, 6, 0.0) 61%, rgba(1, 3, 6, 0.36) 71%, rgba(1, 3, 6, 0.88) 82%, rgba(1, 3, 6, 0.98) 100%)'
+    ].join(', ')
+  },
+  {
+    name: 'IV — Морозная ночь',
+    shortLabel: 'IV — Морозная ночь',
+    ambient: 0.58,
+    ambientColor: 0xd4e6f4,
+    spot: 124,
     spotColor: 0xffe2b8,
     candle: 30,
-    candleColor: 0xff9e44,
+    candleColor: 0xff9434,
     bgOverlay: [
-      'radial-gradient(ellipse 46% 32% at 50% 66%, rgba(255, 178, 88, 0.11) 0%, rgba(0, 0, 0, 0) 100%)',
-      'linear-gradient(to bottom, rgba(3, 5, 10, 0.36) 0%, rgba(3, 5, 10, 0.08) 30%, rgba(3, 5, 10, 0.0) 58%, rgba(3, 5, 10, 0.18) 100%)',
-      'radial-gradient(ellipse 50% 58% at 50% 52%, rgba(3, 5, 10, 0.0) 0%, rgba(3, 5, 10, 0.10) 52%, rgba(3, 5, 10, 0.62) 80%, rgba(3, 5, 10, 0.82) 100%)'
-    ].join(', '),
-    topVignette: 'radial-gradient(ellipse 76% 72% at 50% 54%, rgba(0, 0, 0, 0) 58%, rgba(3, 5, 10, 0.36) 86%, rgba(3, 5, 10, 0.68) 100%)'
-  },
-  {
-    name: 'IV — Холодный подъезд',
-    shortLabel: 'IV — Подъезд',
-    ambient: 0.44,
-    ambientColor: 0xc8dce8,
-    spot: 112,
-    spotColor: 0xffe2b8,
-    candle: 26,
-    candleColor: 0xff9636,
-    bgOverlay: [
-      'radial-gradient(ellipse 34% 25% at 50% 68%, rgba(255, 162, 66, 0.15) 0%, rgba(255, 136, 48, 0.04) 55%, rgba(0, 0, 0, 0) 100%)',
-      'radial-gradient(ellipse 24% 24% at 50% 26%, rgba(120, 182, 214, 0.11) 0%, rgba(0, 0, 0, 0) 100%)',
-      'linear-gradient(to bottom, rgba(2, 8, 14, 0.58) 0%, rgba(2, 8, 14, 0.22) 28%, rgba(2, 8, 14, 0.0) 58%, rgba(2, 8, 14, 0.30) 100%)',
-      'radial-gradient(ellipse 38% 52% at 50% 56%, rgba(2, 8, 14, 0.0) 0%, rgba(2, 8, 14, 0.18) 46%, rgba(2, 8, 14, 0.78) 76%, rgba(2, 8, 14, 0.94) 100%)'
-    ].join(', '),
-    topVignette: 'radial-gradient(ellipse 66% 62% at 50% 56%, rgba(0, 0, 0, 0) 50%, rgba(2, 9, 16, 0.56) 84%, rgba(2, 8, 14, 0.88) 100%)'
+      'radial-gradient(ellipse 34% 24% at 50% 68%, rgba(255, 164, 68, 0.16) 0%, rgba(0, 0, 0, 0) 100%)',
+      'radial-gradient(ellipse 30% 42% at 50% 20%, rgba(145, 200, 232, 0.12) 0%, rgba(0, 0, 0, 0) 100%)',
+      'linear-gradient(to right, rgba(2, 9, 16, 0.94) 0%, rgba(2, 9, 16, 0.72) 15%, rgba(2, 9, 16, 0.24) 27%, rgba(2, 9, 16, 0.0) 37%, rgba(2, 9, 16, 0.0) 63%, rgba(2, 9, 16, 0.24) 73%, rgba(2, 9, 16, 0.72) 85%, rgba(2, 9, 16, 0.94) 100%)'
+    ].join(', ')
   }
 ];
 
@@ -528,7 +496,6 @@ function loadSavedPresetIndex(key, maxLen, fallback = 0) {
   return fallback;
 }
 
-let currentCamPreset = loadSavedPresetIndex(CAM_PRESET_STORAGE_KEY, CAMERA_PRESETS.length, 0);
 let currentLightPreset = loadSavedPresetIndex(LIGHT_PRESET_STORAGE_KEY, LIGHT_PRESETS.length, 0);
 
 const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
@@ -1112,10 +1079,9 @@ const scene = new THREE.Scene();
 const initW = wrapEl.clientWidth || window.innerWidth || 1280;
 const initH = wrapEl.clientHeight || window.innerHeight || 720;
 
-const initCamPreset = CAMERA_PRESETS[currentCamPreset] || CAMERA_PRESETS[0];
-const camera = new THREE.PerspectiveCamera(initCamPreset.fov, initW / initH, 0.1, 100);
-camera.position.set(initCamPreset.pos[0], initCamPreset.pos[1], initCamPreset.pos[2]);
-camera.lookAt(initCamPreset.lookAt[0], initCamPreset.lookAt[1], initCamPreset.lookAt[2]);
+const camera = new THREE.PerspectiveCamera(MATCH_CAMERA.fov, initW / initH, 0.1, 100);
+camera.position.set(MATCH_CAMERA.pos[0], MATCH_CAMERA.pos[1], MATCH_CAMERA.pos[2]);
+camera.lookAt(MATCH_CAMERA.lookAt[0], MATCH_CAMERA.lookAt[1], MATCH_CAMERA.lookAt[2]);
 
 const renderer = new THREE.WebGLRenderer({
   alpha: true,
@@ -1161,7 +1127,6 @@ scene.add(candlePoint);
 
 const lightOverlayEl = document.getElementById('ochko-light-overlay');
 const topVignetteEl = document.getElementById('ochko-top-vignette');
-const btnCamPresetEl = document.getElementById('v2-btn-cam');
 const btnLightPresetEl = document.getElementById('v2-btn-light');
 
 function syncTransparentBackdropClasses() {
@@ -1185,32 +1150,12 @@ function syncTransparentBackdropClasses() {
   }
 }
 
-function applyMatchCameraPreset(idx) {
-  const safeIdx = ((Math.trunc(Number(idx)) || 0) % CAMERA_PRESETS.length + CAMERA_PRESETS.length) % CAMERA_PRESETS.length;
-  currentCamPreset = safeIdx;
-  try { localStorage.setItem(CAM_PRESET_STORAGE_KEY, String(safeIdx)); } catch (e) {}
-
-  const p = CAMERA_PRESETS[safeIdx];
-  if (!isBoxOpen) {
-    camera.fov = p.fov;
-    camera.updateProjectionMatrix();
-    camera.position.set(p.pos[0], p.pos[1], p.pos[2]);
-    camera.lookAt(p.lookAt[0], p.lookAt[1], p.lookAt[2]);
-  }
-  if (btnCamPresetEl) {
-    btnCamPresetEl.textContent = `Ракурс: ${p.shortLabel}`;
-    btnCamPresetEl.title = `Ракурс доски: ${p.name}`;
-  }
-  try {
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage({
-        type: 'OCHKO_CAMERA_PRESET',
-        presetIndex: safeIdx,
-        oppShiftY: p.oppShiftY,
-        oppZoom: p.oppZoom
-      }, '*');
-    }
-  } catch (e) {}
+function applyMatchCamera() {
+  if (isBoxOpen) return;
+  camera.fov = MATCH_CAMERA.fov;
+  camera.updateProjectionMatrix();
+  camera.position.set(MATCH_CAMERA.pos[0], MATCH_CAMERA.pos[1], MATCH_CAMERA.pos[2]);
+  camera.lookAt(MATCH_CAMERA.lookAt[0], MATCH_CAMERA.lookAt[1], MATCH_CAMERA.lookAt[2]);
   requestRender();
 }
 
@@ -1243,8 +1188,8 @@ function applyMatchLightPreset(idx) {
       lightOverlayEl.style.backgroundImage = lp.bgOverlay;
     }
     if (topVignetteEl) {
-      topVignetteEl.style.display = 'block';
-      topVignetteEl.style.backgroundImage = lp.topVignette;
+      topVignetteEl.style.display = 'none';
+      topVignetteEl.style.backgroundImage = 'none';
     }
     ambientLight.color.setHex(lp.ambientColor);
     ambientLight.intensity = lp.ambient;
@@ -1256,11 +1201,6 @@ function applyMatchLightPreset(idx) {
   requestRender();
 }
 
-if (btnCamPresetEl) {
-  btnCamPresetEl.addEventListener('click', () => {
-    applyMatchCameraPreset((currentCamPreset + 1) % CAMERA_PRESETS.length);
-  });
-}
 if (btnLightPresetEl) {
   btnLightPresetEl.addEventListener('click', () => {
     applyMatchLightPreset((currentLightPreset + 1) % LIGHT_PRESETS.length);
@@ -1938,7 +1878,7 @@ function setCollectorBoxOpen(open) {
   document.getElementById('side-status-log').style.visibility = 'visible';
 
   syncTransparentBackdropClasses();
-  applyMatchCameraPreset(currentCamPreset);
+  applyMatchCamera();
   applyMatchLightPreset(currentLightPreset);
   rebuildLedgeDice();
   updateHUD();
@@ -1956,12 +1896,12 @@ function pokeBoxDiceAtClientPoint(clientX, clientY, opts = {}) {
   updateMouseNDC(clientX, clientY);
   raycaster.setFromCamera(mouseNDC, camera);
 
-  const isTouch = Boolean(opts && opts.isTouch);
-  const radius = isTouch ? 1.15 : 0.78;
-  const velYLimit = isTouch ? 0.065 : 0.03;
+  const radius = 0.78;
+  const velYLimit = 0.025;
   const hasDir = Boolean(opts && Number.isFinite(opts.dirX) && Number.isFinite(opts.dirZ));
   const dirX = hasDir ? opts.dirX : 0;
   const dirZ = hasDir ? opts.dirZ : 0;
+  const now = performance.now();
 
   if (raycaster.ray.intersectPlane(groundPlane, intersectPt)) {
     let pokedAny = false;
@@ -1974,16 +1914,16 @@ function pokeBoxDiceAtClientPoint(clientX, clientY, opts = {}) {
         const dx = st.x - intersectPt.x;
         const dz = st.z - intersectPt.z;
         const dist = Math.hypot(dx, dz);
-        if (dist < radius && Math.abs(st.velY) < velYLimit) {
+        if (dist < radius && st.offsetY < 0.025 && Math.abs(st.velY) < velYLimit && (now - (st.lastPokeAt || 0)) >= 150) {
           pokedAny = true;
-          const push = (radius - dist) * (isTouch ? 0.105 : 0.09);
+          st.lastPokeAt = now;
+          const push = (radius - dist) * 0.072;
           const inv = dist > 0.001 ? 1 / dist : 1;
-          st.vx += (dx * inv + dirX * 0.85 + (Math.random() - 0.5) * 0.5) * push;
-          st.vz += (dz * inv + dirZ * 0.85 + (Math.random() - 0.5) * 0.5) * push;
-          st.velY = (isTouch ? 0.044 : 0.038) + Math.random() * 0.024;
-          st.velWX = (hasDir ? dirZ * 0.22 : 0) + (Math.random() - 0.5) * 0.30;
-          st.velWZ = (hasDir ? -dirX * 0.22 : 0) + (Math.random() - 0.5) * 0.30;
-          const now = performance.now();
+          st.vx = Math.max(-0.085, Math.min(0.085, st.vx + (dx * inv + dirX * 0.14 + (Math.random() - 0.5) * 0.35) * push));
+          st.vz = Math.max(-0.085, Math.min(0.085, st.vz + (dz * inv + dirZ * 0.14 + (Math.random() - 0.5) * 0.35) * push));
+          st.velY = Math.min(0.052, 0.032 + Math.random() * 0.018);
+          st.velWX = (Math.random() - 0.5) * 0.24;
+          st.velWZ = (Math.random() - 0.5) * 0.24;
           if (now - lastHoverSoundTime > 95) {
             lastHoverSoundTime = now;
             sfx.init();
@@ -2885,7 +2825,6 @@ wrapEl.addEventListener('touchstart', (e) => {
     boxTouchStartY = touch.clientY;
     boxTouchLastX = touch.clientX;
     boxTouchLastY = touch.clientY;
-    pokeBoxDiceAtClientPoint(touch.clientX, touch.clientY, { isTouch: true });
   }
 }, { passive: true });
 
@@ -3295,7 +3234,7 @@ window.addEventListener('message', async (e) => {
       document.getElementById('hud-v2').style.visibility = 'visible';
       document.getElementById('side-status-log').style.visibility = 'visible';
       syncTransparentBackdropClasses();
-      applyMatchCameraPreset(currentCamPreset);
+      applyMatchCamera();
       applyMatchLightPreset(currentLightPreset);
 
       syncRendererSize();
@@ -3667,7 +3606,7 @@ async function bootstrapScene() {
     if (messageSeq === 0 && !isStandaloneBoxMode && !isBoxOpen) {
       document.body.classList.remove('mode-box-boot');
       syncTransparentBackdropClasses();
-      applyMatchCameraPreset(currentCamPreset);
+      applyMatchCamera();
       applyMatchLightPreset(currentLightPreset);
       syncRendererSize();
       resetBotSkinsForRound();
