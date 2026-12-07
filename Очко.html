@@ -273,6 +273,10 @@
     animation: bannerHoldPulse 2.2s ease-in-out infinite;
     opacity: 1;
   }
+  #center-banner-cnv.fade-out-banner {
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
 
   @keyframes bannerHoldPulse {
     0%   { opacity: 0.94; transform: scale(0.99); filter: brightness(1.15) drop-shadow(0 8px 22px #000) drop-shadow(0 0 18px rgba(245,190,85,0.55)); }
@@ -1049,13 +1053,22 @@ function showCenterBanner(typeKey) {
   bannerTimer = setTimeout(() => { bannerTimer = null; cnv.className = ''; }, 740);
 }
 
-function showSuspendedPromptBanner(mainLine, subLine = "", isLose = false) {
+function showSuspendedPromptBanner(mainLine, subLine = "", isLose = false, autoHideMs = 0) {
   if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
   const cnv = document.getElementById('center-banner-cnv');
   const ctx = cnv.getContext('2d');
   ctx.clearRect(0, 0, cnv.width, cnv.height);
   drawCalligraphicBanner(ctx, cnv.width, cnv.height, mainLine, subLine, isLose);
   cnv.className = 'hold-banner';
+  if (autoHideMs > 0) {
+    bannerTimer = setTimeout(() => {
+      cnv.className = 'fade-out-banner';
+      bannerTimer = setTimeout(() => {
+        bannerTimer = null;
+        cnv.className = '';
+      }, 360);
+    }, autoHideMs);
+  }
 }
 
 function hideSuspendedPromptBanner() {
@@ -2176,6 +2189,22 @@ const game = {
 
 let pickedTrophySkins = [];
 
+let lastSentOpponentEmotion = null;
+function sendOpponentEmotion(emotion, pushLantern = false) {
+  const valid = (emotion === 'happy' || emotion === 'angry') ? emotion : 'neutral';
+  if (!pushLantern && lastSentOpponentEmotion === valid) return;
+  lastSentOpponentEmotion = valid;
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'OCHKO_OPPONENT_EMOTION',
+        emotion: valid,
+        pushLantern: Boolean(pushLantern)
+      }, '*');
+    }
+  } catch (e) {}
+}
+
 const elSideLog = document.getElementById('side-status-log');
 function setStatusLog(text) {
   elSideLog.textContent = text;
@@ -2412,6 +2441,7 @@ function playerThrow(count) {
     }
     if (game.playerScore === 21) {
       game.playerPassed = true;
+      sendOpponentEmotion('angry');
       setStatusLog(`Выпало ${rollStr} — ровно 21! Ход соперника`);
       advanceTurnAfterAction('player');
       return;
@@ -2474,6 +2504,7 @@ function botSingleTurn() {
     }
     if (game.botScore === 21) {
       game.botPassed = true;
+      sendOpponentEmotion('happy');
       showCenterBanner('pass');
     }
 
@@ -2502,7 +2533,8 @@ function startTrophyPickPhase() {
   rebuildLedgeDice();
   updateHUD();
 
-  showSuspendedPromptBanner("ТЫ ПОБЕДИЛ", "ВЫБЕРИ ДВЕ КОСТЯШКИ СОПЕРНИКА", false);
+  sendOpponentEmotion('angry', true);
+  showSuspendedPromptBanner("ТЫ ПОБЕДИЛ", "ВЫБЕРИ ДВЕ КОСТЯШКИ СОПЕРНИКА", false, 2000);
   setStatusLog("Нажми на любые 2 костяшки соперника на верхнем бортике доски, чтобы забрать их себе!");
 }
 
@@ -2525,9 +2557,11 @@ function findClickedBotLedgeMesh() {
 
 function pickOpponentLedgeDie(mesh) {
   if (!mesh || mesh.userData.picked || pickedTrophySkins.length >= 2) return;
+  hideSuspendedPromptBanner();
   mesh.userData.picked = true;
   const wonSkin = mesh.userData.skinId;
   pickedTrophySkins.push(wonSkin);
+  sendOpponentEmotion('angry', true);
 
   sfx.init();
   sfx.playHit(0.85, true);
@@ -2549,7 +2583,7 @@ function pickOpponentLedgeDie(mesh) {
     duration: 680,
     onDone: () => {
       if (pickOrder === 1) {
-        showSuspendedPromptBanner("ВЫБЕРИ ЕЩЁ ОДНУ КОСТЯШКУ", `ВЗЯТО: ${DICE_TYPES[wonSkin].title.toUpperCase()} (1/2)`, false);
+        showSuspendedPromptBanner("ВЫБЕРИ ЕЩЁ ОДНУ КОСТЯШКУ", `ВЗЯТО: ${DICE_TYPES[wonSkin].title.toUpperCase()} (1/2)`, false, 1600);
       } else if (pickOrder === 2) {
         completeMatchVictoryWithTrophies();
       }
@@ -2595,6 +2629,7 @@ function completeMatchVictoryWithTrophies() {
 
 function handleMatchDefeat3D() {
   game.phase = 'match_lost';
+  sendOpponentEmotion('happy');
   clearTrayDice();
   playerRemainingSkins = buildMatchDicePool();
   resetBotSkinsForRound();
@@ -2692,11 +2727,14 @@ function finishRound(winner, msg) {
   if (winner === 'player') {
     game.playerWins++;
     showCenterBanner('win');
+    sendOpponentEmotion('angry', true);
   } else if (winner === 'bot') {
     game.botWins++;
     showCenterBanner('lose');
+    sendOpponentEmotion('happy');
   } else {
     showCenterBanner('draw');
+    sendOpponentEmotion('neutral');
   }
 
   const isMatchEnding = (game.playerWins >= 3 || game.botWins >= 3);
@@ -2714,6 +2752,7 @@ function finishRound(winner, msg) {
 
 function startNewRoundWithTiebreak() {
   clearAllGameTimers();
+  sendOpponentEmotion('neutral');
   activeThrowAnim = null;
   flyingTrophyAnims.length = 0;
   game.rolling = false;

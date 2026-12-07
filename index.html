@@ -1925,6 +1925,7 @@
             npcId: rigSel.npcId,
             context: rigContext,
             mode: ctx.speechMode || "idle",
+            emotion: ctx.emotion || "neutral",
             width: STAGE_W,
             height: STAGE_H,
             transparentBg: true
@@ -2126,6 +2127,18 @@
         box.classList.remove("npc-smooth-active");
       }
     }
+
+    function setNpcEmotion(emotion, opts = {}) {
+      const valid = (emotion === "happy" || emotion === "angry") ? emotion : "neutral";
+      if (activeNpcContext) activeNpcContext.emotion = valid;
+      if (activeRigController && typeof activeRigController.setEmotion === "function") {
+        try { activeRigController.setEmotion(valid); } catch (e) {}
+      }
+      if (opts && opts.pushLantern && activeRigController && typeof activeRigController.pushLantern === "function") {
+        try { activeRigController.pushLantern(); } catch (e) {}
+      }
+    }
+    window.setNpcEmotion = setNpcEmotion;
 
     /* 5. ШКАФ С ПРИПАСАМИ */
     const STEW_CROP = { rx: 0.048, ry: 0.082, rw: 0.148, rh: 0.368, aspect: 0.72 };
@@ -2667,6 +2680,7 @@
       // Полная пауза основного файла и остановка речи (риг NPC в режиме матча оставляем живым)
       isOchkoModalOpen = true;
       if (isMatchMode) {
+        setNpcEmotion("neutral");
         if (wrap) wrap.classList.add("match-transparent");
         document.body.classList.add("ochko-match-open");
         document.body.classList.remove("ochko-box-open");
@@ -2860,6 +2874,8 @@
         }
         closeAndDisposeOchkoModal();
         renderInventoryGrid();
+      } else if (data.type === "OCHKO_OPPONENT_EMOTION") {
+        setNpcEmotion(data.emotion, { pushLantern: Boolean(data.pushLantern) });
       } else if (data.type === "OCHKO_MATCH_FINISHED") {
         const nextOwned = Array.isArray(data.ownedCounts)
           ? data.ownedCounts
