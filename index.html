@@ -440,6 +440,46 @@
     #ochko-modal-wrap { position: absolute; inset: 0; z-index: 50; background: #03050a; display: none; flex-direction: column; }
     #ochko-modal-wrap.visible { display: flex; }
     #ochko-iframe { width: 100%; height: 100%; border: none; background: #03050a; }
+    #ochko-modal-wrap.match-transparent,
+    #ochko-modal-wrap.match-transparent #ochko-iframe {
+      background: transparent !important;
+    }
+    /* Скрыть HUD основной игры, диалоговую панель, кнопки и нижние карты на время партии в кости,
+       чтобы за прозрачной 3D-доской оставалась чистая сцена с соперником */
+    body.ochko-match-open #top-event-box,
+    body.ochko-match-open #bottom-hud,
+    body.ochko-match-open #neighbor-choice-overlay,
+    body.ochko-match-open #scene-back-btn,
+    body.ochko-match-open #menu-top-btn,
+    body.ochko-match-open #settings-top-btn,
+    body.ochko-match-open #backpack-btn,
+    body.ochko-match-open #diary-btn,
+    body.ochko-match-open #diary-toast,
+    body.ochko-match-open #sd-dialog-panel,
+    body.ochko-match-open #sd-reopen-tab,
+    body.ochko-match-open #fullscreen-btn {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    body.ochko-box-open #fullscreen-btn {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    /* Синхронный сдвиг/зум фона двери и персонажа вокруг общего центра во время матча */
+    #stage-16x9 {
+      --ochko-opp-zoom: 1;
+      --ochko-opp-y: 0px;
+    }
+    body.ochko-match-open .scene-slot.current {
+      transform-origin: 50% 50%;
+      transform: translate3d(0, calc(42px + var(--ochko-opp-y, 0px)), 0) scale(calc(1.03 * 1.18 * var(--ochko-opp-zoom, 1)));
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.ochko-match-open #npc-layer {
+      transform-origin: 50% 50%;
+      transform: translate3d(0, calc(42px + var(--ochko-opp-y, 0px)), 0) scale(calc(1.18 * var(--ochko-opp-zoom, 1)));
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
     /* НИЖНЯЯ ЗОНА КАРТОЧЕК */
     #bottom-hud {
@@ -705,7 +745,7 @@
       </div>
     </div>
 
-    <div id="ochko-modal-wrap"><iframe id="ochko-iframe" src="about:blank"></iframe></div>
+    <div id="ochko-modal-wrap"><iframe id="ochko-iframe" src="about:blank" allowtransparency="true"></iframe></div>
 
     <canvas id="darkness-canvas" width="640" height="360"></canvas>
     <div id="vignette"></div>
@@ -737,7 +777,7 @@
   <script>
     /* 0. СБРОС ПРОГРЕССА КОСТЕЙ */
     const DEFAULT_OWNED_COUNTS = [6, 0, 0, 0, 0, 0, 0, 0];
-    const DEFAULT_PLAYER_SKINS = [0, 0, 0, 0, 0, 0];
+    const DEFAULT_PLAYER_SKINS = [];
     try {
       localStorage.setItem("ochko_owned_counts", JSON.stringify(DEFAULT_OWNED_COUNTS));
       localStorage.setItem("ochko_player_skins", JSON.stringify(DEFAULT_PLAYER_SKINS));
@@ -752,7 +792,7 @@
       } catch (e) {}
       try {
         const rawSkins = JSON.parse(localStorage.getItem("ochko_player_skins"));
-        if (Array.isArray(rawSkins) && rawSkins.length > 0) playerSkins = rawSkins;
+        if (Array.isArray(rawSkins)) playerSkins = rawSkins;
       } catch (e) {}
       return { ownedCounts, playerSkins };
     }
@@ -1207,7 +1247,7 @@
         neighborReturnTimer: null, neighborArrivalTimerId: null,
         inPeepholeDialog: false, neighborInsideForDice: false, returnToNeighborAfterStew: false,
         needsFoodForDice: false, needsStewOnlyForDice: false, activeBetType: "stew",
-        candlesCount: 0, candleFound: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
+        candlesCount: 0, candleFound: false, firstCandleLit: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
         hasBrochure2: false, hasTape: false, hasEmptyCan: false,
         hasGrannyCans: false, grannyCansFilled: false, grannyHelped: false,
         hasBricks: false, readBrochure1: false, readBrochure2: false,
@@ -1675,7 +1715,8 @@
     function isOverlayModalBlockingNpc() {
       const invOpen = document.getElementById("inventory-screen")?.classList.contains("visible");
       const broOpen = document.getElementById("brochure-modal")?.classList.contains("visible");
-      return Boolean(isMenuOpen || isOchkoModalOpen || invOpen || broOpen);
+      const ochkoBlocksNpc = isOchkoModalOpen && !document.body.classList.contains("ochko-match-open");
+      return Boolean(isMenuOpen || ochkoBlocksNpc || invOpen || broOpen);
     }
 
     function stopNpcSpeech() {
@@ -2282,7 +2323,7 @@
       neighborReturnTimer: null, neighborArrivalTimerId: null,
       inPeepholeDialog: false, neighborInsideForDice: false, returnToNeighborAfterStew: false,
       needsFoodForDice: false, needsStewOnlyForDice: false, activeBetType: "stew",
-      candlesCount: 0, candleFound: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
+      candlesCount: 0, candleFound: false, firstCandleLit: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
       hasBrochure2: false, hasTape: false, hasEmptyCan: false,
       hasGrannyCans: false, grannyCansFilled: false, grannyHelped: false,
       hasBricks: false, readBrochure1: false, readBrochure2: false,
@@ -2471,7 +2512,7 @@
           else if (item.key === "brochure_2") { closeInventoryScreen(true); openBrochure(2); }
           else if (item.key === "dice_rules") { closeInventoryScreen(true); openBrochure("dice"); }
           else if (item.key === "dice_set") { openOchkoBoxOnly(); }
-          else if (item.key === "candle") { if (igniteCandle()) hint.textContent = "Вы зажгли восковую свечу."; else hint.textContent = "Свечей больше нет — придётся зажечь спичку."; }
+          else if (item.key === "candle") { if (state.lightMode === "candle") { hint.textContent = "Свеча уже горит у вас в руках."; } else if (igniteCandle()) { hint.textContent = "Вы зажгли восковую свечу."; } else { hint.textContent = "Свечей больше нет — придётся зажечь спичку."; } }
           else if (item.key === "stew") hint.textContent = "Банка мясной тушёнки в вещмешке. Можно съесть, поставить на кон в кости или выложить обратно в шкаф.";
           else if (item.key === "potato") hint.textContent = "Сырая картошка из шкафа. Жильцы из кв. 20, 18 и 23 согласны играть в кости и на картошку!";
           else if (item.key === "granny_cans") {
@@ -2528,11 +2569,30 @@
       const iframe = document.getElementById("ochko-iframe");
       if (!iframe) return;
 
-      // Полная пауза основного файла и остановка речи/рига NPC перед открытием окна костей
+      const isMatchMode = (payload.mode === "match");
+      const isBoxMode = ((payload.mode || "box") === "box");
+      // Полная пауза основного файла и остановка речи (риг NPC в режиме матча оставляем живым)
       isOchkoModalOpen = true;
+      if (isMatchMode) {
+        if (wrap) wrap.classList.add("match-transparent");
+        document.body.classList.add("ochko-match-open");
+        document.body.classList.remove("ochko-box-open");
+        if (typeof darkCanvas !== "undefined" && darkCanvas) {
+          darkCanvas.style.display = "none";
+          lastDarkSignature = "";
+        }
+        if (state.currentScene === "entrance" && window.SceneCamera && typeof window.SceneCamera.focus === "function") {
+          window.SceneCamera.focus({ x: 50, y: 36, scale: 1.18, duration: 550 });
+        }
+      } else {
+        if (wrap) wrap.classList.remove("match-transparent");
+        document.body.classList.remove("ochko-match-open");
+        if (isBoxMode) document.body.classList.add("ochko-box-open");
+        else document.body.classList.remove("ochko-box-open");
+      }
       if (wrap) wrap.classList.add("visible");
       stopNpcSpeech();
-      stopNpcRigOnly();
+      if (!isMatchMode) stopNpcRigOnly();
       stopFlameInterval();
       if (window.HandsModule && typeof window.HandsModule.setVisible === "function") window.HandsModule.setVisible(false);
       if (rafId !== null) {
@@ -2541,25 +2601,30 @@
       }
 
       const { ownedCounts, playerSkins } = getStoredOchkoData();
-      const bg = payload.bg || SCENE_IMAGES[state.currentScene] || "вход.jpg";
+      const bg = isBoxMode ? "" : (payload.bg || SCENE_IMAGES[state.currentScene] || "вход.jpg");
       const msg = {
         type: "OCHKO_OPEN",
         ...payload,
         darkRoom: true,
         bg,
         ownedCounts,
-        playerSkins
+        playerSkins,
+        ...(isMatchMode ? { transparent: true } : {}),
+        ...(isBoxMode ? { dimBox: true } : {})
       };
 
       const params = new URLSearchParams();
       params.set("mode", payload.mode || "box");
       params.set("darkRoom", "true");
-      params.set("bg", bg);
+      if (bg) params.set("bg", bg);
       params.set("ownedCounts", JSON.stringify(ownedCounts));
       params.set("playerSkins", JSON.stringify(playerSkins));
-      if (payload.mode === "match") {
+      if (isMatchMode) {
+        params.set("transparent", "1");
         params.set("opponent", String(payload.opponent || 1));
         params.set("game", String(payload.game || 1));
+      } else if (isBoxMode) {
+        params.set("dimBox", "1");
       }
 
       pendingOchkoMessage = msg;
@@ -2582,7 +2647,17 @@
         try { iframe.contentWindow.postMessage({ type: "PAUSE_OCHKO" }, "*"); } catch (e) {}
         try { iframe.contentWindow.postMessage({ type: "DISPOSE_OCHKO" }, "*"); } catch (e) {}
       }
-      if (wrap) wrap.classList.remove("visible");
+      const wasMatchOpen = document.body.classList.contains("ochko-match-open");
+      if (wrap) wrap.classList.remove("visible", "match-transparent");
+      document.body.classList.remove("ochko-match-open", "ochko-box-open");
+      const stage = document.getElementById("stage-16x9");
+      if (stage) {
+        stage.style.setProperty("--ochko-opp-y", "0px");
+        stage.style.setProperty("--ochko-opp-zoom", "1");
+      }
+      if (wasMatchOpen && state.currentScene === "entrance" && window.SceneCamera && typeof window.SceneCamera.reset === "function") {
+        window.SceneCamera.reset();
+      }
       isOchkoModalOpen = false;
       pendingOchkoMessage = null;
       ochkoIframeReady = false;
@@ -2593,7 +2668,7 @@
       updateFlameVisibility();
       syncStaticLightingState();
       syncFlameIntervalState();
-      if (activeNpcContext && !state.neighborInsideForDice && !state.inPeepholeDialog && !isOverlayModalBlockingNpc()) {
+      if (activeNpcContext && !activeRigController && !state.neighborInsideForDice && !state.inPeepholeDialog && !isOverlayModalBlockingNpc()) {
         showNpcForContext(activeNpcContext);
       }
     }
@@ -2606,8 +2681,8 @@
     }
 
     function hasRareDiceInActiveSet() {
-      const { playerSkins } = getStoredOchkoData();
-      return Array.isArray(playerSkins) && playerSkins.some((skinIdx) => Number(skinIdx) > 0);
+      const { ownedCounts, playerSkins } = getStoredOchkoData();
+      return (Array.isArray(playerSkins) && playerSkins.some((s) => Number(s) > 0)) || (Array.isArray(ownedCounts) && ownedCounts.slice(1).some((c) => Number(c) > 0));
     }
 
     function canStartOchkoMatch(opponentId = 1) {
@@ -2669,7 +2744,7 @@
       playDoorCreakSound();
       state.logicalRoom = "entrance";
       await crossfadeToScene("entrance", false);
-      setNpcPose("neighbor", 1);
+      await showNpcForContext({ type: "apartment", npcKey: "neighbor", apt: null, pose: 1 });
       setEventText("Вы впустили соседа из кв. 20 в прихожую и разложили кости для партии в «Костяное Очко».");
       renderUI(false);
       openOchkoMatch(1);
@@ -2691,6 +2766,14 @@
         }
         closeAndDisposeOchkoModal();
         renderInventoryGrid();
+      } else if (data.type === "OCHKO_CAMERA_PRESET") {
+        const stage = document.getElementById("stage-16x9");
+        if (stage) {
+          const yPx = Number.isFinite(Number(data.oppShiftY)) ? Number(data.oppShiftY) : 0;
+          const zVal = Number.isFinite(Number(data.oppZoom)) ? Number(data.oppZoom) : 1;
+          stage.style.setProperty("--ochko-opp-y", `${yPx}px`);
+          stage.style.setProperty("--ochko-opp-zoom", String(zVal));
+        }
       } else if (data.type === "OCHKO_MATCH_FINISHED") {
         const nextOwned = Array.isArray(data.ownedCounts)
           ? data.ownedCounts
@@ -2818,6 +2901,7 @@
       state.hasCandle = state.candlesCount > 0;
       if (state.candleBurnedMs >= CANDLE_DURATION - 500) state.candleBurnedMs = 0;
       state.lightMode = "candle";
+      state.firstCandleLit = true;
       state.lightPaused = false;
       state.lightPauseStart = 0;
       const now = performance.now();
@@ -3615,7 +3699,7 @@
         instantSound: () => playSnd1("СПИЧКА", 0.9),
         action: async () => {
           removeStoryCard("light_candle"); removeStoryCard("light_match");
-          igniteCandle(true);
+          if (!igniteCandle(true)) return;
           if (!state.radiatorTouched) {
             addStoryCard("touch_radiator", true);
             setEventText("Вы зажгли восковую свечу! В комнате стоит ледяной холод — потрогайте батарею.");
@@ -4431,7 +4515,7 @@
       if (state.isKnocking && state.logicalRoom !== "landing") return "room_peephole";
       if (state.storyCardIds.includes("go_take_stew")) return "go_take_stew";
       if (state.storyCardIds.includes("check_switch")) return "check_switch";
-      if (state.lightMode === "none") return state.candlesCount > 0 ? "light_candle" : "light_match";
+      if (state.lightMode === "none") return !state.firstCandleLit ? (state.candlesCount > 0 ? "light_candle" : "light_match") : null;
       if (state.lightMode === "intro" && state.storyCardIds.includes("light_match")) return "light_match";
       if (state.logicalRoom === "landing") return null;
       if (state.logicalRoom === "entrance") {
@@ -4441,7 +4525,7 @@
       if (!state.robeDone) return "put_robe";
       if (!state.toiletUsed) return "go_toilet";
       if (!state.candleFound) return state.logicalRoom === "junkroom" ? "room_search_junk" : null;
-      if (state.candlesCount > 0 && state.lightMode !== "candle" && state.lightMode !== "kerosene") return "light_candle";
+      if (!state.firstCandleLit && state.candlesCount > 0 && state.lightMode !== "candle" && state.lightMode !== "kerosene") return "light_candle";
       if (!state.radiatorTouched) return "touch_radiator";
       return null;
     }
@@ -4529,7 +4613,16 @@
       }
 
       if (!state.storyCardIds.includes("check_switch") && state.lightMode !== "match" && state.lightMode !== "kerosene") {
-        if (!ids.includes("light_match")) ids.push("light_match");
+        const mIdx = ids.indexOf("light_match");
+        if (state.lightMode === "none") {
+          if (mIdx === -1) ids.unshift("light_match");
+          else if (mIdx > 0) { ids.splice(mIdx, 1); ids.unshift("light_match"); }
+        } else if (mIdx === -1) {
+          ids.push("light_match");
+        }
+      }
+      if (state.candlesCount > 0 && state.lightMode !== "candle" && state.lightMode !== "kerosene") {
+        if (!ids.includes("light_candle")) ids.push("light_candle");
       }
 
       const priorityId = getPriorityCardId();
@@ -5081,7 +5174,8 @@
           updateFlameVisibility();
           syncStaticLightingState();
           syncFlameIntervalState();
-          addStoryCard(state.candlesCount > 0 ? "light_candle" : "light_match", true);
+          addStoryCard("light_match", true);
+          if (state.candlesCount > 0) addStoryCard("light_candle", !state.firstCandleLit);
           renderUI(true);
           return;
         }
@@ -5246,7 +5340,7 @@
     }
 
     function redrawDarknessCanvas(force = false, nowOverride = null) {
-      if (isMenuOpen || FULL_BRIGHT_SCENES.has(state.currentScene)) {
+      if (isMenuOpen || FULL_BRIGHT_SCENES.has(state.currentScene) || (isOchkoModalOpen && document.body.classList.contains("ochko-match-open"))) {
         if (darkCanvas.style.display !== "none") {
           darkCanvas.style.display = "none";
           lastDarkSignature = "";
