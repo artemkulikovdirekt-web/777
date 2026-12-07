@@ -18,15 +18,42 @@
     font-family: 'Palatino Linotype', 'Book Antiqua', 'Georgia', serif;
     color: #dfd1b8;
   }
+  body.ochko-transparent-match {
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+  body.ochko-box-backdrop {
+    background-color: rgba(4, 3, 2, 0.88) !important;
+    background-image: none !important;
+  }
+  body.mode-box-boot,
+  body.ochko-box-open {
+    background-color: #040302 !important;
+    background-image: radial-gradient(circle at 50% 50%, #120d09 0%, #030202 72%, #010102 100%) !important;
+    touch-action: none;
+  }
   body.mode-box-boot #hud-v2,
   body.mode-box-boot #side-status-log {
     display: none !important;
     visibility: hidden !important;
   }
+  #ochko-light-overlay {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  #ochko-top-vignette {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  body.mode-box-boot #ochko-light-overlay,
+  body.ochko-box-open #ochko-light-overlay {
+    display: none !important;
+  }
   #webgl-wrap {
     position: absolute; inset: 0; z-index: 1; cursor: pointer;
     opacity: 0;
     pointer-events: none;
+    touch-action: none;
     transition: opacity 0.24s ease-out;
   }
   #webgl-wrap.ready {
@@ -113,6 +140,19 @@
     border-left: 1px solid rgba(190, 152, 92, 0.55); border-right: none;
     padding: 4px 11px; font-size: 12.5px;
   }
+  #v2-preset-stack {
+    position: absolute; top: 128px; left: 20px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+    pointer-events: none;
+  }
+  #v2-preset-stack .subtle-link {
+    border-left: 1px solid rgba(190, 152, 92, 0.55); border-right: none;
+    padding: 3px 10px; font-size: 11.5px;
+    pointer-events: auto;
+  }
+  #v2-preset-stack .subtle-link:hover:not(:disabled) {
+    border-left-color: #e5c07b;
+  }
 
   .v2-corner-dice-btn {
     position: absolute; bottom: 14px;
@@ -174,6 +214,7 @@
   /* ==================== UI ПОЛНОЭКРАННОГО 3D-ЯЩИКА КОСТЕЙ ==================== */
   #box-screen-ui {
     position: absolute; inset: 0; z-index: 25; pointer-events: none;
+    touch-action: none;
     display: none;
   }
   #box-screen-ui.open { display: block; }
@@ -265,14 +306,21 @@
 (function() {
   try {
     var p = new URLSearchParams(window.location.search);
-    if (p.get('mode') === 'box' || p.get('boxOnly') === '1') {
+    var isBox = (p.get('mode') === 'box' || p.get('boxOnly') === '1');
+    var isTransp = (p.get('transparent') === '1' || p.get('transparent') === 'true');
+    if (isBox) {
       document.body.classList.add('mode-box-boot');
+      if (isTransp) document.body.classList.add('ochko-box-backdrop');
+    } else if (isTransp) {
+      document.body.classList.add('ochko-transparent-match');
     }
   } catch (e) {}
 })();
 </script>
 
+<div id="ochko-light-overlay"></div>
 <div id="webgl-wrap"></div>
+<div id="ochko-top-vignette"></div>
 
 <div id="side-status-log">Жеребьёвка первого хода: бросьте по 2 кости</div>
 
@@ -295,6 +343,10 @@
   </div>
 
   <button id="v2-btn-box" class="subtle-link interactive" disabled>Открыть ящик костей</button>
+  <div id="v2-preset-stack">
+    <button id="v2-btn-cam" class="subtle-link interactive" type="button">Ракурс: I — Средний</button>
+    <button id="v2-btn-light" class="subtle-link interactive" type="button">Свет: I — Свеча</button>
+  </div>
 
   <div class="corner-profile right interactive" id="v2-prof-bot">
     <div class="avatar-lens" id="lens-bot"></div>
@@ -329,7 +381,7 @@
 
 <!-- ==================== ОВЕРЛЕЙ 3D-ЯЩИКА КОСТЕЙ ==================== -->
 <div id="box-screen-ui">
-  <div id="box-hint-plaque">Кликни на выбранный кубик, чтобы добавить его в пул</div>
+  <div id="box-hint-plaque">Кликни по кубику, чтобы добавить в пул (если пул пуст — в игре кости выберутся случайно)</div>
 
   <button class="paper-label tag-throw-btn interactive" id="btn-close-box-3d">
     <span class="throw-title">Закрыть ящик</span>
@@ -349,6 +401,135 @@ const INITIAL_IS_BOX_MODE = (
   INITIAL_URL_PARAMS.get('mode') === 'box' ||
   INITIAL_URL_PARAMS.get('boxOnly') === '1'
 );
+let isTransparentMatch = (
+  INITIAL_URL_PARAMS.get('transparent') === '1' ||
+  INITIAL_URL_PARAMS.get('transparent') === 'true'
+);
+
+const CAM_PRESET_STORAGE_KEY = 'ochko_cam_preset_v1';
+const LIGHT_PRESET_STORAGE_KEY = 'ochko_light_preset_v1';
+
+const CAMERA_PRESETS = [
+  {
+    name: 'I — Средний (баланс)',
+    shortLabel: 'I — Средний',
+    pos: [0, 11.4, 15.2],
+    lookAt: [0, 1.7, -0.8],
+    fov: 34,
+    oppShiftY: 0,
+    oppZoom: 1.0
+  },
+  {
+    name: 'II — Наклон (Inscryption)',
+    shortLabel: 'II — Наклон',
+    pos: [0, 9.0, 16.4],
+    lookAt: [0, 2.2, -1.2],
+    fov: 34,
+    oppShiftY: -18,
+    oppZoom: 1.06
+  },
+  {
+    name: 'III — Высокий обзор',
+    shortLabel: 'III — Высокий',
+    pos: [0, 13.4, 13.2],
+    lookAt: [0, 1.2, -0.5],
+    fov: 34,
+    oppShiftY: -36,
+    oppZoom: 0.96
+  },
+  {
+    name: 'IV — Крупный стол',
+    shortLabel: 'IV — Крупный',
+    pos: [0, 8.2, 14.8],
+    lookAt: [0, 2.0, -1.0],
+    fov: 35,
+    oppShiftY: -14,
+    oppZoom: 1.12
+  }
+];
+
+const LIGHT_PRESETS = [
+  {
+    name: 'I — Свеча на доске',
+    shortLabel: 'I — Свеча',
+    ambient: 0.48,
+    ambientColor: 0xffeacc,
+    spot: 118,
+    spotColor: 0xffdca8,
+    candle: 28,
+    candleColor: 0xff9838,
+    bgOverlay: [
+      'radial-gradient(ellipse 38% 28% at 50% 68%, rgba(255, 168, 72, 0.13) 0%, rgba(255, 140, 48, 0.04) 55%, rgba(0, 0, 0, 0) 100%)',
+      'radial-gradient(ellipse 22% 24% at 50% 28%, rgba(255, 198, 128, 0.08) 0%, rgba(0, 0, 0, 0) 100%)',
+      'linear-gradient(to bottom, rgba(2, 4, 8, 0.62) 0%, rgba(2, 4, 8, 0.24) 28%, rgba(2, 4, 8, 0.0) 56%, rgba(2, 4, 8, 0.28) 100%)',
+      'radial-gradient(ellipse 38% 52% at 50% 56%, rgba(2, 4, 8, 0.0) 0%, rgba(2, 4, 8, 0.16) 46%, rgba(2, 4, 8, 0.78) 76%, rgba(2, 4, 8, 0.94) 100%)'
+    ].join(', '),
+    topVignette: 'radial-gradient(ellipse 68% 64% at 50% 56%, rgba(0, 0, 0, 0) 52%, rgba(2, 4, 8, 0.52) 84%, rgba(2, 4, 8, 0.86) 100%)'
+  },
+  {
+    name: 'II — Узкий луч (мрачный)',
+    shortLabel: 'II — Узкий луч',
+    ambient: 0.32,
+    ambientColor: 0xffe4c4,
+    spot: 105,
+    spotColor: 0xffd59a,
+    candle: 24,
+    candleColor: 0xff9230,
+    bgOverlay: [
+      'radial-gradient(ellipse 30% 24% at 50% 68%, rgba(255, 152, 58, 0.12) 0%, rgba(0, 0, 0, 0) 100%)',
+      'linear-gradient(to bottom, rgba(1, 3, 6, 0.78) 0%, rgba(1, 3, 6, 0.44) 28%, rgba(1, 3, 6, 0.04) 58%, rgba(1, 3, 6, 0.42) 100%)',
+      'radial-gradient(ellipse 28% 44% at 50% 58%, rgba(1, 3, 6, 0.0) 0%, rgba(1, 3, 6, 0.28) 42%, rgba(1, 3, 6, 0.88) 72%, rgba(1, 3, 6, 0.97) 100%)'
+    ].join(', '),
+    topVignette: 'radial-gradient(ellipse 56% 54% at 50% 60%, rgba(0, 0, 0, 0) 44%, rgba(1, 3, 6, 0.68) 78%, rgba(1, 3, 6, 0.94) 100%)'
+  },
+  {
+    name: 'III — Мягкий полумрак',
+    shortLabel: 'III — Полумрак',
+    ambient: 0.66,
+    ambientColor: 0xffeed6,
+    spot: 128,
+    spotColor: 0xffe2b8,
+    candle: 30,
+    candleColor: 0xff9e44,
+    bgOverlay: [
+      'radial-gradient(ellipse 46% 32% at 50% 66%, rgba(255, 178, 88, 0.11) 0%, rgba(0, 0, 0, 0) 100%)',
+      'linear-gradient(to bottom, rgba(3, 5, 10, 0.36) 0%, rgba(3, 5, 10, 0.08) 30%, rgba(3, 5, 10, 0.0) 58%, rgba(3, 5, 10, 0.18) 100%)',
+      'radial-gradient(ellipse 50% 58% at 50% 52%, rgba(3, 5, 10, 0.0) 0%, rgba(3, 5, 10, 0.10) 52%, rgba(3, 5, 10, 0.62) 80%, rgba(3, 5, 10, 0.82) 100%)'
+    ].join(', '),
+    topVignette: 'radial-gradient(ellipse 76% 72% at 50% 54%, rgba(0, 0, 0, 0) 58%, rgba(3, 5, 10, 0.36) 86%, rgba(3, 5, 10, 0.68) 100%)'
+  },
+  {
+    name: 'IV — Холодный подъезд',
+    shortLabel: 'IV — Подъезд',
+    ambient: 0.44,
+    ambientColor: 0xc8dce8,
+    spot: 112,
+    spotColor: 0xffe2b8,
+    candle: 26,
+    candleColor: 0xff9636,
+    bgOverlay: [
+      'radial-gradient(ellipse 34% 25% at 50% 68%, rgba(255, 162, 66, 0.15) 0%, rgba(255, 136, 48, 0.04) 55%, rgba(0, 0, 0, 0) 100%)',
+      'radial-gradient(ellipse 24% 24% at 50% 26%, rgba(120, 182, 214, 0.11) 0%, rgba(0, 0, 0, 0) 100%)',
+      'linear-gradient(to bottom, rgba(2, 8, 14, 0.58) 0%, rgba(2, 8, 14, 0.22) 28%, rgba(2, 8, 14, 0.0) 58%, rgba(2, 8, 14, 0.30) 100%)',
+      'radial-gradient(ellipse 38% 52% at 50% 56%, rgba(2, 8, 14, 0.0) 0%, rgba(2, 8, 14, 0.18) 46%, rgba(2, 8, 14, 0.78) 76%, rgba(2, 8, 14, 0.94) 100%)'
+    ].join(', '),
+    topVignette: 'radial-gradient(ellipse 66% 62% at 50% 56%, rgba(0, 0, 0, 0) 50%, rgba(2, 9, 16, 0.56) 84%, rgba(2, 8, 14, 0.88) 100%)'
+  }
+];
+
+function loadSavedPresetIndex(key, maxLen, fallback = 0) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw !== null) {
+      const n = Math.trunc(Number(raw));
+      if (Number.isInteger(n) && n >= 0 && n < maxLen) return n;
+    }
+  } catch (e) {}
+  return fallback;
+}
+
+let currentCamPreset = loadSavedPresetIndex(CAM_PRESET_STORAGE_KEY, CAMERA_PRESETS.length, 0);
+let currentLightPreset = loadSavedPresetIndex(LIGHT_PRESET_STORAGE_KEY, LIGHT_PRESETS.length, 0);
 
 const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
   (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
@@ -411,13 +592,18 @@ const OPPONENTS_CONFIG = [
 
 let currentOppIdx = 0;
 let currentOppGameIdx = 0;
+let currentBetType = 'stew';
 let isStandaloneBoxMode = INITIAL_IS_BOX_MODE;
 let isEmbeddedMatchMode = (window.parent && window.parent !== window);
 let hasStartedMatch = false;
 let savedRemainingCountBeforeBox = 6;
 
 let playerOwnedCounts = [6, 0, 0, 0, 0, 0, 0, 0];
-let playerSelectedSkins = [0, 0, 0, 0, 0, 0];
+let playerSelectedSkins = [];
+
+function normalizeBetType(val) {
+  return (val === 'stew' || val === 'potato' || val === 'dice') ? val : null;
+}
 
 const TARGET_EULER_TABLE = {
   5: { x: 0,             z: 0 },
@@ -495,7 +681,7 @@ function getCountInBoxCell(typeId) {
   return Math.max(0, Math.min(6, totalOwned - inPool));
 }
 
-function ensurePoolHasSixDice() {
+function sanitizeSelectedPool() {
   if (playerOwnedCounts[0] < 6) playerOwnedCounts[0] = 6;
   const used = [0, 0, 0, 0, 0, 0, 0, 0];
   const valid = [];
@@ -506,22 +692,32 @@ function ensurePoolHasSixDice() {
       used[t]++;
     }
   }
-  while (valid.length < 6) {
-    let added = false;
-    for (let t = 0; t < 8; t++) {
-      if (used[t] < (playerOwnedCounts[t] || 0)) {
-        valid.push(t);
-        used[t]++;
-        added = true;
-        break;
-      }
-    }
-    if (!added) {
-      valid.push(0);
-      used[0]++;
-    }
-  }
   playerSelectedSkins = valid;
+}
+
+function buildMatchDicePool() {
+  sanitizeSelectedPool();
+  const result = [...playerSelectedSkins];
+  if (result.length >= 6) return result.slice(0, 6);
+
+  const used = [0, 0, 0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < result.length; i++) used[result[i]]++;
+
+  const available = [];
+  for (let t = 0; t < 8; t++) {
+    const rem = Math.max(0, (playerOwnedCounts[t] || 0) - used[t]);
+    for (let k = 0; k < rem; k++) available.push(t);
+  }
+  for (let i = available.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = available[i];
+    available[i] = available[j];
+    available[j] = tmp;
+  }
+  while (result.length < 6) {
+    result.push(available.length > 0 ? available.pop() : 0);
+  }
+  return result;
 }
 
 function savePlayerStateToStorage() {
@@ -913,9 +1109,13 @@ function applyBannerImage(img) {
 const wrapEl = document.getElementById('webgl-wrap');
 const scene = new THREE.Scene();
 
-const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 14.2, 8.5);
-camera.lookAt(0, -0.3, 0.4);
+const initW = wrapEl.clientWidth || window.innerWidth || 1280;
+const initH = wrapEl.clientHeight || window.innerHeight || 720;
+
+const initCamPreset = CAMERA_PRESETS[currentCamPreset] || CAMERA_PRESETS[0];
+const camera = new THREE.PerspectiveCamera(initCamPreset.fov, initW / initH, 0.1, 100);
+camera.position.set(initCamPreset.pos[0], initCamPreset.pos[1], initCamPreset.pos[2]);
+camera.lookAt(initCamPreset.lookAt[0], initCamPreset.lookAt[1], initCamPreset.lookAt[2]);
 
 const renderer = new THREE.WebGLRenderer({
   alpha: true,
@@ -923,7 +1123,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: IS_MOBILE ? 'default' : 'high-performance'
 });
 renderer.setClearColor(0x000000, 0);
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(initW, initH);
 renderer.setPixelRatio(IS_MOBILE ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = IS_MOBILE ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
@@ -945,7 +1145,8 @@ if (!IS_MOBILE) {
   } catch (e) {}
 }
 
-scene.add(new THREE.AmbientLight(0xffeacc, IS_MOBILE ? 0.92 : 0.74));
+const ambientLight = new THREE.AmbientLight(0xffeacc, IS_MOBILE ? 0.92 : 0.74);
+scene.add(ambientLight);
 const mainSpot = new THREE.SpotLight(0xffdca8, 125);
 mainSpot.position.set(-4.8, 15.0, 4.8);
 mainSpot.angle = Math.PI / 2.6; mainSpot.penumbra = 0.72; mainSpot.decay = 1.5;
@@ -957,6 +1158,114 @@ scene.add(mainSpot);
 const candlePoint = new THREE.PointLight(0xff9436, 26, 20);
 candlePoint.position.set(-7.2, 4.2, -4.2);
 scene.add(candlePoint);
+
+const lightOverlayEl = document.getElementById('ochko-light-overlay');
+const topVignetteEl = document.getElementById('ochko-top-vignette');
+const btnCamPresetEl = document.getElementById('v2-btn-cam');
+const btnLightPresetEl = document.getElementById('v2-btn-light');
+
+function syncTransparentBackdropClasses() {
+  const inBox = Boolean(isBoxOpen || isStandaloneBoxMode);
+  document.body.classList.toggle('ochko-box-open', inBox);
+  if (inBox) {
+    document.body.classList.remove('ochko-transparent-match');
+    document.body.style.backgroundImage = '';
+  }
+  if (isTransparentMatch) {
+    if (inBox) {
+      document.body.classList.add('ochko-box-backdrop');
+    } else {
+      document.body.classList.remove('ochko-box-backdrop');
+      document.body.classList.add('ochko-transparent-match');
+      document.body.style.backgroundImage = '';
+    }
+  } else {
+    document.body.classList.remove('ochko-transparent-match');
+    document.body.classList.remove('ochko-box-backdrop');
+  }
+}
+
+function applyMatchCameraPreset(idx) {
+  const safeIdx = ((Math.trunc(Number(idx)) || 0) % CAMERA_PRESETS.length + CAMERA_PRESETS.length) % CAMERA_PRESETS.length;
+  currentCamPreset = safeIdx;
+  try { localStorage.setItem(CAM_PRESET_STORAGE_KEY, String(safeIdx)); } catch (e) {}
+
+  const p = CAMERA_PRESETS[safeIdx];
+  if (!isBoxOpen) {
+    camera.fov = p.fov;
+    camera.updateProjectionMatrix();
+    camera.position.set(p.pos[0], p.pos[1], p.pos[2]);
+    camera.lookAt(p.lookAt[0], p.lookAt[1], p.lookAt[2]);
+  }
+  if (btnCamPresetEl) {
+    btnCamPresetEl.textContent = `Ракурс: ${p.shortLabel}`;
+    btnCamPresetEl.title = `Ракурс доски: ${p.name}`;
+  }
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'OCHKO_CAMERA_PRESET',
+        presetIndex: safeIdx,
+        oppShiftY: p.oppShiftY,
+        oppZoom: p.oppZoom
+      }, '*');
+    }
+  } catch (e) {}
+  requestRender();
+}
+
+function applyMatchLightPreset(idx) {
+  const safeIdx = ((Math.trunc(Number(idx)) || 0) % LIGHT_PRESETS.length + LIGHT_PRESETS.length) % LIGHT_PRESETS.length;
+  currentLightPreset = safeIdx;
+  try { localStorage.setItem(LIGHT_PRESET_STORAGE_KEY, String(safeIdx)); } catch (e) {}
+
+  const lp = LIGHT_PRESETS[safeIdx];
+  if (btnLightPresetEl) {
+    btnLightPresetEl.textContent = `Свет: ${lp.shortLabel}`;
+    btnLightPresetEl.title = `Освещение: ${lp.name}`;
+  }
+
+  if (isBoxOpen || isStandaloneBoxMode) {
+    if (lightOverlayEl) lightOverlayEl.style.display = 'none';
+    if (topVignetteEl) {
+      topVignetteEl.style.display = 'block';
+      topVignetteEl.style.backgroundImage = 'radial-gradient(ellipse 64% 62% at 50% 52%, rgba(0, 0, 0, 0) 48%, rgba(2, 4, 8, 0.62) 82%, rgba(2, 4, 8, 0.94) 100%)';
+    }
+    ambientLight.color.setHex(lp.ambientColor);
+    ambientLight.intensity = Math.min(0.56, lp.ambient + 0.08);
+    mainSpot.color.setHex(lp.spotColor);
+    mainSpot.intensity = Math.round(lp.spot * 0.94);
+    candlePoint.color.setHex(lp.candleColor);
+    candlePoint.intensity = lp.candle;
+  } else {
+    if (lightOverlayEl) {
+      lightOverlayEl.style.display = 'block';
+      lightOverlayEl.style.backgroundImage = lp.bgOverlay;
+    }
+    if (topVignetteEl) {
+      topVignetteEl.style.display = 'block';
+      topVignetteEl.style.backgroundImage = lp.topVignette;
+    }
+    ambientLight.color.setHex(lp.ambientColor);
+    ambientLight.intensity = lp.ambient;
+    mainSpot.color.setHex(lp.spotColor);
+    mainSpot.intensity = lp.spot;
+    candlePoint.color.setHex(lp.candleColor);
+    candlePoint.intensity = lp.candle;
+  }
+  requestRender();
+}
+
+if (btnCamPresetEl) {
+  btnCamPresetEl.addEventListener('click', () => {
+    applyMatchCameraPreset((currentCamPreset + 1) % CAMERA_PRESETS.length);
+  });
+}
+if (btnLightPresetEl) {
+  btnLightPresetEl.addEventListener('click', () => {
+    applyMatchLightPreset((currentLightPreset + 1) % LIGHT_PRESETS.length);
+  });
+}
 
 const gameWorldGroup = new THREE.Group();
 const collectorBoxGroup = new THREE.Group();
@@ -973,6 +1282,42 @@ if (INITIAL_IS_BOX_MODE) {
 let rafId = null;
 let isRenderPaused = false;
 let isWebGLDisposed = false;
+let lastRendererW = initW;
+let lastRendererH = initH;
+
+function syncRendererSize() {
+  if (isWebGLDisposed) return false;
+  const w = wrapEl.clientWidth || window.innerWidth;
+  const h = wrapEl.clientHeight || window.innerHeight;
+  if (!w || !h || w <= 0 || h <= 0) return false;
+  if (w !== lastRendererW || h !== lastRendererH) {
+    lastRendererW = w;
+    lastRendererH = h;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+  return true;
+}
+
+function safeRenderScene() {
+  if (isWebGLDisposed) return;
+  syncRendererSize();
+  try {
+    renderer.render(scene, camera);
+  } catch (e) {}
+}
+
+let wrapResizeObserver = null;
+if (typeof ResizeObserver !== 'undefined') {
+  wrapResizeObserver = new ResizeObserver(() => {
+    if (isWebGLDisposed) return;
+    if (syncRendererSize()) {
+      requestRender();
+    }
+  });
+  wrapResizeObserver.observe(wrapEl);
+}
 
 function requestRender() {
   if (isRenderPaused || isWebGLDisposed || rafId !== null) return;
@@ -984,6 +1329,22 @@ function revealWebglWrap() {
   requestAnimationFrame(() => {
     wrapEl.classList.add('ready');
   });
+}
+
+function isImageCanvasReadable(img) {
+  if (!img) return false;
+  try {
+    const testCnv = document.createElement('canvas');
+    testCnv.width = 2;
+    testCnv.height = 2;
+    const tCtx = testCnv.getContext('2d');
+    if (!tCtx) return false;
+    tCtx.drawImage(img, 0, 0, 2, 2);
+    tCtx.getImageData(0, 0, 1, 1);
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 const TRAY_W = 11.4, TRAY_D = 7.8, WALL_H = 0.92, WALL_T = 0.66;
@@ -1063,6 +1424,7 @@ buildWoodenBoard3D();
 
 function applyBoardWoodTexture(img) {
   if (isWebGLDisposed || !img || !trayBedMaterial || !trayWallMaterial) return;
+  if (!isImageCanvasReadable(img)) return;
   try {
     const prevBedMap = trayBedMaterial.map;
     const prevWallMap = trayWallMaterial.map;
@@ -1169,8 +1531,9 @@ function ensureCollectorBoxBuilt() {
   collectorBoxBuilt = true;
 
   let boxPlaneMat = null;
+  const safeBoxImg = (pendingBoxImage && isImageCanvasReadable(pendingBoxImage)) ? pendingBoxImage : null;
   try {
-    const tex = new THREE.CanvasTexture(createBoxCanvasWithFrameMask(pendingBoxImage));
+    const tex = new THREE.CanvasTexture(createBoxCanvasWithFrameMask(safeBoxImg));
     tex.colorSpace = THREE.SRGBColorSpace;
     boxPlaneMat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.78, metalness: 0.06 });
   } catch (e) {
@@ -1387,7 +1750,7 @@ function redrawCornerDiceButtons() {
 /* ============================================================================
    9. ПУЛ КОСТЕЙ ИГРОКА И СОПЕРНИКОВ + ПЕРЕКЛАДЫВАНИЕ В ЯЩИКЕ
 ============================================================================ */
-let playerRemainingSkins = [...playerSelectedSkins];
+let playerRemainingSkins = buildMatchDicePool();
 let botMatchSkins = [...OPPONENTS_CONFIG[0].games[0]];
 let botRemainingSkins = [...botMatchSkins];
 
@@ -1457,12 +1820,12 @@ function clearTrayDice() {
 }
 
 function syncSelectedSkinsToGame() {
+  sanitizeSelectedPool();
   if (!isBoxOpen && !isStandaloneBoxMode) {
-    ensurePoolHasSixDice();
     const targetCount = (game.phase === 'playing' && boardDice.length > 0)
       ? Math.max(1, Math.min(6, playerRemainingSkins.length || 6))
       : 6;
-    playerRemainingSkins = playerSelectedSkins.slice(0, targetCount);
+    playerRemainingSkins = buildMatchDicePool().slice(0, targetCount);
     rebuildLedgeDice();
   }
   if (collectorBoxBuilt) {
@@ -1506,7 +1869,12 @@ function openCollectorBoxNow() {
   document.getElementById('hud-v2').style.visibility = 'hidden';
   document.getElementById('side-status-log').style.visibility = 'hidden';
 
+  syncTransparentBackdropClasses();
+  applyMatchLightPreset(currentLightPreset);
+  syncRendererSize();
   ensureCollectorBoxBuilt();
+  camera.fov = 35;
+  camera.updateProjectionMatrix();
   camera.position.set(0, 14.8, 0.01);
   camera.lookAt(0, 0, -0.35);
   rebuildTopHand3DDice();
@@ -1527,6 +1895,7 @@ function setCollectorBoxOpen(open) {
     if (boxPromise && !boxAssetSettled) {
       waitForRequiredAssets(true).then((ok) => {
         if (!ok || reqSeq !== boxOpenRequestSeq || isWebGLDisposed) return;
+        if (!isStandaloneBoxMode && !canOpenCollectorBox()) return;
         openCollectorBoxNow();
       });
       return;
@@ -1536,11 +1905,11 @@ function setCollectorBoxOpen(open) {
     return;
   }
 
-  ensurePoolHasSixDice();
+  sanitizeSelectedPool();
   const restoreCount = (game.phase === 'playing' && boardDice.length > 0)
     ? Math.max(1, Math.min(6, savedRemainingCountBeforeBox))
     : 6;
-  playerRemainingSkins = playerSelectedSkins.slice(0, restoreCount);
+  playerRemainingSkins = buildMatchDicePool().slice(0, restoreCount);
   savePlayerStateToStorage();
 
   if (isStandaloneBoxMode) {
@@ -1568,8 +1937,9 @@ function setCollectorBoxOpen(open) {
   document.getElementById('hud-v2').style.visibility = 'visible';
   document.getElementById('side-status-log').style.visibility = 'visible';
 
-  camera.position.set(0, 14.2, 8.5);
-  camera.lookAt(0, -0.3, 0.4);
+  syncTransparentBackdropClasses();
+  applyMatchCameraPreset(currentCamPreset);
+  applyMatchLightPreset(currentLightPreset);
   rebuildLedgeDice();
   updateHUD();
   requestRender();
@@ -1581,7 +1951,53 @@ document.getElementById('v2-btn-box').addEventListener('click', () => {
 });
 document.getElementById('btn-close-box-3d').addEventListener('click', () => setCollectorBoxOpen(false));
 
+function pokeBoxDiceAtClientPoint(clientX, clientY, opts = {}) {
+  if (!isBoxOpen || !collectorBoxBuilt || isWebGLDisposed) return;
+  updateMouseNDC(clientX, clientY);
+  raycaster.setFromCamera(mouseNDC, camera);
+
+  const isTouch = Boolean(opts && opts.isTouch);
+  const radius = isTouch ? 1.15 : 0.78;
+  const velYLimit = isTouch ? 0.065 : 0.03;
+  const hasDir = Boolean(opts && Number.isFinite(opts.dirX) && Number.isFinite(opts.dirZ));
+  const dirX = hasDir ? opts.dirX : 0;
+  const dirZ = hasDir ? opts.dirZ : 0;
+
+  if (raycaster.ray.intersectPlane(groundPlane, intersectPt)) {
+    let pokedAny = false;
+    for (let t = 0; t < 8; t++) {
+      const visibleCount = getCountInBoxCell(t);
+      if (visibleCount <= 0) continue;
+      const states = boxDiceStates[t];
+      for (let k = 0; k < visibleCount; k++) {
+        const st = states[k];
+        const dx = st.x - intersectPt.x;
+        const dz = st.z - intersectPt.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < radius && Math.abs(st.velY) < velYLimit) {
+          pokedAny = true;
+          const push = (radius - dist) * (isTouch ? 0.105 : 0.09);
+          const inv = dist > 0.001 ? 1 / dist : 1;
+          st.vx += (dx * inv + dirX * 0.85 + (Math.random() - 0.5) * 0.5) * push;
+          st.vz += (dz * inv + dirZ * 0.85 + (Math.random() - 0.5) * 0.5) * push;
+          st.velY = (isTouch ? 0.044 : 0.038) + Math.random() * 0.024;
+          st.velWX = (hasDir ? dirZ * 0.22 : 0) + (Math.random() - 0.5) * 0.30;
+          st.velWZ = (hasDir ? -dirX * 0.22 : 0) + (Math.random() - 0.5) * 0.30;
+          const now = performance.now();
+          if (now - lastHoverSoundTime > 95) {
+            lastHoverSoundTime = now;
+            sfx.init();
+            sfx.playHit(0.14, true);
+          }
+        }
+      }
+    }
+    if (pokedAny) requestRender();
+  }
+}
+
 window.addEventListener('mousemove', (e) => {
+  if (performance.now() < suppressNextBoxClickUntil) return;
   updateMouseNDC(e.clientX, e.clientY);
 
   if (!isBoxOpen && game.phase === 'trophy_pick') {
@@ -1600,40 +2016,7 @@ window.addEventListener('mousemove', (e) => {
     return;
   }
 
-  if (!isBoxOpen || !collectorBoxBuilt) return;
-  raycaster.setFromCamera(mouseNDC, camera);
-
-  if (raycaster.ray.intersectPlane(groundPlane, intersectPt)) {
-    let pokedAny = false;
-    for (let t = 0; t < 8; t++) {
-      const visibleCount = getCountInBoxCell(t);
-      if (visibleCount <= 0) continue;
-      const states = boxDiceStates[t];
-      for (let k = 0; k < visibleCount; k++) {
-        const st = states[k];
-        const dx = st.x - intersectPt.x;
-        const dz = st.z - intersectPt.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist < 0.78 && Math.abs(st.velY) < 0.03) {
-          pokedAny = true;
-          const push = (0.78 - dist) * 0.09;
-          const inv = dist > 0.001 ? 1 / dist : 1;
-          st.vx += (dx * inv + (Math.random() - 0.5) * 0.5) * push;
-          st.vz += (dz * inv + (Math.random() - 0.5) * 0.5) * push;
-          st.velY = 0.038 + Math.random() * 0.022;
-          st.velWX = (Math.random() - 0.5) * 0.28;
-          st.velWZ = (Math.random() - 0.5) * 0.28;
-          const now = performance.now();
-          if (now - lastHoverSoundTime > 95) {
-            lastHoverSoundTime = now;
-            sfx.init();
-            sfx.playHit(0.14, true);
-          }
-        }
-      }
-    }
-    if (pokedAny) requestRender();
-  }
+  pokeBoxDiceAtClientPoint(e.clientX, e.clientY);
 });
 
 function takeOneDieFromBoxCellToPool(typeId) {
@@ -1905,8 +2288,7 @@ function runInitialTiebreakRoll(diceCountEach = 2, fromScheduledReroll = false) 
     game.tiebreakBotSum = 0;
   } else if (playerRemainingSkins.length < diceCountEach || botRemainingSkins.length < diceCountEach) {
     clearTrayDice();
-    ensurePoolHasSixDice();
-    playerRemainingSkins = [...playerSelectedSkins];
+    playerRemainingSkins = buildMatchDicePool();
     resetBotSkinsForRound();
   }
 
@@ -1948,8 +2330,7 @@ function runInitialTiebreakRoll(diceCountEach = 2, fromScheduledReroll = false) 
 
       scheduleGameTimeout(() => {
         clearTrayDice();
-        ensurePoolHasSixDice();
-        playerRemainingSkins = [...playerSelectedSkins];
+        playerRemainingSkins = buildMatchDicePool();
         resetBotSkinsForRound();
         rebuildLedgeDice();
         game.phase = 'playing';
@@ -1988,8 +2369,7 @@ function advanceTurnAfterAction(lastActor) {
     if (playerOut && botOut) {
       if (game.playerScore < 21 && game.botScore < 21) {
         clearTrayDice();
-        ensurePoolHasSixDice();
-        playerRemainingSkins = [...playerSelectedSkins];
+        playerRemainingSkins = buildMatchDicePool();
         resetBotSkinsForRound();
         rebuildLedgeDice();
         if (lastActor === 'player') {
@@ -2011,8 +2391,7 @@ function advanceTurnAfterAction(lastActor) {
     if (game.botPassed && playerOut) {
       if (game.playerScore < 21 && game.playerScore <= game.botScore) {
         clearTrayDice();
-        ensurePoolHasSixDice();
-        playerRemainingSkins = [...playerSelectedSkins];
+        playerRemainingSkins = buildMatchDicePool();
         rebuildLedgeDice();
         game.turn = 'player';
         updateHUD();
@@ -2178,7 +2557,7 @@ function startTrophyPickPhase() {
   lastHoveredBotMesh = null;
   pickedTrophySkins = [];
   clearTrayDice();
-  playerRemainingSkins = [...playerSelectedSkins];
+  playerRemainingSkins = buildMatchDicePool();
   resetBotSkinsForRound();
   rebuildLedgeDice();
   updateHUD();
@@ -2193,7 +2572,7 @@ function findClickedBotLedgeMesh() {
     return hits[0].object;
   }
   if (raycaster.ray.intersectPlane(ledgePlane, intersectPt)) {
-    let best = null, minD = 0.78;
+    let best = null, minD = 0.85;
     for (const m of botLedgeMeshes) {
       if (m.userData.picked) continue;
       const d = Math.hypot(intersectPt.x - m.position.x, intersectPt.z - m.position.z);
@@ -2244,8 +2623,6 @@ function completeMatchVictoryWithTrophies() {
 
   pickedTrophySkins.forEach(wonSkin => {
     playerOwnedCounts[wonSkin] = (playerOwnedCounts[wonSkin] || 0) + 1;
-    if (playerSelectedSkins.length >= 6) playerSelectedSkins.shift();
-    playerSelectedSkins.push(wonSkin);
   });
 
   syncSelectedSkinsToGame();
@@ -2255,6 +2632,7 @@ function completeMatchVictoryWithTrophies() {
       window.parent.postMessage({
         type: 'OCHKO_MATCH_FINISHED',
         won: true,
+        betType: currentBetType,
         lostStew: 0,
         takenDice: [...pickedTrophySkins],
         lostDice: [],
@@ -2278,7 +2656,7 @@ function completeMatchVictoryWithTrophies() {
 function handleMatchDefeat3D() {
   game.phase = 'match_lost';
   clearTrayDice();
-  playerRemainingSkins = [...playerSelectedSkins];
+  playerRemainingSkins = buildMatchDicePool();
   resetBotSkinsForRound();
   rebuildLedgeDice();
   updateHUD();
@@ -2291,11 +2669,7 @@ function handleMatchDefeat3D() {
   const lostDice = [];
   let lostStew = 0;
 
-  if (lostRareIndices.length === 0) {
-    lostStew = 1;
-    showSuspendedPromptBanner("ТЫ ПРОИГРАЛ ПАРТИЮ", "СТАВКА (БАНКА ТУШЁНКИ) УХОДИТ СОПЕРНИКУ", true);
-    setStatusLog("Партия проиграна. Поставленная банка тушёнки уходит сопернику.");
-  } else {
+  if (lostRareIndices.length > 0) {
     showSuspendedPromptBanner("ТЫ ПРОИГРАЛ ПАРТИЮ", "СОПЕРНИК ЗАБИРАЕТ ТВОИ ВЫИГРАННЫЕ КОСТИ", true);
     setStatusLog("Партия проиграна. Соперник забирает твои выигранные кости.");
 
@@ -2320,7 +2694,27 @@ function handleMatchDefeat3D() {
       if (playerOwnedCounts[sk] > 0) playerOwnedCounts[sk]--;
       playerSelectedSkins.splice(poolIdx, 1);
     });
-    ensurePoolHasSixDice();
+    sanitizeSelectedPool();
+  } else if (currentBetType === 'dice') {
+    for (let id = 1; id < 8 && lostDice.length < 2; id++) {
+      while ((playerOwnedCounts[id] || 0) > 0 && lostDice.length < 2) {
+        playerOwnedCounts[id]--;
+        lostDice.push(id);
+      }
+    }
+    lostStew = 0;
+    sanitizeSelectedPool();
+    showSuspendedPromptBanner("ТЫ ПРОИГРАЛ ПАРТИЮ", "СОПЕРНИК ЗАБИРАЕТ ТВОИ ВЫИГРАННЫЕ КОСТИ", true);
+    setStatusLog("Партия проиграна. Соперник забирает твои выигранные кости.");
+  } else {
+    lostStew = 1;
+    if (currentBetType === 'potato') {
+      showSuspendedPromptBanner("ТЫ ПРОИГРАЛ ПАРТИЮ", "СТАВКА (ПОРЦИЯ КАРТОШКИ) УХОДИТ СОПЕРНИКУ", true);
+      setStatusLog("Партия проиграна. Поставленная порция картошки уходит сопернику.");
+    } else {
+      showSuspendedPromptBanner("ТЫ ПРОИГРАЛ ПАРТИЮ", "СТАВКА (БАНКА ТУШЁНКИ) УХОДИТ СОПЕРНИКУ", true);
+      setStatusLog("Партия проиграна. Поставленная банка тушёнки уходит сопернику.");
+    }
   }
 
   savePlayerStateToStorage();
@@ -2334,6 +2728,7 @@ function handleMatchDefeat3D() {
         window.parent.postMessage({
           type: 'OCHKO_MATCH_FINISHED',
           won: false,
+          betType: currentBetType,
           lostStew,
           takenDice: [],
           lostDice,
@@ -2384,8 +2779,7 @@ function startNewRoundWithTiebreak() {
   game.rolling = false;
   hideSuspendedPromptBanner();
   clearTrayDice();
-  ensurePoolHasSixDice();
-  playerRemainingSkins = [...playerSelectedSkins];
+  playerRemainingSkins = buildMatchDicePool();
   resetBotSkinsForRound();
   game.phase = 'tiebreak';
   game.turn = 'player';
@@ -2411,6 +2805,128 @@ document.getElementById('v2-new-round').addEventListener('click', () => {
   if (game.phase === 'over' && !game.rolling) startNewRoundWithTiebreak();
 });
 
+let boxTouchActive = false;
+let boxTouchStartX = 0;
+let boxTouchStartY = 0;
+let boxTouchLastX = 0;
+let boxTouchLastY = 0;
+let boxTouchMoved = false;
+let suppressNextBoxClickUntil = 0;
+
+function handleBoxTapAtClientPoint(clientX, clientY) {
+  if (!isBoxOpen || !collectorBoxBuilt || isWebGLDisposed) return;
+  updateMouseNDC(clientX, clientY);
+  raycaster.setFromCamera(mouseNDC, camera);
+
+  const handHits = raycaster.intersectObjects(topHandMeshes.map(h => h.mesh));
+  if (handHits.length > 0) {
+    const hitMesh = handHits[0].object;
+    const item = topHandMeshes.find(h => h.mesh === hitMesh);
+    if (item) {
+      const returnedType = playerSelectedSkins[item.slotIdx];
+      playerSelectedSkins.splice(item.slotIdx, 1);
+      syncSelectedSkinsToGame();
+
+      const cnt = getCountInBoxCell(returnedType);
+      const st = boxDiceStates[returnedType][Math.max(0, cnt - 1)];
+      if (st) {
+        st.velY = 0.09;
+        st.velWX = (Math.random() - 0.5) * 0.45;
+        st.velWZ = (Math.random() - 0.5) * 0.45;
+      }
+      sfx.init(); sfx.playHit(0.55, true);
+      requestRender();
+    }
+    return;
+  }
+
+  if (raycaster.ray.intersectPlane(groundPlane, intersectPt)) {
+    let bestType = -1;
+    for (let t = 0; t < 8; t++) {
+      const b = getCellBounds(t);
+      if (intersectPt.x >= b.minX - 0.25 && intersectPt.x <= b.maxX + 0.25 &&
+          intersectPt.z >= b.minZ - 0.25 && intersectPt.z <= b.maxZ + 0.25) {
+        bestType = t;
+        break;
+      }
+    }
+
+    if (bestType >= 0 && getCountInBoxCell(bestType) > 0) {
+      takeOneDieFromBoxCellToPool(bestType);
+      const remCount = getCountInBoxCell(bestType);
+      for (let idx = 0; idx < remCount; idx++) {
+        const st = boxDiceStates[bestType][idx];
+        st.velY  = 0.075 + (idx % 3) * 0.014;
+        st.vx   += (Math.random() - 0.5) * 0.14;
+        st.vz   += (Math.random() - 0.5) * 0.14;
+        st.velWX = (Math.random() - 0.5) * 0.45;
+        st.velWZ = (Math.random() - 0.5) * 0.45;
+      }
+      sfx.init(); sfx.playHit(0.75, true);
+      requestRender();
+    }
+  }
+}
+
+wrapEl.addEventListener('touchstart', (e) => {
+  if (!e.touches) return;
+  if (e.touches.length > 1) {
+    boxTouchActive = false;
+    boxTouchMoved = true;
+    return;
+  }
+  if (e.touches.length === 1) {
+    try { sfx.init(); } catch (err) {}
+    if (!isBoxOpen) return;
+    const touch = e.touches[0];
+    boxTouchActive = true;
+    boxTouchMoved = false;
+    boxTouchStartX = touch.clientX;
+    boxTouchStartY = touch.clientY;
+    boxTouchLastX = touch.clientX;
+    boxTouchLastY = touch.clientY;
+    pokeBoxDiceAtClientPoint(touch.clientX, touch.clientY, { isTouch: true });
+  }
+}, { passive: true });
+
+wrapEl.addEventListener('touchmove', (e) => {
+  if (isBoxOpen === true) {
+    e.preventDefault();
+    if (!e.touches || e.touches.length === 0) return;
+    const touch = e.touches[0];
+    const rawDx = touch.clientX - boxTouchLastX;
+    const rawDy = touch.clientY - boxTouchLastY;
+    const rawLen = Math.hypot(rawDx, rawDy);
+    const dirX = rawLen > 0.5 ? rawDx / rawLen : 0;
+    const dirZ = rawLen > 0.5 ? rawDy / rawLen : 0;
+    boxTouchLastX = touch.clientX;
+    boxTouchLastY = touch.clientY;
+    if (boxTouchActive && !boxTouchMoved && Math.hypot(touch.clientX - boxTouchStartX, touch.clientY - boxTouchStartY) >= 14) {
+      boxTouchMoved = true;
+    }
+    pokeBoxDiceAtClientPoint(touch.clientX, touch.clientY, { isTouch: true, dirX, dirZ });
+  }
+}, { passive: false });
+
+wrapEl.addEventListener('touchend', (e) => {
+  if (!boxTouchActive) return;
+  boxTouchActive = false;
+  if (!isBoxOpen) return;
+  const touch = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : null;
+  const endX = touch ? touch.clientX : boxTouchLastX;
+  const endY = touch ? touch.clientY : boxTouchLastY;
+  const dist = Math.hypot(endX - boxTouchStartX, endY - boxTouchStartY);
+  suppressNextBoxClickUntil = performance.now() + 450;
+  if (!boxTouchMoved && dist < 14) {
+    handleBoxTapAtClientPoint(endX, endY);
+  }
+}, { passive: true });
+
+wrapEl.addEventListener('touchcancel', () => {
+  boxTouchActive = false;
+  boxTouchMoved = false;
+}, { passive: true });
+
 wrapEl.addEventListener('click', (e) => {
   updateMouseNDC(e.clientX, e.clientY);
   raycaster.setFromCamera(mouseNDC, camera);
@@ -2424,54 +2940,8 @@ wrapEl.addEventListener('click', (e) => {
   }
 
   if (isBoxOpen) {
-    const handHits = raycaster.intersectObjects(topHandMeshes.map(h => h.mesh));
-    if (handHits.length > 0) {
-      const hitMesh = handHits[0].object;
-      const item = topHandMeshes.find(h => h.mesh === hitMesh);
-      if (item) {
-        const returnedType = playerSelectedSkins[item.slotIdx];
-        playerSelectedSkins.splice(item.slotIdx, 1);
-        syncSelectedSkinsToGame();
-
-        const cnt = getCountInBoxCell(returnedType);
-        const st = boxDiceStates[returnedType][Math.max(0, cnt - 1)];
-        if (st) {
-          st.velY = 0.09;
-          st.velWX = (Math.random() - 0.5) * 0.45;
-          st.velWZ = (Math.random() - 0.5) * 0.45;
-        }
-        sfx.init(); sfx.playHit(0.55, true);
-        requestRender();
-      }
-      return;
-    }
-
-    if (raycaster.ray.intersectPlane(groundPlane, intersectPt)) {
-      let bestType = -1;
-      for (let t = 0; t < 8; t++) {
-        const b = getCellBounds(t);
-        if (intersectPt.x >= b.minX - 0.25 && intersectPt.x <= b.maxX + 0.25 &&
-            intersectPt.z >= b.minZ - 0.25 && intersectPt.z <= b.maxZ + 0.25) {
-          bestType = t;
-          break;
-        }
-      }
-
-      if (bestType >= 0 && getCountInBoxCell(bestType) > 0) {
-        takeOneDieFromBoxCellToPool(bestType);
-        const remCount = getCountInBoxCell(bestType);
-        for (let idx = 0; idx < remCount; idx++) {
-          const st = boxDiceStates[bestType][idx];
-          st.velY  = 0.075 + (idx % 3) * 0.014;
-          st.vx   += (Math.random() - 0.5) * 0.14;
-          st.vz   += (Math.random() - 0.5) * 0.14;
-          st.velWX = (Math.random() - 0.5) * 0.45;
-          st.velWZ = (Math.random() - 0.5) * 0.45;
-        }
-        sfx.init(); sfx.playHit(0.75, true);
-        requestRender();
-      }
-    }
+    if (performance.now() < suppressNextBoxClickUntil) return;
+    handleBoxTapAtClientPoint(e.clientX, e.clientY);
     return;
   }
 
@@ -2498,7 +2968,6 @@ let trimPromise = null;
 let boxPromise = null;
 let trimAssetSettled = false;
 let boxAssetSettled = false;
-let appliedTrimOnBoot = false;
 let messageSeq = 0;
 
 function extractValidCssUrl(val) {
@@ -2540,6 +3009,7 @@ function resolveParentSceneBackground() {
 }
 
 function applyBackgroundValue(rawBg) {
+  if (isTransparentMatch || isBoxOpen || isStandaloneBoxMode) return false;
   if (!rawBg || typeof rawBg !== 'string') return false;
   const trimmed = rawBg.trim();
   if (!trimmed || trimmed === 'none') return false;
@@ -2567,11 +3037,32 @@ function applyExternalConfig(cfg = {}, options = {}) {
   const deferBoxOpen = Boolean(options.deferBoxOpen);
   const deferVisuals = Boolean(options.deferVisuals);
 
-  const chosenBg = (cfg.bg && String(cfg.bg).trim())
-    ? cfg.bg
-    : resolveParentSceneBackground();
-  if (chosenBg) {
-    applyBackgroundValue(chosenBg);
+  if (cfg.transparent === true || cfg.transparent === '1' || cfg.transparent === 'true') {
+    isTransparentMatch = true;
+  } else if (cfg.transparent === false || cfg.transparent === '0') {
+    isTransparentMatch = false;
+  }
+
+  const cfgIsBox = (cfg.mode === 'box' || cfg.boxOnly === true || cfg.boxOnly === '1');
+  if (cfgIsBox) {
+    isStandaloneBoxMode = true;
+  } else if (cfg.mode === 'match' || cfg.mode === 'game') {
+    isStandaloneBoxMode = false;
+  }
+
+  if (!isTransparentMatch && !cfgIsBox && !isBoxOpen && !isStandaloneBoxMode) {
+    const chosenBg = (cfg.bg && String(cfg.bg).trim())
+      ? cfg.bg
+      : resolveParentSceneBackground();
+    if (chosenBg) {
+      applyBackgroundValue(chosenBg);
+    }
+  }
+  syncTransparentBackdropClasses();
+
+  const validBet = normalizeBetType(cfg.betType);
+  if (validBet) {
+    currentBetType = validBet;
   }
 
   const incomingCounts = cfg.ownedCounts || cfg.playerOwnedCounts || cfg.playerInventory;
@@ -2579,20 +3070,26 @@ function applyExternalConfig(cfg = {}, options = {}) {
     playerOwnedCounts = incomingCounts.map(n => Math.max(0, Number(n) || 0));
     if (playerOwnedCounts[0] < 6) playerOwnedCounts[0] = 6;
   }
-  if (Array.isArray(cfg.playerSkins) && cfg.playerSkins.length > 0) {
+  if (Array.isArray(cfg.playerSkins)) {
     playerSelectedSkins = cfg.playerSkins.slice(0, 6).map(n => Number(n) || 0);
   }
   if (cfg.opponent !== undefined) {
     isEmbeddedMatchMode = true;
-    const oIdx = Math.max(0, Math.min(OPPONENTS_CONFIG.length - 1, Number(cfg.opponent) - 1));
+    const rawOpp = Number(cfg.opponent);
+    const oIdx = Number.isFinite(rawOpp)
+      ? Math.max(0, Math.min(OPPONENTS_CONFIG.length - 1, Math.trunc(rawOpp) - 1))
+      : 0;
     currentOppIdx = oIdx;
-    currentOppGameIdx = Math.max(0, Math.min(OPPONENTS_CONFIG[oIdx].games.length - 1, (Number(cfg.game) || 1) - 1));
+    const rawGame = Number(cfg.game);
+    currentOppGameIdx = Number.isFinite(rawGame)
+      ? Math.max(0, Math.min(OPPONENTS_CONFIG[oIdx].games.length - 1, Math.trunc(rawGame) - 1))
+      : 0;
     game.playerWins = 0;
     game.botWins = 0;
   }
-  ensurePoolHasSixDice();
+  sanitizeSelectedPool();
 
-  if (cfg.mode === 'box' || cfg.boxOnly === true || cfg.boxOnly === '1') {
+  if (cfgIsBox) {
     isStandaloneBoxMode = true;
     document.getElementById('close-box-sub').textContent = '(вернуться в инвентарь)';
     if (!deferBoxOpen) {
@@ -2613,7 +3110,7 @@ function applyExternalConfig(cfg = {}, options = {}) {
     updateHUD();
     requestRender();
   } else {
-    playerRemainingSkins = [...playerSelectedSkins];
+    playerRemainingSkins = buildMatchDicePool();
     resetBotSkinsForRound();
     savePlayerStateToStorage();
   }
@@ -2624,6 +3121,10 @@ window.initOchkoFromIndex = applyExternalConfig;
 function disposeAllWebGLResources() {
   clearAllGameTimers();
   if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+  if (wrapResizeObserver) {
+    try { wrapResizeObserver.disconnect(); } catch (e) {}
+    wrapResizeObserver = null;
+  }
   activeThrowAnim = null;
   flyingTrophyAnims.length = 0;
   game.rolling = false;
@@ -2635,37 +3136,62 @@ function disposeAllWebGLResources() {
   if (isWebGLDisposed) return;
   isWebGLDisposed = true;
 
+  const disposedGeos = new Set();
+  const disposedMats = new Set();
+  const disposedTexs = new Set();
+
+  const disposeTex = (tex) => {
+    if (tex && typeof tex.dispose === 'function' && !disposedTexs.has(tex)) {
+      disposedTexs.add(tex);
+      tex.dispose();
+    }
+  };
+  const disposeMat = (mat) => {
+    if (!mat || disposedMats.has(mat)) return;
+    disposedMats.add(mat);
+    disposeTex(mat.map);
+    disposeTex(mat.bumpMap);
+    disposeTex(mat.normalMap);
+    disposeTex(mat.roughnessMap);
+    disposeTex(mat.metalnessMap);
+    disposeTex(mat.alphaMap);
+    disposeTex(mat.emissiveMap);
+    disposeTex(mat.aoMap);
+    if (typeof mat.dispose === 'function') mat.dispose();
+  };
+  const disposeGeo = (geo) => {
+    if (geo && typeof geo.dispose === 'function' && !disposedGeos.has(geo)) {
+      disposedGeos.add(geo);
+      geo.dispose();
+    }
+  };
+
   disposeMaterialCache();
   if (masterDiceGeo) {
-    masterDiceGeo.dispose();
+    disposeGeo(masterDiceGeo);
     masterDiceGeo = null;
   }
   if (boxPlaneMesh) {
-    if (boxPlaneMesh.material) {
-      if (boxPlaneMesh.material.map) boxPlaneMesh.material.map.dispose();
-      boxPlaneMesh.material.dispose();
-    }
-    if (boxPlaneMesh.geometry) boxPlaneMesh.geometry.dispose();
+    if (boxPlaneMesh.material) disposeMat(boxPlaneMesh.material);
+    if (boxPlaneMesh.geometry) disposeGeo(boxPlaneMesh.geometry);
   }
-  const bedMap = trayBedMaterial ? trayBedMaterial.map : null;
-  if (trayBedMaterial) {
-    if (trayBedMaterial.map) trayBedMaterial.map.dispose();
-    if (trayBedMaterial.bumpMap && trayBedMaterial.bumpMap !== trayBedMaterial.map) {
-      trayBedMaterial.bumpMap.dispose();
+  if (trayBedMaterial) disposeMat(trayBedMaterial);
+  if (trayWallMaterial) disposeMat(trayWallMaterial);
+  disposeMat(emptyBoxMat);
+
+  scene.traverse((obj) => {
+    if (obj.geometry) disposeGeo(obj.geometry);
+    if (obj.material) {
+      if (Array.isArray(obj.material)) {
+        obj.material.forEach(disposeMat);
+      } else {
+        disposeMat(obj.material);
+      }
     }
-    trayBedMaterial.dispose();
-  }
-  if (trayWallMaterial) {
-    if (trayWallMaterial.map && trayWallMaterial.map !== bedMap) {
-      trayWallMaterial.map.dispose();
-    }
-    if (trayWallMaterial.bumpMap && trayWallMaterial.bumpMap !== trayWallMaterial.map && trayWallMaterial.bumpMap !== bedMap) {
-      trayWallMaterial.bumpMap.dispose();
-    }
-    trayWallMaterial.dispose();
-  }
+  });
+
   if (scene.environment) {
-    scene.environment.dispose();
+    disposeTex(scene.environment);
     scene.environment = null;
   }
   renderer.dispose();
@@ -2699,6 +3225,7 @@ window.addEventListener('message', async (e) => {
   }
   if (e.data.type === 'RESUME_OCHKO') {
     isRenderPaused = false;
+    syncRendererSize();
     requestRender();
     return;
   }
@@ -2711,7 +3238,18 @@ window.addEventListener('message', async (e) => {
     hideSuspendedPromptBanner();
     isRenderPaused = false;
 
-    applyBackgroundValue(e.data.bg || resolveParentSceneBackground());
+    const validBet = normalizeBetType(e.data.betType);
+    if (validBet) currentBetType = validBet;
+
+    if (e.data.transparent === true || e.data.transparent === '1' || e.data.transparent === 'true') {
+      isTransparentMatch = true;
+    } else if (e.data.transparent === false || e.data.transparent === '0') {
+      isTransparentMatch = false;
+    }
+    syncTransparentBackdropClasses();
+    if (!isTransparentMatch) {
+      applyBackgroundValue(e.data.bg || resolveParentSceneBackground());
+    }
 
     const isBoxReq = (e.data.mode === 'box');
     if (!trimAssetSettled || (isBoxReq && !boxAssetSettled)) {
@@ -2722,19 +3260,24 @@ window.addEventListener('message', async (e) => {
     if (isBoxReq) {
       applyExternalConfig({
         bg: e.data.bg,
+        transparent: e.data.transparent,
+        betType: e.data.betType,
         ownedCounts: e.data.ownedCounts,
         playerOwnedCounts: e.data.playerOwnedCounts,
         playerInventory: e.data.playerInventory,
         playerSkins: e.data.playerSkins,
         mode: 'box'
       });
-      renderer.render(scene, camera);
+      syncRendererSize();
+      safeRenderScene();
       revealWebglWrap();
     } else if (e.data.mode === 'match') {
       game.playerWins = 0;
       game.botWins = 0;
       applyExternalConfig({
         bg: e.data.bg,
+        transparent: e.data.transparent,
+        betType: e.data.betType,
         opponent: e.data.opponent,
         game: e.data.game,
         ownedCounts: e.data.ownedCounts,
@@ -2742,9 +3285,22 @@ window.addEventListener('message', async (e) => {
         playerInventory: e.data.playerInventory,
         playerSkins: e.data.playerSkins,
         mode: 'match'
-      });
+      }, { deferVisuals: true });
+
+      isBoxOpen = false;
+      document.body.classList.remove('mode-box-boot');
+      document.getElementById('box-screen-ui').classList.remove('open');
+      gameWorldGroup.visible = true;
+      collectorBoxGroup.visible = false;
+      document.getElementById('hud-v2').style.visibility = 'visible';
+      document.getElementById('side-status-log').style.visibility = 'visible';
+      syncTransparentBackdropClasses();
+      applyMatchCameraPreset(currentCamPreset);
+      applyMatchLightPreset(currentLightPreset);
+
+      syncRendererSize();
       startNewRoundWithTiebreak();
-      renderer.render(scene, camera);
+      safeRenderScene();
       revealWebglWrap();
     }
     return;
@@ -2765,7 +3321,8 @@ window.addEventListener('message', async (e) => {
       if (!ok || mySeq !== messageSeq || isWebGLDisposed) return;
     }
     applyExternalConfig({ ...e.data, mode: 'box' });
-    renderer.render(scene, camera);
+    syncRendererSize();
+    safeRenderScene();
     revealWebglWrap();
   } else if (e.data.type === 'INIT_OCHKO' || e.data.bg || e.data.opponent || e.data.mode) {
     const mySeq = ++messageSeq;
@@ -2785,8 +3342,9 @@ window.addEventListener('message', async (e) => {
       game.phase === 'match_lost' ||
       game.phase === 'over'
     );
+    syncRendererSize();
     if (shouldRestart && !isStandaloneBoxMode) startNewRoundWithTiebreak();
-    renderer.render(scene, camera);
+    safeRenderScene();
     revealWebglWrap();
   }
 });
@@ -2798,6 +3356,8 @@ function autoDetectIndexEnvironment(options = {}) {
     if (params.get('bg')) urlCfg.bg = params.get('bg');
     if (params.get('opponent')) urlCfg.opponent = params.get('opponent');
     if (params.get('game')) urlCfg.game = params.get('game');
+    const urlBet = normalizeBetType(params.get('betType'));
+    if (urlBet) urlCfg.betType = urlBet;
     if (INITIAL_IS_BOX_MODE) urlCfg.mode = 'box';
     else if (params.get('mode') === 'match') urlCfg.mode = 'match';
 
@@ -2810,7 +3370,27 @@ function autoDetectIndexEnvironment(options = {}) {
     const savedSkins = localStorage.getItem('ochko_player_skins');
     if (savedSkins) {
       const parsed = JSON.parse(savedSkins);
-      if (Array.isArray(parsed) && parsed.length === 6) urlCfg.playerSkins = parsed;
+      if (Array.isArray(parsed) && parsed.length <= 6) urlCfg.playerSkins = parsed;
+    }
+
+    const rawUrlOwned = params.get('ownedCounts');
+    if (rawUrlOwned) {
+      try {
+        const parsedUrlOwned = JSON.parse(rawUrlOwned);
+        if (Array.isArray(parsedUrlOwned) && parsedUrlOwned.length === 8) {
+          urlCfg.ownedCounts = parsedUrlOwned;
+        }
+      } catch (e) {}
+    }
+
+    const rawUrlSkins = params.get('playerSkins');
+    if (rawUrlSkins) {
+      try {
+        const parsedUrlSkins = JSON.parse(rawUrlSkins);
+        if (Array.isArray(parsedUrlSkins)) {
+          urlCfg.playerSkins = parsedUrlSkins;
+        }
+      } catch (e) {}
     }
 
     if (!urlCfg.bg) {
@@ -2891,6 +3471,7 @@ function loadImageWithFallbacks(paths, timeoutMs = ASSET_LOAD_TIMEOUT_MS, batchS
 
 function applyLoadedTrimImage(img, refreshScene = true) {
   if (isWebGLDisposed || !img) return;
+  if (!isImageCanvasReadable(img)) return;
   try {
     trimCtx.clearRect(0, 0, TRIM_SIZE, TRIM_SIZE);
     trimCtx.drawImage(img, 0, 0, TRIM_SIZE, TRIM_SIZE);
@@ -2917,6 +3498,7 @@ function applyLoadedTrimImage(img, refreshScene = true) {
 
 function applyLoadedBoxImage(img) {
   if (isWebGLDisposed || !img) return;
+  if (!isImageCanvasReadable(img)) return;
   pendingBoxImage = img;
   if (!collectorBoxBuilt || !boxPlaneMesh) return;
 
@@ -3023,7 +3605,6 @@ async function bootstrapScene() {
     trimAssetSettled = true;
     if (img && !isWebGLDisposed) {
       const alreadyRendered = wrapEl.classList.contains('ready') || boardDice.length > 0 || playerLedgeMeshes.length > 0 || collectorBoxBuilt;
-      appliedTrimOnBoot = true;
       applyLoadedTrimImage(img, alreadyRendered);
     }
     return img;
@@ -3039,7 +3620,7 @@ async function bootstrapScene() {
     ASSET_LOAD_TIMEOUT_MS
   ).then(img => {
     boxAssetSettled = true;
-    if (img && !isWebGLDisposed) {
+    if (img && !isWebGLDisposed && isImageCanvasReadable(img)) {
       pendingBoxImage = img;
       if (collectorBoxBuilt) applyLoadedBoxImage(img);
     }
@@ -3074,8 +3655,9 @@ async function bootstrapScene() {
 
     if (messageSeq === 0 && isStandaloneBoxMode) {
       document.getElementById('close-box-sub').textContent = '(вернуться в инвентарь)';
+      syncRendererSize();
       setCollectorBoxOpen(true);
-      renderer.render(scene, camera);
+      safeRenderScene();
       revealWebglWrap();
     }
   } else {
@@ -3084,10 +3666,14 @@ async function bootstrapScene() {
 
     if (messageSeq === 0 && !isStandaloneBoxMode && !isBoxOpen) {
       document.body.classList.remove('mode-box-boot');
+      syncTransparentBackdropClasses();
+      applyMatchCameraPreset(currentCamPreset);
+      applyMatchLightPreset(currentLightPreset);
+      syncRendererSize();
       resetBotSkinsForRound();
       rebuildLedgeDice();
       updateHUD();
-      renderer.render(scene, camera);
+      safeRenderScene();
       revealWebglWrap();
 
       if (!hasStartedMatch) {
@@ -3105,9 +3691,7 @@ bootstrapScene();
 
 window.addEventListener('resize', () => {
   if (isWebGLDisposed) return;
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  syncRendererSize();
   requestRender();
 });
 
@@ -3124,6 +3708,8 @@ window.addEventListener('beforeunload', disposeAllWebGLResources);
 function animate(now) {
   rafId = null;
   if (isRenderPaused || isWebGLDisposed) return;
+
+  syncRendererSize();
 
   let keepAnimating = false;
 
@@ -3268,13 +3854,14 @@ function animate(now) {
     }
   }
 
+  const baseCandle = (LIGHT_PRESETS[currentLightPreset] && LIGHT_PRESETS[currentLightPreset].candle) || 28;
   if (keepAnimating) {
-    candlePoint.intensity = 25 + Math.sin(now * 0.007) * 1.8 + Math.cos(now * 0.019) * 1.1;
+    candlePoint.intensity = baseCandle + Math.sin(now * 0.007) * 1.8 + Math.cos(now * 0.019) * 1.1;
   } else {
-    candlePoint.intensity = 25;
+    candlePoint.intensity = baseCandle;
   }
 
-  renderer.render(scene, camera);
+  safeRenderScene();
 
   if (keepAnimating || activeThrowAnim !== null || flyingTrophyAnims.length > 0) {
     requestRender();
