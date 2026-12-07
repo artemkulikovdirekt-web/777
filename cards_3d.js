@@ -39,11 +39,11 @@
   ];
 
   const CONTAINER_META = {
-    "left-action-cards": { type: "action", label: "ДЕЙСТВИЕ", isDeck: true, priorityLabel: "ВАЖНО", restRx: 14 },
-    "right-move-cards": { type: "move", label: "ПУТЬ", isDeck: true, priorityLabel: "ВАЖНО", restRx: 14 },
-    "neighbor-choice-overlay": { type: "dialog", label: "ВЫБОР", isDeck: false, priorityLabel: "ВАЖНО", restRx: 8 },
-    "loot-cards-row": { type: "loot", label: "НАХОДКА", isDeck: false, priorityLabel: "НАХОДКА", restRx: 6 },
-    "inventory-grid": { type: "item", label: "ПРЕДМЕТ", isDeck: false, priorityLabel: "ПРЕДМЕТ", restRx: 6 }
+    "left-action-cards": { type: "action", label: "ДЕЙСТВИЕ", isDeck: true, priorityLabel: "ВАЖНО", restRx: 10 },
+    "right-move-cards": { type: "move", label: "ПУТЬ", isDeck: true, priorityLabel: "ВАЖНО", restRx: 10 },
+    "neighbor-choice-overlay": { type: "dialog", label: "ВЫБОР", isDeck: false, priorityLabel: "ВАЖНО", restRx: 6 },
+    "loot-cards-row": { type: "loot", label: "НАХОДКА", isDeck: false, priorityLabel: "НАХОДКА", restRx: 4 },
+    "inventory-grid": { type: "item", label: "ПРЕДМЕТ", isDeck: false, priorityLabel: "ПРЕДМЕТ", restRx: 4 }
   };
 
   const CONTAINER_IDS = Object.keys(CONTAINER_META);
@@ -66,7 +66,7 @@
   function getDefaultSettings() {
     return {
       size: isCoarseTouch ? "large" : "standard",
-      theme: "inscryption"
+      theme: "gloss"
     };
   }
 
@@ -234,8 +234,8 @@
         --c3d-inv-h: 168px;
         --c3d-lift-scale: 1.18;
         --c3d-face-pad: 6px 6px 5px 6px;
-        --c3d-title-fs: 9.5px;
-        --c3d-title-fs-lg: 10.5px;
+        --c3d-title-fs: 11px;
+        --c3d-title-fs-lg: 12px;
         --c3d-footer-fs: 7px;
       }
 
@@ -252,8 +252,8 @@
         --c3d-inv-h: 182px;
         --c3d-lift-scale: 1.18;
         --c3d-face-pad: 7px 7px 5px 7px;
-        --c3d-title-fs: 10.5px;
-        --c3d-title-fs-lg: 11.5px;
+        --c3d-title-fs: 12px;
+        --c3d-title-fs-lg: 13px;
         --c3d-footer-fs: 7.5px;
       }
 
@@ -270,8 +270,8 @@
         --c3d-inv-h: 196px;
         --c3d-lift-scale: 1.14;
         --c3d-face-pad: 8px 8px 6px 8px;
-        --c3d-title-fs: 11.5px;
-        --c3d-title-fs-lg: 12.5px;
+        --c3d-title-fs: 13px;
+        --c3d-title-fs-lg: 14px;
         --c3d-footer-fs: 8px;
       }
 
@@ -288,8 +288,8 @@
         --c3d-inv-h: 206px;
         --c3d-lift-scale: 1.14;
         --c3d-face-pad: 9px 9px 7px 9px;
-        --c3d-title-fs: 12.5px;
-        --c3d-title-fs-lg: 13.5px;
+        --c3d-title-fs: 14px;
+        --c3d-title-fs-lg: 15px;
         --c3d-footer-fs: 8.5px;
       }
 
@@ -370,7 +370,7 @@
       .deck-cards .choice-card.c3d-card:not(.activating) {
         transform:
           translate3d(0, var(--c3d-y, 0px), var(--c3d-z, 0px))
-          rotateX(var(--c3d-rx, 14deg))
+          rotateX(var(--c3d-rx, 10deg))
           rotateY(var(--c3d-ry, 0deg))
           rotateZ(var(--c3d-rot, 0deg));
       }
@@ -378,22 +378,22 @@
         z-index: 6;
         transform:
           translate3d(0, calc(var(--c3d-y, 0px) - 8px), calc(var(--c3d-z, 0px) + 6px))
-          rotateX(9deg)
+          rotateX(7deg)
           rotateY(var(--c3d-ry, 0deg))
           rotateZ(var(--c3d-rot, 0deg));
       }
 
       #neighbor-choice-overlay .choice-card.c3d-card:not(.activating) {
-        transform: translate3d(0, 0px, 0px) rotateX(8deg);
+        transform: translate3d(0, 0px, 0px) rotateX(6deg);
       }
       #neighbor-choice-overlay .choice-card.c3d-card.priority-card:not(.activating) {
         z-index: 6;
-        transform: translate3d(0, -8px, 10px) rotateX(5deg);
+        transform: translate3d(0, -8px, 10px) rotateX(4deg);
       }
 
       #loot-cards-row .choice-card.c3d-card:not(.activating),
       #inventory-grid .choice-card.c3d-card:not(.activating) {
-        transform: translate3d(0, 0px, 0px) rotateX(6deg);
+        transform: translate3d(0, 0px, 0px) rotateX(4deg);
       }
 
       /* Поднятие к камере (фокус на таче и hover на ПК: z = +48..+58px) */
@@ -415,28 +415,28 @@
       .deck-cards .choice-card.c3d-card.card-focused:not(:disabled):not(.activating) + .choice-card.c3d-card:not(.activating) {
         transform:
           translate3d(14px, var(--c3d-y, 0px), var(--c3d-z, 0px))
-          rotateX(var(--c3d-rx, 14deg))
+          rotateX(var(--c3d-rx, 10deg))
           rotateY(calc(var(--c3d-ry, 0deg) - 6deg))
           rotateZ(calc(var(--c3d-rot, 0deg) + 2deg));
       }
       .deck-cards .choice-card.c3d-card.card-focused:not(:disabled):not(.activating) + .choice-card.c3d-card.priority-card:not(.activating) {
         transform:
           translate3d(14px, calc(var(--c3d-y, 0px) - 8px), calc(var(--c3d-z, 0px) + 6px))
-          rotateX(9deg)
+          rotateX(7deg)
           rotateY(calc(var(--c3d-ry, 0deg) - 6deg))
           rotateZ(calc(var(--c3d-rot, 0deg) + 2deg));
       }
       .deck-cards .choice-card.c3d-card:not(.activating):has(+ .choice-card.c3d-card.card-focused:not(:disabled):not(.activating)) {
         transform:
           translate3d(-14px, var(--c3d-y, 0px), var(--c3d-z, 0px))
-          rotateX(var(--c3d-rx, 14deg))
+          rotateX(var(--c3d-rx, 10deg))
           rotateY(calc(var(--c3d-ry, 0deg) + 6deg))
           rotateZ(calc(var(--c3d-rot, 0deg) - 2deg));
       }
       .deck-cards .choice-card.c3d-card.priority-card:not(.activating):has(+ .choice-card.c3d-card.card-focused:not(:disabled):not(.activating)) {
         transform:
           translate3d(-14px, calc(var(--c3d-y, 0px) - 8px), calc(var(--c3d-z, 0px) + 6px))
-          rotateX(9deg)
+          rotateX(7deg)
           rotateY(calc(var(--c3d-ry, 0deg) + 6deg))
           rotateZ(calc(var(--c3d-rot, 0deg) - 2deg));
       }
@@ -478,28 +478,28 @@
         .deck-cards .choice-card.c3d-card:hover:not(:disabled):not(.activating) + .choice-card.c3d-card:not(.activating) {
           transform:
             translate3d(14px, var(--c3d-y, 0px), var(--c3d-z, 0px))
-            rotateX(var(--c3d-rx, 14deg))
+            rotateX(var(--c3d-rx, 10deg))
             rotateY(calc(var(--c3d-ry, 0deg) - 6deg))
             rotateZ(calc(var(--c3d-rot, 0deg) + 2deg));
         }
         .deck-cards .choice-card.c3d-card:hover:not(:disabled):not(.activating) + .choice-card.c3d-card.priority-card:not(.activating) {
           transform:
             translate3d(14px, calc(var(--c3d-y, 0px) - 8px), calc(var(--c3d-z, 0px) + 6px))
-            rotateX(9deg)
+            rotateX(7deg)
             rotateY(calc(var(--c3d-ry, 0deg) - 6deg))
             rotateZ(calc(var(--c3d-rot, 0deg) + 2deg));
         }
         .deck-cards .choice-card.c3d-card:not(.activating):has(+ .choice-card.c3d-card:hover:not(:disabled):not(.activating)) {
           transform:
             translate3d(-14px, var(--c3d-y, 0px), var(--c3d-z, 0px))
-            rotateX(var(--c3d-rx, 14deg))
+            rotateX(var(--c3d-rx, 10deg))
             rotateY(calc(var(--c3d-ry, 0deg) + 6deg))
             rotateZ(calc(var(--c3d-rot, 0deg) - 2deg));
         }
         .deck-cards .choice-card.c3d-card.priority-card:not(.activating):has(+ .choice-card.c3d-card:hover:not(:disabled):not(.activating)) {
           transform:
             translate3d(-14px, calc(var(--c3d-y, 0px) - 8px), calc(var(--c3d-z, 0px) + 6px))
-            rotateX(9deg)
+            rotateX(7deg)
             rotateY(calc(var(--c3d-ry, 0deg) + 6deg))
             rotateZ(calc(var(--c3d-rot, 0deg) - 2deg));
         }
@@ -639,8 +639,8 @@
         position: relative;
         z-index: 2;
         flex: 0 0 auto;
-        min-height: 24px;
-        padding: 1px 3px 3px 3px;
+        min-height: 30px;
+        padding: 2px 4px 4px 4px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -649,23 +649,26 @@
       .c3d-title-band .choice-caption {
         margin: 0;
         min-height: 0;
-        font-size: var(--c3d-title-fs, 10.5px);
-        line-height: 1.08;
-        font-weight: 700;
-        letter-spacing: 0.35px;
+        font-family: 'Segoe UI', 'Trebuchet MS', 'Helvetica Neue', Arial, sans-serif;
+        font-size: var(--c3d-title-fs, 12px);
+        line-height: 1.18;
+        font-weight: 600;
+        letter-spacing: 0.25px;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
         text-align: center;
         word-break: break-word;
       }
       #neighbor-choice-overlay .c3d-title-band .choice-caption,
       #loot-cards-row .c3d-title-band .choice-caption {
-        font-size: var(--c3d-title-fs-lg, 11.5px);
+        font-size: var(--c3d-title-fs-lg, 13px);
       }
 
       /* 2) Окно под 2D-иллюстрацию (СТРОГО квадратное 1:1) */
       .c3d-art-frame {
         position: relative;
         z-index: 2;
-        width: 86%;
+        width: 82%;
         margin: auto;
         aspect-ratio: 1 / 1;
         overflow: hidden;
@@ -926,7 +929,7 @@
         border-bottom: 1px solid rgba(212, 178, 120, 0.34);
       }
       body.c3d-theme-gloss .c3d-title-band .choice-caption {
-        font-family: 'Georgia', serif;
+        font-family: 'Segoe UI', 'Trebuchet MS', 'Helvetica Neue', Arial, sans-serif;
         color: #f3ead8;
         text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
       }
@@ -1141,7 +1144,7 @@
         border-bottom: 1px solid rgba(114, 182, 196, 0.28);
       }
       body.c3d-theme-obsidian .c3d-title-band .choice-caption {
-        font-family: 'Georgia', serif;
+        font-family: 'Segoe UI', 'Trebuchet MS', 'Helvetica Neue', Arial, sans-serif;
         color: #cfe8ec;
         text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
       }
@@ -1227,7 +1230,7 @@
           opacity: 1;
           transform:
             translate3d(0, var(--c3d-deal-y, 0px), var(--c3d-deal-z, 0px))
-            rotateX(var(--c3d-deal-rx, 14deg))
+            rotateX(var(--c3d-deal-rx, 10deg))
             rotateY(var(--c3d-ry, 0deg))
             rotateZ(var(--c3d-rot, 0deg))
             scale(1);
@@ -1258,7 +1261,7 @@
           opacity: 1;
           transform:
             translate3d(0, var(--c3d-deal-y, 0px), var(--c3d-deal-z, 0px))
-            rotateX(var(--c3d-deal-rx, 14deg))
+            rotateX(var(--c3d-deal-rx, 10deg))
             rotateY(var(--c3d-ry, 0deg))
             rotateZ(var(--c3d-rot, 0deg))
             scale(1);
@@ -1536,15 +1539,15 @@
    * 4. 3D-ВЕЕР (Z >= 0) И СБОРКА НАСТОЛЬНОЙ 6-ГРАННОЙ КАРТЫ
    * ------------------------------------------------------------------------ */
   function getDeckFanPose(idx, total) {
-    if (total <= 1) return { rot: 0, y: 0, z: 4, rx: 14, ry: 0 };
+    if (total <= 1) return { rot: 0, y: 0, z: 4, rx: 10, ry: 0 };
     if (total === 2) {
       return idx === 0
-        ? { rot: -4.2, y: 4, z: 0, rx: 16, ry: 7 }
-        : { rot: 4.2, y: 4, z: 0, rx: 16, ry: -7 };
+        ? { rot: -4.2, y: 4, z: 0, rx: 12, ry: 7 }
+        : { rot: 4.2, y: 4, z: 0, rx: 12, ry: -7 };
     }
-    if (idx === 0) return { rot: -6.2, y: 8, z: 0, rx: 17, ry: 10 };
-    if (idx === 1) return { rot: 0, y: 0, z: 6, rx: 14, ry: 0 };
-    return { rot: 6.2, y: 8, z: 0, rx: 17, ry: -10 };
+    if (idx === 0) return { rot: -6.2, y: 8, z: 0, rx: 12, ry: 10 };
+    if (idx === 1) return { rot: 0, y: 0, z: 6, rx: 10, ry: 0 };
+    return { rot: 6.2, y: 8, z: 0, rx: 12, ry: -10 };
   }
 
   function applyFanPoseVars(btn, meta, idx, total) {
@@ -1553,7 +1556,7 @@
       const pose = getDeckFanPose(idx, total);
       const dealY = isPriority ? pose.y - 8 : pose.y;
       const dealZ = isPriority ? pose.z + 6 : pose.z;
-      const dealRx = isPriority ? 9 : pose.rx;
+      const dealRx = isPriority ? 7 : pose.rx;
       btn.style.setProperty("--c3d-rot", `${pose.rot}deg`);
       btn.style.setProperty("--c3d-y", `${pose.y}px`);
       btn.style.setProperty("--c3d-z", `${pose.z}px`);
@@ -1563,11 +1566,11 @@
       btn.style.setProperty("--c3d-deal-z", `${dealZ}px`);
       btn.style.setProperty("--c3d-deal-rx", `${dealRx}deg`);
     } else {
-      const restRx = meta ? meta.restRx : 6;
+      const restRx = meta ? meta.restRx : 4;
       const isDialog = meta && meta.type === "dialog";
       const dealY = isDialog && isPriority ? -8 : 0;
       const dealZ = isDialog && isPriority ? 10 : 0;
-      const dealRx = isDialog && isPriority ? 5 : restRx;
+      const dealRx = isDialog && isPriority ? 4 : restRx;
       btn.style.setProperty("--c3d-rot", "0deg");
       btn.style.setProperty("--c3d-y", "0px");
       btn.style.setProperty("--c3d-z", "0px");

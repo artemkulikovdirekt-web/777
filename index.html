@@ -1207,7 +1207,7 @@
         neighborReturnTimer: null, neighborArrivalTimerId: null,
         inPeepholeDialog: false, neighborInsideForDice: false, returnToNeighborAfterStew: false,
         needsFoodForDice: false, needsStewOnlyForDice: false, activeBetType: "stew",
-        hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
+        candlesCount: 0, candleFound: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
         hasBrochure2: false, hasTape: false, hasEmptyCan: false,
         hasGrannyCans: false, grannyCansFilled: false, grannyHelped: false,
         hasBricks: false, readBrochure1: false, readBrochure2: false,
@@ -2282,7 +2282,7 @@
       neighborReturnTimer: null, neighborArrivalTimerId: null,
       inPeepholeDialog: false, neighborInsideForDice: false, returnToNeighborAfterStew: false,
       needsFoodForDice: false, needsStewOnlyForDice: false, activeBetType: "stew",
-      hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
+      candlesCount: 0, candleFound: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
       hasBrochure2: false, hasTape: false, hasEmptyCan: false,
       hasGrannyCans: false, grannyCansFilled: false, grannyHelped: false,
       hasBricks: false, readBrochure1: false, readBrochure2: false,
@@ -2350,10 +2350,10 @@
     function removeStoryCard(id) { state.storyCardIds = state.storyCardIds.filter((x) => x !== id); }
 
     function checkInitialStepsProgress() {
-      if (!state.radiatorTouched && ((state.hasCandle && (state.lightMode === "candle" || state.lightMode === "kerosene")) || (state.robeDone && state.waterDone && state.toiletUsed))) {
+      if (!state.radiatorTouched && ((state.candleFound && (state.lightMode === "candle" || state.lightMode === "kerosene" || state.candlesCount === 0)) || (state.robeDone && state.waterDone && state.toiletUsed))) {
         addStoryCard("touch_radiator", true);
       }
-      if (state.radiatorTouched && state.hasCandle && (state.lightMode === "candle" || state.lightMode === "kerosene")) {
+      if (state.radiatorTouched && state.candleFound && (state.lightMode === "candle" || state.lightMode === "kerosene" || state.candlesCount === 0)) {
         state.roomNavUnlocked = true;
       }
     }
@@ -2369,7 +2369,7 @@
       const list = [];
       if (state.invStew > 0) list.push({ key: "stew", sheet: 2, icon: 3, caption: `Тушёнка (${state.invStew} шт.)` });
       if (state.invPotato > 0) list.push({ key: "potato", sheet: 2, icon: 14, caption: `Картошка (${state.invPotato} порц.)` });
-      if (state.hasCandle) list.push({ key: "candle", sheet: 1, icon: 7, caption: "Восковая свеча" });
+      if (state.candlesCount > 0) list.push({ key: "candle", sheet: 1, icon: 7, caption: state.candlesCount > 1 ? ("Восковые свечи (" + state.candlesCount + " шт.)") : "Восковая свеча (1 шт.)" });
       if (state.hasDiceSet) list.push({ key: "dice_set", sheet: 2, icon: 11, caption: "Набор 6 кубиков" });
       if (state.hasBrochure1) list.push({ key: "brochure_1", sheet: 3, icon: 4, caption: "Памятка ГО (Ч. I)" });
       if (state.hasDiceRules) list.push({ key: "dice_rules", sheet: 3, icon: 4, caption: "Правила «Очко»" });
@@ -2471,7 +2471,7 @@
           else if (item.key === "brochure_2") { closeInventoryScreen(true); openBrochure(2); }
           else if (item.key === "dice_rules") { closeInventoryScreen(true); openBrochure("dice"); }
           else if (item.key === "dice_set") { openOchkoBoxOnly(); }
-          else if (item.key === "candle") { igniteCandle(); hint.textContent = "Вы зажгли восковую свечу."; }
+          else if (item.key === "candle") { if (igniteCandle()) hint.textContent = "Вы зажгли восковую свечу."; else hint.textContent = "Свечей больше нет — придётся зажечь спичку."; }
           else if (item.key === "stew") hint.textContent = "Банка мясной тушёнки в вещмешке. Можно съесть, поставить на кон в кости или выложить обратно в шкаф.";
           else if (item.key === "potato") hint.textContent = "Сырая картошка из шкафа. Жильцы из кв. 20, 18 и 23 согласны играть в кости и на картошку!";
           else if (item.key === "granny_cans") {
@@ -2775,6 +2775,9 @@
 
     function igniteMatch(playSoundAlreadyDone = false) {
       if (!playSoundAlreadyDone) playSnd1("СПИЧКА", 0.9);
+      if (state.lightMode === "candle") {
+        state.candleBurnedMs = Math.min(CANDLE_DURATION, state.candleBurnedMs + Math.max(0, performance.now() - state.candleStart));
+      }
       state.lightMode = "match";
       state.lightPaused = false;
       state.lightPauseStart = 0;
@@ -2803,8 +2806,16 @@
     }
 
     function igniteCandle(playSoundAlreadyDone = false) {
+      if (state.candlesCount <= 0) {
+        state.hasCandle = false;
+        removeStoryCard("light_candle");
+        addStoryCard("light_match", true);
+        setEventText("Свечей больше нет — придётся зажечь спичку.");
+        renderUI(true);
+        return false;
+      }
       if (!playSoundAlreadyDone) playSnd1("СПИЧКА", 0.9);
-      state.hasCandle = true;
+      state.hasCandle = state.candlesCount > 0;
       if (state.candleBurnedMs >= CANDLE_DURATION - 500) state.candleBurnedMs = 0;
       state.lightMode = "candle";
       state.lightPaused = false;
@@ -2823,6 +2834,7 @@
       syncFlameIntervalState();
       checkInitialStepsProgress();
       updateBackpackBadge();
+      return true;
     }
 
     function pauseLightForView() {
@@ -2985,7 +2997,11 @@
       const nextDisplay = (hasActiveLightSource() && !state.lightPaused && !isSceneHidingTorch(state.currentScene)) ? "block" : "none";
       if (flameCanvas.style.display !== nextDisplay) flameCanvas.style.display = nextDisplay;
       if (window.HandsModule && typeof window.HandsModule.setVisible === "function") {
-        window.HandsModule.setVisible(nextDisplay === "block" && !isMenuOpen && !isOchkoModalOpen);
+        const shouldShowHands = nextDisplay === "block" && !isMenuOpen && !isOchkoModalOpen;
+        const isExtinguishing = typeof window.HandsModule.isExtinguishing === "function" && window.HandsModule.isExtinguishing();
+        if (shouldShowHands || !isExtinguishing) {
+          window.HandsModule.setVisible(shouldShowHands);
+        }
       }
     }
 
@@ -3203,7 +3219,7 @@
       if (state.isWalking) return;
       if (state.lightMode === "none") {
         setEventText("В кромешной темноте не пройти — сначала зажгите спичку или свечу!");
-        addStoryCard(state.hasCandle ? "light_candle" : "light_match", true);
+        addStoryCard(state.candlesCount > 0 ? "light_candle" : "light_match", true);
         renderUI(true);
         return;
       }
@@ -3248,7 +3264,7 @@
       if (state.isKnocking) return null;
       if (state.storyCardIds.includes("go_take_stew")) return null;
       if (state.lightMode === "none" || state.lightMode === "intro") return null;
-      if (state.robeDone && state.toiletUsed && !state.hasCandle && state.logicalRoom !== "junkroom") {
+      if (state.robeDone && state.toiletUsed && !state.candleFound && state.logicalRoom !== "junkroom") {
         return "move_junkroom";
       }
       return null;
@@ -3481,7 +3497,7 @@
             setEventText("В квартире жутко холодно — нужно срочно что-то надеть.");
           } else if (!state.toiletUsed) {
             setEventText("Как же сильно хочется в туалет! Терпеть уже нет сил");
-          } else if (!state.hasCandle) {
+          } else if (!state.candleFound) {
             setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
           }
           renderUI(true);
@@ -3498,7 +3514,7 @@
           if (!state.toiletUsed) {
             addStoryCard("go_toilet", true);
             setEventText("Как же сильно хочется в туалет! Терпеть уже нет сил");
-          } else if (!state.hasCandle) {
+          } else if (!state.candleFound) {
             setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
           } else {
             setEventText("Вы надели тёплый махровый халат.");
@@ -3517,7 +3533,7 @@
           state.waterDone = true;
           if (!state.robeDone) setEventText("В квартире жутко холодно — нужно срочно что-то надеть.");
           else if (!state.toiletUsed) setEventText("Как же сильно хочется в туалет! Терпеть уже нет сил");
-          else if (!state.hasCandle) setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
+          else if (!state.candleFound) setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
           else setEventText("Вы выпили стакан ледяной воды на кухне.");
           checkInitialStepsProgress();
           renderUI(true);
@@ -3552,7 +3568,7 @@
           state.radiatorTouched = true;
           playFootstepSound();
           checkInitialStepsProgress();
-          if (!state.hasCandle) setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
+          if (!state.candleFound) setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
           else setEventText("Батарея абсолютно ледяная — отопление отключили! Теперь в квартире доступны все комнаты и действия.");
           renderUI(true);
         }
@@ -3567,11 +3583,12 @@
 
           if (state.junkSearches === 1) {
             removeStoryCard("room_search_junk");
-            state.hasCandle = true; state.hasDiceSet = true; state.hasBrochure1 = true; state.hasDiceRules = true;
+            state.candlesCount = 2; state.candleFound = true; state.hasCandle = true; state.candleBurnedMs = 0;
+            state.hasDiceSet = true; state.hasBrochure1 = true; state.hasDiceRules = true;
             addStoryCard("light_candle", true);
             checkInitialStepsProgress();
             showLootModal("Вы нашли в коробках с хламом:", [
-              { sheet: 1, icon: 7, caption: "Восковая свеча", desc: "Длинная восковая свеча. Зажгите её, чтобы не жечь спички!" },
+              { sheet: 1, icon: 7, caption: "Восковые свечи (2 шт.)", desc: "Две длинные восковые свечи. Когда закончатся — придётся снова жечь спички!" },
               { sheet: 2, icon: 11, caption: "Набор 6 кубиков", desc: "Шесть карболитовых кубиков для игры в «Костяное Очко»." },
               { sheet: 3, icon: 4, caption: "Памятка ГО (Ч. I)", desc: "Первая часть брошюры Гражданской Обороны. Прочитайте её!" },
               { sheet: 3, icon: 4, caption: "Инструкция к кубикам", desc: "Правила игры в «Костяное Очко» (доступны в вещмешке)." }
@@ -3651,7 +3668,7 @@
               await crossfadeToScene("entrance", true);
             }
             if (state.lightMode === "none") {
-              if (state.hasCandle) igniteCandle(false);
+              if (state.candlesCount > 0) igniteCandle(false);
               else igniteMatch(false);
             }
             resumeLightFromView();
@@ -4198,7 +4215,7 @@
           }
           await walkToRoom("bedroom");
           playSnd2("кирпичи", 0.9); playSnd1("СПИЧКА", 0.9);
-          state.stoveBuilt = true; state.hasCandle = true; state.lightMode = "kerosene";
+          state.stoveBuilt = true; state.lightMode = "kerosene";
           state.lightPaused = false; state.lightPauseStart = 0;
           flameCanvas.style.display = "block";
           updateBackpackBadge();
@@ -4250,9 +4267,12 @@
           state.isWalking = true; renderUI(false);
           try {
             await crossfadeToScene(`door_${apt}`, false);
+            const isSecondKnock = (knockToggle++ % 2) !== 0;
             await Promise.all([
-              playSnd2(knockToggle++ % 2 === 0 ? "СТУК" : "СТУК 2", 0.85),
-              window.HandsModule && typeof window.HandsModule.playKnock === "function" ? window.HandsModule.playKnock() : Promise.resolve()
+              playSnd2(isSecondKnock ? "СТУК 2" : "СТУК", 0.85),
+              window.HandsModule && typeof window.HandsModule.playKnock === "function"
+                ? window.HandsModule.playKnock({ count: isSecondKnock ? 6 : 4 })
+                : Promise.resolve()
             ]);
 
             if (info.inhabited) {
@@ -4326,9 +4346,12 @@
           state.isWalking = true; renderUI(false);
           try {
             await crossfadeToScene(`b2_door_${pair}`, false);
+            const isSecondKnock = (knockToggle++ % 2) !== 0;
             await Promise.all([
-              playSnd2(knockToggle++ % 2 === 0 ? "СТУК" : "СТУК 2", 0.85),
-              window.HandsModule && typeof window.HandsModule.playKnock === "function" ? window.HandsModule.playKnock() : Promise.resolve()
+              playSnd2(isSecondKnock ? "СТУК 2" : "СТУК", 0.85),
+              window.HandsModule && typeof window.HandsModule.playKnock === "function"
+                ? window.HandsModule.playKnock({ count: isSecondKnock ? 6 : 4 })
+                : Promise.resolve()
             ]);
             if (!isClosed) {
               playDoorCreakSound();
@@ -4408,7 +4431,7 @@
       if (state.isKnocking && state.logicalRoom !== "landing") return "room_peephole";
       if (state.storyCardIds.includes("go_take_stew")) return "go_take_stew";
       if (state.storyCardIds.includes("check_switch")) return "check_switch";
-      if (state.lightMode === "none") return state.hasCandle ? "light_candle" : "light_match";
+      if (state.lightMode === "none") return state.candlesCount > 0 ? "light_candle" : "light_match";
       if (state.lightMode === "intro" && state.storyCardIds.includes("light_match")) return "light_match";
       if (state.logicalRoom === "landing") return null;
       if (state.logicalRoom === "entrance") {
@@ -4417,8 +4440,8 @@
       }
       if (!state.robeDone) return "put_robe";
       if (!state.toiletUsed) return "go_toilet";
-      if (!state.hasCandle) return state.logicalRoom === "junkroom" ? "room_search_junk" : null;
-      if (state.hasCandle && state.lightMode !== "candle" && state.lightMode !== "kerosene") return "light_candle";
+      if (!state.candleFound) return state.logicalRoom === "junkroom" ? "room_search_junk" : null;
+      if (state.candlesCount > 0 && state.lightMode !== "candle" && state.lightMode !== "kerosene") return "light_candle";
       if (!state.radiatorTouched) return "touch_radiator";
       return null;
     }
@@ -4489,10 +4512,10 @@
         });
         if (state.isKnocking && !ids.includes("room_peephole")) ids.unshift("room_peephole");
         if (state.hasBrochure1 && !state.readBrochure1 && !ids.includes("read_brochure_1")) ids.unshift("read_brochure_1");
-        if (state.basicNavUnlocked && !state.hasCandle && r === "junkroom" && !ids.includes("room_search_junk")) {
+        if (state.basicNavUnlocked && !state.candleFound && r === "junkroom" && !ids.includes("room_search_junk")) {
           ids.push("room_search_junk");
         }
-        if (state.hasCandle && (state.lightMode === "candle" || state.lightMode === "kerosene") && !state.radiatorTouched && !ids.includes("touch_radiator")) {
+        if (state.candleFound && (state.lightMode === "candle" || state.lightMode === "kerosene" || state.candlesCount === 0) && !state.radiatorTouched && !ids.includes("touch_radiator")) {
           ids.unshift("touch_radiator");
         }
         if (state.roomNavUnlocked) {
@@ -4503,6 +4526,10 @@
             if (state.wentOutside && !ids.includes("room_dumbbells")) ids.push("room_dumbbells");
           } else if (r === "entrance") ["room_peephole", "room_exit_door"].forEach((k) => { if (!ids.includes(k)) ids.push(k); });
         }
+      }
+
+      if (!state.storyCardIds.includes("check_switch") && state.lightMode !== "match" && state.lightMode !== "kerosene") {
+        if (!ids.includes("light_match")) ids.push("light_match");
       }
 
       const priorityId = getPriorityCardId();
@@ -5045,13 +5072,16 @@
       if (state.lightMode === "match") {
         const p = Math.min(1, (now - state.matchStart) / MATCH_DURATION);
         if (p >= 1) {
+          if (window.HandsModule && typeof window.HandsModule.triggerMatchExtinguish === "function") {
+            window.HandsModule.triggerMatchExtinguish(now);
+          }
           state.lightMode = "none";
           resetTorchPosition();
           hideMatchTutorialHint();
           updateFlameVisibility();
           syncStaticLightingState();
           syncFlameIntervalState();
-          addStoryCard(state.hasCandle ? "light_candle" : "light_match", true);
+          addStoryCard(state.candlesCount > 0 ? "light_candle" : "light_match", true);
           renderUI(true);
           return;
         }
@@ -5084,13 +5114,23 @@
         const totalBurnedMs = state.candleBurnedMs + currentSessionMs;
         const p = state.lightMode === "candle" ? Math.min(1, totalBurnedMs / CANDLE_DURATION) : 0.15;
         if (p >= 1) {
-          state.candleBurnedMs = CANDLE_DURATION;
+          state.candlesCount = Math.max(0, state.candlesCount - 1);
+          state.hasCandle = state.candlesCount > 0;
+          state.candleBurnedMs = 0;
           state.lightMode = "none";
           resetTorchPosition();
           updateFlameVisibility();
           syncStaticLightingState();
           syncFlameIntervalState();
-          addStoryCard("light_candle", true);
+          updateBackpackBadge();
+          if (state.candlesCount > 0) {
+            addStoryCard("light_match", true);
+            addStoryCard("light_candle", true);
+          } else {
+            removeStoryCard("light_candle");
+            addStoryCard("light_match", true);
+            setEventText("Последняя свеча догорела. Остались только спички.");
+          }
           renderUI(true);
           return;
         }
@@ -5217,7 +5257,7 @@
       const now = nowOverride !== null ? nowOverride : performance.now();
       const t = now * 0.001;
       const mode = state.lightMode;
-      const lit = hasActiveLightSource();
+      const lit = hasActiveLightSource() || Boolean(window.HandsModule && typeof window.HandsModule.isExtinguishing === "function" && window.HandsModule.isExtinguishing());
       const pausedCenterView = lit && (state.lightPaused || isSceneHidingTorch(state.currentScene));
 
       let fx = 320;

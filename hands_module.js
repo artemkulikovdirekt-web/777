@@ -17,7 +17,7 @@
    * ------------------------------------------------------------------------ */
   const HAND_CALIBRATION = {
     "match": {
-      "x": 684, "y": 660, "scale": 1, "scaleX": 1, "scaleY": 1,
+      "x": 684, "y": 742, "scale": 0.96, "scaleX": 1, "scaleY": 1,
       "rotZ": 0, "rotX": 0, "rotY": 0, "perspective": 900, "flipX": false,
       "pivotX": 50, "pivotY": 75,
       "crop": [0, 0, 100, 100],
@@ -55,6 +55,47 @@
   const STAGE_W = 1280;
   const STAGE_H = 720;
   const KEROSENE_RADIUS_640 = 285;
+
+  const HANDS_STORAGE_KEY = "kola_hands_settings_v1";
+  const VALID_WALK_BOBS = ["off", "soft", "natural", "heavy"];
+  const WALK_BOB_OPTIONS = [
+    { value: "off", label: "Выкл" },
+    { value: "soft", label: "Мягкое" },
+    { value: "natural", label: "Живое" },
+    { value: "heavy", label: "Тяжёлое" }
+  ];
+  const WALK_BOB_PRESETS = {
+    off:     { dx: 0,  dy: 0,  rotZ: 0,   rotX: 0 },
+    soft:    { dx: 5,  dy: 6,  rotZ: 1.4, rotX: 0 },
+    natural: { dx: 10, dy: 11, rotZ: 2.8, rotX: 0 },
+    heavy:   { dx: 15, dy: 15, rotZ: 4.2, rotX: 2.5 }
+  };
+
+  function loadHandsSettings() {
+    const def = { walkBob: "soft" };
+    try {
+      const raw = window.localStorage && window.localStorage.getItem(HANDS_STORAGE_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      return {
+        walkBob: VALID_WALK_BOBS.includes(parsed.walkBob) ? parsed.walkBob : def.walkBob
+      };
+    } catch (_) {
+      return def;
+    }
+  }
+
+  function saveHandsSettings(cfg) {
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(HANDS_STORAGE_KEY, JSON.stringify({
+          walkBob: cfg.walkBob
+        }));
+      }
+    } catch (_) {}
+  }
+
+  const handsSettings = loadHandsSettings();
 
   const MATCH_IMG_CANDIDATES = ["спичка.png", "Спичка.png", "руки/спичка.png", "руки/Спичка.png"];
   const HANDS_SHEET_CANDIDATES = ["руки.png", "Руки.png", "руки/руки.png", "руки/Руки.png"];
@@ -113,6 +154,7 @@
     mode: "none", // "match" | "candle" | "kerosene" | "none" | "intro"
     visible: false,
     burnProgress: 0,
+    lastMatchBurnProgress: 1,
     smoothTorchX: 0,
     smoothTorchY: 0,
     tiltDeg: 0,
@@ -131,11 +173,17 @@
   };
 
   // Активная анимация и таймеры
-  let activeAnim = null; // { type: "match" | "candleIgnite" | "knock", ... }
+  let activeAnim = null; // { type: "match" | "matchExtinguish" | "candleIgnite" | "knock", ... }
   let knockResolve = null;
   let knockTargetLayerBg = null;
   let rafId = null;
   let fallbackIntervalId = null;
+
+  // Состояние плавного покачивания руки при ходьбе
+  let isWalkingNow = false;
+  let walkBlend = 0;
+  let lastWalkTickTime = 0;
+  let walkObserver = null;
 
   /* --------------------------------------------------------------------------
    * 2. МАТЕМАТИКА И 1-В-1 РЕНДЕР ПРОПОВ ИЗ руки ред.html
@@ -179,12 +227,34 @@
     ctx.closePath(); ctx.fill();
   }
 
-  function drawMatchProp(ctx, width, height, burnProgress, flameScaleMult, clipBottomPx, t) {
+  function drawMatchSmoke(ctx, tipX, tipY, smokeProgress) {
+    if (smokeProgress <= 0.001 || smokeProgress >= 0.999) return;
+    ctx.save();
+    for (let i = 0; i < 4; i++) {
+      const wispP = clamp01((smokeProgress - i * 0.11) / 0.66);
+      if (wispP <= 0.001 || wispP >= 0.999) continue;
+      const sx = tipX + Math.sin(wispP * Math.PI * 2 + i * 1.55) * (3.5 + wispP * 7) + (i - 1.5) * 2.4;
+      const sy = tipY - wispP * (28 + i * 6.5);
+      const r = 2.6 + wispP * (8.5 + i * 1.3);
+      const alpha = Math.sin(wispP * Math.PI) * 0.44;
+      const g = ctx.createRadialGradient(sx, sy, r * 0.12, sx, sy, r);
+      g.addColorStop(0, `rgba(205, 208, 214, ${alpha.toFixed(3)})`);
+      g.addColorStop(0.55, `rgba(170, 175, 184, ${(alpha * 0.55).toFixed(3)})`);
+      g.addColorStop(1, "rgba(150, 155, 165, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawMatchProp(ctx, width, height, burnProgress, flameScaleMult, clipBottomPx, t, smokeProgress) {
     ctx.clearRect(0, 0, width, height);
     const cx = width / 2;
     const p = Math.max(0, Math.min(1, burnProgress));
     const botY = 174, fullLen = 110, topY = botY - fullLen;
-    const burnY = topY + p * (fullLen - 20);
+    const burnY = topY + p * 52;
     const clipY = Math.max(topY, botY - Math.max(0, clipBottomPx));
 
     ctx.save();
@@ -216,6 +286,10 @@
 
     if (flameScaleMult > 0.01) {
       drawRealisticFlame(ctx, cx, burnY - 2, 0.95 * flameScaleMult, t);
+    }
+
+    if (smokeProgress > 0.001) {
+      drawMatchSmoke(ctx, cx + 8 * p, charTopY, smokeProgress);
     }
 
     return { flameX: cx, flameY: burnY - 12 };
@@ -380,6 +454,12 @@
         height: 134px;
         display: block;
         pointer-events: none;
+      }
+
+      .hands-settings-seg .sd-seg-btn {
+        padding: 8px 6px;
+        font-size: 11.5px;
+        white-space: nowrap;
       }
     `;
     document.head.appendChild(style);
@@ -654,6 +734,141 @@
     };
   }
 
+  function computePropPointOffsetFromPivot(rigOpts, prop, canvasX, canvasY) {
+    const px = (canvasX / 140) * 96;
+    const py = (canvasY / 180) * 134;
+    const dx0 = px - 48;
+    const dy0 = py - 67;
+
+    const sx0 = dx0 * prop.scale;
+    const sy0 = dy0 * prop.scale;
+    const propRad = (prop.rotate * Math.PI) / 180;
+    const cosP = Math.cos(propRad);
+    const sinP = Math.sin(propRad);
+    const rx0 = sx0 * cosP - sy0 * sinP;
+    const ry0 = sx0 * sinP + sy0 * cosP;
+
+    const wrapX = 180 + prop.x + rx0;
+    const wrapY = 180 + prop.y + ry0;
+
+    const pivPxX = (rigOpts.pivotX / 100) * 360;
+    const pivPxY = (rigOpts.pivotY / 100) * 360;
+    const ux = wrapX - pivPxX;
+    const uy = wrapY - pivPxY;
+
+    const sx = rigOpts.scale * (rigOpts.scaleX || 1) * (rigOpts.flipX ? -1 : 1);
+    const sy = rigOpts.scale * (rigOpts.scaleY || 1);
+    const ux1 = ux * sx;
+    const uy1 = uy * sy;
+
+    const rigRad = (rigOpts.rotZ * Math.PI) / 180;
+    const cosR = Math.cos(rigRad);
+    const sinR = Math.sin(rigRad);
+    return {
+      x: ux1 * cosR - uy1 * sinR,
+      y: ux1 * sinR + uy1 * cosR
+    };
+  }
+
+  function computeExactCandleTouchPivot(burnProgress) {
+    const c = HAND_CALIBRATION.candle;
+    const m = HAND_CALIBRATION.match;
+    const ci = HAND_CALIBRATION.candleIgnite;
+    const p = clamp01(burnProgress);
+
+    const topY = 174 - (102 - p * 78);
+    const wickOff = computePropPointOffsetFromPivot({
+      scale: c.scale,
+      scaleX: c.scaleX,
+      scaleY: c.scaleY,
+      rotZ: c.rotZ,
+      flipX: c.flipX,
+      pivotX: c.pivotX,
+      pivotY: c.pivotY
+    }, c.prop, 70, topY - 6);
+
+    const wickX = c.x + wickOff.x;
+    const wickY = c.y + wickOff.y;
+
+    const tipOff = computePropPointOffsetFromPivot({
+      scale: ci.touch.scale,
+      scaleX: m.scaleX,
+      scaleY: m.scaleY,
+      rotZ: ci.touch.rotZ,
+      flipX: ci.touch.flipX,
+      pivotX: m.pivotX,
+      pivotY: m.pivotY
+    }, m.prop, 70, 59.2);
+
+    return {
+      x: wickX - tipOff.x,
+      y: wickY - tipOff.y
+    };
+  }
+
+  function shouldWalkBobNow() {
+    return (
+      isWalkingNow &&
+      handsSettings.walkBob !== "off" &&
+      state.visible &&
+      (state.mode === "match" || state.mode === "candle") &&
+      !activeAnim &&
+      !isUiPaused()
+    );
+  }
+
+  function computeWalkBobOffset(now) {
+    if (walkBlend <= 0.001) {
+      return { dx: 0, dy: 0, rotZ: 0, rotX: 0 };
+    }
+    const preset = WALK_BOB_PRESETS[handsSettings.walkBob] || WALK_BOB_PRESETS.soft;
+    const phase = (now / 720) * Math.PI * 2;
+    const b = walkBlend;
+    return {
+      dx: Math.sin(phase) * preset.dx * b,
+      dy: Math.abs(Math.cos(phase)) * preset.dy * b,
+      rotZ: Math.sin(phase) * preset.rotZ * b,
+      rotX: preset.rotX ? Math.sin(phase * 2) * preset.rotX * b : 0
+    };
+  }
+
+  function evalMatchExtinguishAnim(now) {
+    const a = activeAnim;
+    const shakeMs = 260;
+    const dropMs = 180;
+    const totalMs = shakeMs + dropMs;
+    const elapsed = Math.max(0, now - a.startTime);
+
+    let dx = 0;
+    let dy = 0;
+    let dRotZ = 0;
+
+    if (elapsed < shakeMs) {
+      const k = clamp01(elapsed / shakeMs);
+      const wave = Math.sin(k * Math.PI * 4);
+      dx = wave * 22;
+      dRotZ = wave * 18;
+    } else {
+      const k2 = clamp01((elapsed - shakeMs) / dropMs);
+      dy = easeInQuad(k2) * 260;
+    }
+
+    const flameScale = 1 - clamp01(elapsed / 140);
+    const igniteLightScale = 1 - clamp01(elapsed / 300);
+    const smokeProgress = clamp01(elapsed / 400);
+    const done = elapsed >= totalMs;
+
+    return {
+      dx,
+      dy,
+      dRotZ,
+      flameScale,
+      igniteLightScale,
+      smokeProgress,
+      done
+    };
+  }
+
   /* --------------------------------------------------------------------------
    * 7. 3 АНИМАЦИИ (MATCH arc_side / CANDLE side_smooth / KNOCK frantic)
    * ------------------------------------------------------------------------ */
@@ -709,28 +924,32 @@
     const iScale = ci.touch.scale;
     let igniterVisible = true;
 
-    // Точный пресет side_smooth из руки ред.html
+    const exactTouch = computeExactCandleTouchPivot(state.burnProgress);
+    const touchX = exactTouch.x;
+    const touchY = exactTouch.y;
+
+    // Точный пресет side_smooth из руки ред.html с аналитическим попаданием в фитиль
     if (elapsed < approachMs) {
       const k = clamp01(elapsed / approachMs);
       const e = easeInOutCubic(k);
-      ix = lerp(ci.start.x, ci.touch.x, e);
-      iy = lerp(ci.start.y, ci.touch.y, e);
+      ix = lerp(ci.start.x, touchX, e);
+      iy = lerp(ci.start.y, touchY, e);
       iRotZ = lerp(ci.start.rotZ, ci.touch.rotZ, e);
       iRotX = lerp(0, ci.touch.rotX, e);
       iRotY = lerp(0, ci.touch.rotY, e);
     } else if (elapsed < approachMs + holdMs) {
       const k = clamp01((elapsed - approachMs) / holdMs);
       const micro = Math.sin(k * Math.PI * 2) * 2.2;
-      ix = ci.touch.x + micro;
-      iy = ci.touch.y + Math.cos(k * Math.PI * 2) * 1.5;
+      ix = touchX + micro;
+      iy = touchY + Math.cos(k * Math.PI * 2) * 1.5;
       iRotZ = ci.touch.rotZ + micro * 0.6;
       iRotX = ci.touch.rotX;
       iRotY = ci.touch.rotY;
     } else if (elapsed < total) {
       const k = clamp01((elapsed - approachMs - holdMs) / retractMs);
       const e = easeInOutCubic(k);
-      ix = lerp(ci.touch.x, ci.start.x, e);
-      iy = lerp(ci.touch.y, ci.start.y, e);
+      ix = lerp(touchX, ci.start.x, e);
+      iy = lerp(touchY, ci.start.y, e);
       iRotZ = lerp(ci.touch.rotZ, ci.start.rotZ, e);
       iRotX = lerp(ci.touch.rotX, 0, e);
       iRotY = lerp(ci.touch.rotY, 0, e);
@@ -774,7 +993,7 @@
     const exitMs = 280;
     const baseStrikeDur = Math.max(140, kCfg.hitMs);
     const basePauseDur = Math.max(0, kCfg.pauseMs);
-    const count = Math.max(1, Math.min(8, Math.round(kCfg.count)));
+    const count = Math.max(1, Math.min(8, Math.round(typeof a.count === "number" ? a.count : kCfg.count)));
 
     const segments = [];
     let cursor = enterMs;
@@ -1148,6 +1367,72 @@
       return;
     }
 
+    // 1.5) Активная анимация тушения спички встряхиванием (440мс)
+    if (activeAnim && activeAnim.type === "matchExtinguish") {
+      const extRes = evalMatchExtinguishAnim(now);
+      if (extRes.done) {
+        activeAnim = null;
+        lightState.igniteScale = 0;
+        lightState.active = false;
+        if (!state.visible || (state.mode !== "match" && state.mode !== "candle")) {
+          overlayLayerEl.style.display = "none";
+          igniterPerspEl.style.display = "none";
+        }
+        return;
+      }
+
+      if (state.activePrimaryAssetKey !== "match") {
+        applyAssetToSlot("match", primaryImgEl, primaryWrapEl, false);
+        state.activePrimaryAssetKey = "match";
+      }
+      overlayLayerEl.style.display = "block";
+      overlayLayerEl.style.perspective = "none";
+      overlayLayerEl.style.perspectiveOrigin = "50% 50%";
+      igniterPerspEl.style.display = "none";
+
+      const m = HAND_CALIBRATION.match;
+      const extBurn = typeof activeAnim.burnProgress === "number" ? activeAnim.burnProgress : state.burnProgress;
+      const flamePt = drawMatchProp(
+        primaryPropCtx,
+        140,
+        180,
+        extBurn,
+        extRes.flameScale,
+        m.prop.clipBottom,
+        t,
+        extRes.smokeProgress
+      );
+
+      applyRigTransform(primaryPerspEl, primaryRigEl, primaryPropHolderEl, {
+        x: m.x + extRes.dx,
+        y: m.y + extRes.dy,
+        scale: m.scale,
+        scaleX: m.scaleX,
+        scaleY: m.scaleY,
+        rotZ: m.rotZ + extRes.dRotZ,
+        rotX: m.rotX,
+        rotY: m.rotY,
+        perspective: m.perspective,
+        useScenePerspective: false,
+        flipX: m.flipX,
+        pivotX: m.pivotX,
+        pivotY: m.pivotY,
+        dragX: state.smoothTorchX,
+        dragY: state.smoothTorchY,
+        translateZ: 0,
+        tiltDeg: state.tiltDeg,
+        prop: m.prop
+      });
+
+      const stageFlame = getPropPointInStage(primaryPropCanvas, flamePt.flameX, flamePt.flameY);
+      lightState.x1280 = stageFlame.x + m.light.offsetX;
+      lightState.y1280 = stageFlame.y + m.light.offsetY;
+      lightState.radius640 = m.light.radius;
+      lightState.igniteScale = extRes.igniteLightScale;
+      lightState.active = extRes.igniteLightScale > 0.01;
+      return;
+    }
+
     // 2) Керосиновая лампа / выключено / скрыто
     if (!state.visible || (state.mode !== "match" && state.mode !== "candle")) {
       overlayLayerEl.style.display = "none";
@@ -1184,15 +1469,16 @@
         animRes = evalMatchAnim(now);
       }
 
-      const flamePt = drawMatchProp(primaryPropCtx, 140, 180, state.burnProgress, animRes.flameScale, m.prop.clipBottom, t);
+      const bob = computeWalkBobOffset(now);
+      const flamePt = drawMatchProp(primaryPropCtx, 140, 180, state.burnProgress, animRes.flameScale, m.prop.clipBottom, t, 0);
       applyRigTransform(primaryPerspEl, primaryRigEl, primaryPropHolderEl, {
-        x: m.x + animRes.dx,
-        y: m.y + animRes.dy,
+        x: m.x + animRes.dx + bob.dx,
+        y: m.y + animRes.dy + bob.dy,
         scale: m.scale * animRes.dScale,
         scaleX: m.scaleX,
         scaleY: m.scaleY,
-        rotZ: m.rotZ + animRes.dRotZ,
-        rotX: m.rotX + animRes.dRotX,
+        rotZ: m.rotZ + animRes.dRotZ + bob.rotZ,
+        rotX: m.rotX + animRes.dRotX + bob.rotX,
         rotY: m.rotY + animRes.dRotY,
         perspective: m.perspective,
         useScenePerspective: false,
@@ -1246,15 +1532,16 @@
         };
       }
 
+      const bob = computeWalkBobOffset(now);
       const candlePt = drawCandleProp(primaryPropCtx, 140, 180, state.burnProgress, wickGrow, c.prop.clipBottom, t);
       applyRigTransform(primaryPerspEl, primaryRigEl, primaryPropHolderEl, {
-        x: c.x,
-        y: c.y,
+        x: c.x + bob.dx,
+        y: c.y + bob.dy,
         scale: c.scale,
         scaleX: c.scaleX,
         scaleY: c.scaleY,
-        rotZ: c.rotZ,
-        rotX: c.rotX,
+        rotZ: c.rotZ + bob.rotZ,
+        rotX: c.rotX + bob.rotX,
         rotY: c.rotY,
         perspective: c.perspective,
         useScenePerspective: false,
@@ -1336,13 +1623,22 @@
     }
   }
 
+  function needsRafLoop() {
+    if (activeAnim) return true;
+    if (shouldWalkBobNow()) return true;
+    if (walkBlend > 0.001 && state.visible && (state.mode === "match" || state.mode === "candle") && !isUiPaused()) {
+      return true;
+    }
+    return false;
+  }
+
   function ensureIdleFallbackInterval() {
     if (fallbackIntervalId !== null) return;
     if (!state.visible || (state.mode !== "match" && state.mode !== "candle")) return;
-    if (activeAnim) return;
+    if (needsRafLoop()) return;
 
     fallbackIntervalId = setInterval(() => {
-      if (activeAnim || !state.visible || (state.mode !== "match" && state.mode !== "candle")) {
+      if (needsRafLoop() || !state.visible || (state.mode !== "match" && state.mode !== "candle")) {
         stopFallbackInterval();
         return;
       }
@@ -1360,31 +1656,63 @@
 
   function rafTick(now) {
     rafId = null;
-    if (!activeAnim) {
+    if (document.hidden) {
+      lastWalkTickTime = 0;
+      return;
+    }
+
+    const dt = lastWalkTickTime > 0 ? Math.min(80, Math.max(0, now - lastWalkTickTime)) : 16;
+    lastWalkTickTime = now;
+
+    const wantBob = shouldWalkBobNow();
+    if (wantBob) {
+      walkBlend = Math.min(1, walkBlend + dt / 180);
+    } else if (walkBlend > 0) {
+      walkBlend = Math.max(0, walkBlend - dt / 220);
+    }
+
+    if (!activeAnim && !wantBob && walkBlend <= 0.001) {
+      walkBlend = 0;
+      lastWalkTickTime = 0;
+      if (state.visible && (state.mode === "match" || state.mode === "candle")) {
+        renderCurrentFrame(now);
+        if (typeof state.onLightingUpdate === "function") {
+          try { state.onLightingUpdate(now); } catch (_) {}
+        }
+      }
       ensureIdleFallbackInterval();
       return;
     }
-    if (document.hidden) return;
 
-    const wasLightingAnim = activeAnim.type === "match" || activeAnim.type === "candleIgnite";
+    const wasLightingAnim = Boolean(
+      activeAnim && (
+        activeAnim.type === "match" ||
+        activeAnim.type === "matchExtinguish" ||
+        activeAnim.type === "candleIgnite"
+      )
+    );
+    const wasWalkBobbing = walkBlend > 0.001 && (!activeAnim || activeAnim.type !== "knock");
+
     renderCurrentFrame(now);
 
-    if (wasLightingAnim && typeof state.onLightingUpdate === "function") {
+    if ((wasLightingAnim || wasWalkBobbing) && typeof state.onLightingUpdate === "function") {
       try {
         state.onLightingUpdate(now);
       } catch (_) {}
     }
 
-    if (activeAnim && !document.hidden) {
+    if (needsRafLoop() && !document.hidden) {
       rafId = requestAnimationFrame(rafTick);
     } else {
+      lastWalkTickTime = 0;
       ensureIdleFallbackInterval();
     }
   }
 
   function startRafLoop() {
     stopFallbackInterval();
-    if (rafId !== null || document.hidden || !activeAnim) return;
+    if (rafId !== null || document.hidden || !needsRafLoop()) return;
+    lastWalkTickTime = performance.now();
     rafId = requestAnimationFrame(rafTick);
   }
 
@@ -1392,7 +1720,8 @@
     if (document.hidden) {
       stopRafLoop();
       stopFallbackInterval();
-    } else if (activeAnim) {
+      lastWalkTickTime = 0;
+    } else if (needsRafLoop()) {
       startRafLoop();
     } else if (state.visible && (state.mode === "match" || state.mode === "candle")) {
       ensureIdleFallbackInterval();
@@ -1411,6 +1740,9 @@
     if (typeof o.mode === "string") state.mode = o.mode;
     if (typeof o.burnProgress === "number" && Number.isFinite(o.burnProgress)) {
       state.burnProgress = clamp01(o.burnProgress);
+      if (state.mode === "match") {
+        state.lastMatchBurnProgress = state.burnProgress;
+      }
     }
     if (typeof o.smoothTorchX === "number" && Number.isFinite(o.smoothTorchX)) {
       state.smoothTorchX = o.smoothTorchX;
@@ -1431,34 +1763,51 @@
     // Во время стука не перебиваем кулак (запомнили mode/visible и восстановим после стука)
     if (activeAnim && activeAnim.type === "knock") return;
 
+    // Во время тушения спички даём анимации доиграть, если только не зажгли новый свет
+    if (activeAnim && activeAnim.type === "matchExtinguish") {
+      if (state.visible && (state.mode === "match" || state.mode === "candle")) {
+        activeAnim = null;
+      } else {
+        return;
+      }
+    }
+
     if (!state.visible) {
       if (activeAnim) {
         activeAnim = null;
         stopRafLoop();
       }
+      walkBlend = 0;
       stopFallbackInterval();
     }
 
     stopFallbackInterval();
     renderCurrentFrame(now);
+    if (needsRafLoop()) {
+      startRafLoop();
+    }
   }
 
   function setVisible(visible) {
     if (!isInitialized) init();
     state.visible = Boolean(visible);
     if (activeAnim && activeAnim.type === "knock") return;
+    if (activeAnim && activeAnim.type === "matchExtinguish" && !state.visible) return;
 
     if (!state.visible) {
       if (activeAnim) {
         activeAnim = null;
         stopRafLoop();
       }
+      walkBlend = 0;
       stopFallbackInterval();
       if (overlayLayerEl) overlayLayerEl.style.display = "none";
       if (igniterPerspEl) igniterPerspEl.style.display = "none";
     } else {
       renderCurrentFrame(performance.now());
-      if (!activeAnim && (state.mode === "match" || state.mode === "candle")) {
+      if (needsRafLoop()) {
+        startRafLoop();
+      } else if (state.mode === "match" || state.mode === "candle") {
         ensureIdleFallbackInterval();
       }
     }
@@ -1472,6 +1821,7 @@
 
     state.mode = "match";
     state.visible = true;
+    state.lastMatchBurnProgress = 0;
     activeAnim = {
       type: "match",
       preset: HAND_CALIBRATION.match.anim.preset,
@@ -1479,6 +1829,29 @@
       duration: HAND_CALIBRATION.match.anim.durationMs
     };
     renderCurrentFrame(now);
+    startRafLoop();
+  }
+
+  function triggerMatchExtinguish(nowOverride, burnOverride) {
+    if (!isInitialized) init();
+    preloadAssets();
+    const now = typeof nowOverride === "number" ? nowOverride : performance.now();
+    if (activeAnim && activeAnim.type === "knock") stopKnock();
+
+    const burnVal = (typeof burnOverride === "number" && Number.isFinite(burnOverride))
+      ? clamp01(burnOverride)
+      : (state.mode === "match" ? state.burnProgress : (state.lastMatchBurnProgress > 0.05 ? state.lastMatchBurnProgress : 1));
+
+    walkBlend = 0;
+    activeAnim = {
+      type: "matchExtinguish",
+      startTime: now,
+      burnProgress: burnVal
+    };
+    renderCurrentFrame(now);
+    if (typeof state.onLightingUpdate === "function") {
+      try { state.onLightingUpdate(now); } catch (_) {}
+    }
     startRafLoop();
   }
 
@@ -1499,16 +1872,20 @@
     startRafLoop();
   }
 
-  function playKnock() {
+  function playKnock(opts) {
     if (!isInitialized) init();
     preloadAssets();
     if (activeAnim && activeAnim.type === "knock") {
       stopKnock();
     }
+    const strikeCount = (opts && typeof opts.count === "number")
+      ? Math.max(1, Math.min(8, Math.round(opts.count)))
+      : HAND_CALIBRATION.knock.count;
     const now = performance.now();
     activeAnim = {
       type: "knock",
       preset: HAND_CALIBRATION.knock.preset,
+      count: strikeCount,
       startTime: now
     };
 
@@ -1550,6 +1927,8 @@
   function reset() {
     stopKnock();
     activeAnim = null;
+    walkBlend = 0;
+    lastWalkTickTime = 0;
     stopRafLoop();
     stopFallbackInterval();
     cleanupKnockEffects();
@@ -1557,6 +1936,7 @@
     state.mode = "none";
     state.visible = false;
     state.burnProgress = 0;
+    state.lastMatchBurnProgress = 1;
     state.smoothTorchX = 0;
     state.smoothTorchY = 0;
     state.tiltDeg = 0;
@@ -1573,19 +1953,112 @@
     if (knockShadowCanvas) knockShadowCanvas.style.display = "none";
   }
 
+  function syncWalkBobSettingsButtons() {
+    const modal = document.getElementById("settings-modal");
+    if (!modal) return;
+    modal.querySelectorAll("[data-hands-setting='walkBob']").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-hands-value") === handsSettings.walkBob);
+    });
+  }
+
+  function setWalkBob(mode) {
+    if (!VALID_WALK_BOBS.includes(mode)) return handsSettings.walkBob;
+    handsSettings.walkBob = mode;
+    saveHandsSettings(handsSettings);
+    syncWalkBobSettingsButtons();
+
+    if (mode === "off") {
+      walkBlend = 0;
+      if (state.visible && (state.mode === "match" || state.mode === "candle") && !activeAnim) {
+        renderCurrentFrame(performance.now());
+      }
+    } else if (needsRafLoop()) {
+      startRafLoop();
+    }
+    return handsSettings.walkBob;
+  }
+
+  function tryInjectHandsSettingsControls() {
+    const bodyEl = document.querySelector("#settings-modal .sd-settings-body");
+    if (!bodyEl) return false;
+    if (bodyEl.querySelector(".hands-injected-setting")) {
+      syncWalkBobSettingsButtons();
+      return true;
+    }
+
+    const row = document.createElement("div");
+    row.className = "sd-setting-row hands-injected-setting";
+
+    const label = document.createElement("div");
+    label.className = "sd-setting-label";
+    label.textContent = "Покачивание руки";
+
+    const group = document.createElement("div");
+    group.className = "sd-seg-group hands-settings-seg";
+
+    WALK_BOB_OPTIONS.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sd-seg-btn";
+      btn.textContent = opt.label;
+      btn.setAttribute("data-hands-setting", "walkBob");
+      btn.setAttribute("data-hands-value", opt.value);
+      btn.addEventListener("click", () => {
+        setWalkBob(opt.value);
+      });
+      group.appendChild(btn);
+    });
+
+    row.appendChild(label);
+    row.appendChild(group);
+    bodyEl.appendChild(row);
+    syncWalkBobSettingsButtons();
+    return true;
+  }
+
+  function mountSettingsIntegration() {
+    if (tryInjectHandsSettingsControls()) return;
+    const host = document.getElementById("stage-16x9") || document.body;
+    if (!host) return;
+    const mo = new MutationObserver(() => {
+      if (tryInjectHandsSettingsControls()) {
+        mo.disconnect();
+      }
+    });
+    mo.observe(host, { childList: true, subtree: true });
+  }
+
+  function attachWalkObserver() {
+    if (!document.body || walkObserver) return;
+    isWalkingNow = document.body.classList.contains("is-walking");
+    walkObserver = new MutationObserver(() => {
+      const nextWalk = document.body.classList.contains("is-walking");
+      if (nextWalk === isWalkingNow) return;
+      isWalkingNow = nextWalk;
+      if (needsRafLoop()) {
+        startRafLoop();
+      }
+    });
+    walkObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
+
   window.HandsModule = {
     HAND_CALIBRATION,
     preload: preloadAssets,
     isActive: () => Boolean(isInitialized),
     isAnimating: () => Boolean(activeAnim),
+    isExtinguishing: () => Boolean(activeAnim && activeAnim.type === "matchExtinguish"),
     setVisible,
     syncFrame,
     renderFrame: syncFrame,
     triggerMatchIgnite,
+    triggerMatchExtinguish,
     triggerCandleIgnite,
     playKnock,
     stopKnock,
     getLightState,
+    setWalkBob,
+    getSettings: () => ({ walkBob: handsSettings.walkBob }),
     reset
   };
 
@@ -1597,6 +2070,8 @@
     injectStyles();
     if (!mountDom()) return;
     isInitialized = true;
+    attachWalkObserver();
+    mountSettingsIntegration();
     preloadAssets();
   }
 

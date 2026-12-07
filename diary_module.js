@@ -154,11 +154,21 @@
     const style = document.createElement("style");
     style.id = "diary-module-styles";
     style.textContent = `
-      /* Кнопка блокнота в HUD (1-в-1 в стиле #backpack-btn, справа от центра на 128px) */
+      /* Правые верхние кнопки HUD в ряд: fullscreen в углу, рюкзак и блокнот рядом (55x55) */
+      #fullscreen-btn {
+        top: 19px;
+        right: 12px;
+      }
+      #backpack-btn {
+        top: 10px;
+        right: 58px;
+      }
+
+      /* Кнопка блокнота в HUD (1-в-1 в стиле #backpack-btn, рядом с рюкзаком) */
       #diary-btn {
         position: absolute;
         top: 10px;
-        right: 128px;
+        right: 122px;
         z-index: 18;
         width: 55px;
         height: 55px;
@@ -503,10 +513,8 @@
     openPayloadSent = true;
     try {
       diaryIframeEl.contentWindow.postMessage({
-        type: "NOTEBOOK_OPEN",
-        entries: getUnlockedEntries(),
-        transparent: true,
-        openToLatest: Boolean(pendingOpenToLatest)
+        type: "NOTEBOOK_SET_ENTRIES",
+        entries: getUnlockedEntries()
       }, "*");
     } catch (_) {}
     try {
