@@ -776,6 +776,7 @@
   </div>
 
   <script src="npc_rig_player.js"></script>
+  <script src="npc_building2_db.js"></script>
   <script src="dialog_ui.js"></script>
   <script src="cards_3d.js"></script>
   <script src="diary_module.js"></script>
@@ -1219,6 +1220,7 @@
       pausedLightByMenu = false;
       pausedKnockBeforeMenu = false;
       pausedNpcContextBeforeMenu = null;
+      Object.keys(b2DoorRotationIndex).forEach((k) => delete b2DoorRotationIndex[k]);
       sceneBeforeBrochure = null;
 
       hideNpc(false);
@@ -1712,6 +1714,7 @@
     const INHABITED_DOOR_APTS = new Set([16, 17, 18, 19, 20, 21, 23, 25, 26, 27, 28]);
     let npcTalkInterval = null;
     let activeNpcContext = null;
+    const b2DoorRotationIndex = {};
     let activeRigController = null;
     let npcRigShowToken = 0;
     let npcSpeechToken = 0;
@@ -1767,7 +1770,7 @@
       const seenIds = new Set();
       const pairedHintRe = /\d+\s*-\s*\d+/;
       const exactFileRe = new RegExp(`(?:^|\\/)${escapeRegExpStr(aptNum)}\\s+открытая\\.(jpg|jpeg|png)$`, "i");
-      const isPairedDoor = (d) => Boolean(d && d.fileHint && pairedHintRe.test(String(d.fileHint)));
+      const isPairedDoor = (d) => Boolean(d && ((d.fileHint && pairedHintRe.test(String(d.fileHint))) || String(d.id || "").startsWith("b2_")));
       const pushDoor = (d) => {
         if (!d || !d.id || seenIds.has(d.id) || isPairedDoor(d)) return;
         seenIds.add(d.id);
@@ -1847,8 +1850,40 @@
       return resolveRigSelectionFromDoors(db, chars, charIds, collectCandidateDoorsForApt(db, aptNum));
     }
 
-    function resolveRigSelectionForB2Pair(db, chars, charIds, pair) {
-      return resolveRigSelectionFromDoors(db, chars, charIds, collectCandidateDoorsForB2Pair(db, pair));
+    function resolveRigSelectionForB2Pair(db, chars, charIds, pair, lockedNpcId = null) {
+      const doors = collectCandidateDoorsForB2Pair(db, pair);
+      const b2Residents = charIds.filter((id) => id.startsWith("b2_") && chars[id] && !chars[id].hallwayOnly);
+      const fallbackPool = b2Residents.length > 0 ? b2Residents : charIds;
+
+      const pickFromPool = (pool) => {
+        if (lockedNpcId && chars[lockedNpcId]) return lockedNpcId;
+        if (!pool || pool.length === 0) return null;
+        const idx = b2DoorRotationIndex[pair] || 0;
+        const picked = pool[idx % pool.length];
+        b2DoorRotationIndex[pair] = idx + 1;
+        return picked;
+      };
+
+      if (doors.length > 0) {
+        let candidates = charIds.filter((id) => chars[id] && !chars[id].hallwayOnly && doors.some((d) => d.id === chars[id].assignedDoorId));
+        if (candidates.length === 0) {
+          const seen = new Set();
+          doors.forEach((d) => {
+            if (d && d.assignedSlotId && chars[d.assignedSlotId] && !chars[d.assignedSlotId].hallwayOnly && !seen.has(d.assignedSlotId)) {
+              seen.add(d.assignedSlotId);
+              candidates.push(d.assignedSlotId);
+            }
+          });
+        }
+        const chosenId = pickFromPool(candidates.length > 0 ? candidates : fallbackPool);
+        if (!chosenId) return null;
+        const chosenDoor = doors.find((d) => chars[chosenId] && chars[chosenId].assignedDoorId === d.id) || doors[0];
+        return { npcId: chosenId, door: chosenDoor, useNpcAssignedDoor: false, hasCustomDoor: true };
+      }
+
+      const chosenId = pickFromPool(fallbackPool);
+      if (!chosenId) return null;
+      return { npcId: chosenId, door: null, useNpcAssignedDoor: false, hasCustomDoor: false };
     }
 
     function resolveRigNpcSelectionForContext(ctx) {
@@ -1869,7 +1904,7 @@
       }
 
       if (ctx.type === "door" && ctx.b2Pair) {
-        return resolveRigSelectionForB2Pair(db, chars, charIds, String(ctx.b2Pair));
+        return resolveRigSelectionForB2Pair(db, chars, charIds, String(ctx.b2Pair), ctx.selectedNpcId || null);
       }
 
       if (ctx.type === "door" && ctx.apt) {
@@ -1911,6 +1946,7 @@
       if (window.NpcRigPlayer && typeof window.NpcRigPlayer.show === "function" && host) {
         const rigSel = resolveRigNpcSelectionForContext(ctx);
         if (rigSel && rigSel.npcId) {
+          if (ctx.type === "door" && ctx.b2Pair && activeNpcContext) activeNpcContext.selectedNpcId = rigSel.npcId;
           const myToken = ++npcRigShowToken;
           layer.classList.add("visible");
           host.classList.add("visible");
@@ -1940,11 +1976,11 @@
                 id: `b2_door_default_${pair}`,
                 name: `Кв. ${pair}`,
                 fileHint: doorImgPath,
-                box: { x1: 0.28, y1: 0.04, x2: 0.72, y2: 1.0 },
+                box: { x1: 0.34, y1: 0.04, x2: 0.66, y2: 1.0 },
                 darkThreshold: 24,
                 hingeSide: "left",
                 assignedSlotId: rigSel.npcId,
-                doorPlacement: { offsetX: 0, offsetY: 55, scale: 0.96, flipX: false, shadowDepth: 60 }
+                doorPlacement: { offsetX: 0, offsetY: 165, scale: 1.18, flipX: false, shadowDepth: 65 }
               };
               showOpts.database = {
                 ...baseDb,
