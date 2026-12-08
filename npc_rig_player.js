@@ -6,20 +6,20 @@ const STAGE_W = 640, STAGE_H = 920;
 
 window.NPC_DATABASE = {
   "version": "2.2",
-  "updatedAt": "2026-11-22T23:38:24.019Z",
+  "updatedAt": "2026-12-08T00:04:08.707Z",
   "characters": {
-    "slot_1795310354424": {
-      "id": "slot_1795310354424",
-      "name": "8. Старик (Свеча) (Копия) (Копия)",
-      "fileHint": "сосед 1.png",
-      "assignedDoorId": "door_17_1794956249959",
+    "slot_1796604504746": {
+      "id": "slot_1796604504746",
+      "name": "2. Сосед 2",
+      "fileHint": "сосед 20.png",
+      "assignedDoorId": "door_16_1796686397379",
       "presetType": "lantern6",
       "bgMode": "auto",
-      "bgThreshold": 34,
+      "bgThreshold": 32,
       "light": {
         "attachTo": "prop",
-        "x": 495,
-        "y": 733,
+        "x": 452,
+        "y": 711,
         "glowRadius": 155,
         "bgLightRadius": 520,
         "intensity": 110,
@@ -45,101 +45,221 @@ window.NPC_DATABASE = {
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -61,
-          "offsetY": 143,
-          "scale": 1.19,
+          "offsetX": -26,
+          "offsetY": 146,
+          "scale": 1.07,
           "flipX": false,
           "shadowDepth": 65
         },
         "hallway": {
-          "offsetX": 16,
-          "offsetY": 361,
-          "scale": 1.43,
+          "offsetX": 0,
+          "offsetY": 30,
+          "scale": 0.86,
           "flipX": false,
           "shadowDepth": 25,
           "customBgHint": "события/подъезд 1/1.jpg"
         },
         "apartment": {
-          "offsetX": 35,
-          "offsetY": 153,
-          "scale": 1.08,
+          "offsetX": -21,
+          "offsetY": 295,
+          "scale": 1.47,
           "flipX": false,
           "shadowDepth": 20,
-          "customBgHint": ""
+          "customBgHint": "вход.jpg"
         }
       },
       "doorPlacementsByDoorId": {
-        "door_19": {
-          "offsetX": -36,
-          "offsetY": 143,
+        "door_22": {
+          "offsetX": 2,
+          "offsetY": 142,
           "scale": 0.92,
-          "flipX": false,
+          "flipX": true,
           "shadowDepth": 65,
           "customBgHint": ""
         },
-        "door_22": {
-          "offsetX": 56,
-          "offsetY": 81,
-          "scale": 1.04,
-          "flipX": true,
-          "shadowDepth": 65
-        },
         "door_23": {
-          "offsetX": 56,
-          "offsetY": 81,
-          "scale": 1.04,
+          "offsetX": 71,
+          "offsetY": 269,
+          "scale": 1.4,
           "flipX": true,
           "shadowDepth": 65
         },
-        "door_18_1795369876771": {
-          "offsetX": 56,
-          "offsetY": 81,
-          "scale": 1.04,
-          "flipX": true,
-          "shadowDepth": 65
-        },
-        "door_17_1794956249959": {
-          "offsetX": -61,
-          "offsetY": 143,
-          "scale": 1.19,
+        "door_16_1796686397379": {
+          "offsetX": -26,
+          "offsetY": 146,
+          "scale": 1.07,
           "flipX": false,
           "shadowDepth": 65
         },
-        "door_26_1795388368979": {
-          "offsetX": -61,
-          "offsetY": 143,
-          "scale": 1.19,
+        "door_17_1794956249959": {
+          "offsetX": -26,
+          "offsetY": 146,
+          "scale": 1.07,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "door_25_1796687267811": {
+          "offsetX": -26,
+          "offsetY": 146,
+          "scale": 1.07,
           "flipX": false,
           "shadowDepth": 65
         }
       },
       "doorPlacement": {
-        "offsetX": -61,
-        "offsetY": 143,
-        "scale": 1.19,
+        "offsetX": -26,
+        "offsetY": 146,
+        "scale": 1.07,
         "flipX": false,
         "shadowDepth": 65
       },
       "views": {
         "front": {
+          "fileHint": "сосед 20.png",
           "crops": {
             "head": {
-              "x1": 0.126,
-              "y1": 0.022,
-              "x2": 0.306,
-              "y2": 0.301
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
             },
             "head_happy": {
-              "x1": 0.267,
-              "y1": 0.493,
-              "x2": 0.425,
-              "y2": 0.762
+              "x1": 0.279,
+              "y1": 0.507,
+              "x2": 0.436,
+              "y2": 0.84
             },
             "head_angry": {
-              "x1": 0.297,
-              "y1": 0.043,
-              "x2": 0.466,
-              "y2": 0.302
+              "x1": 0.311,
+              "y1": 0.026,
+              "x2": 0.432,
+              "y2": 0.361
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.639,
+              "y2": 0.492
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.83,
+              "y2": 0.53
+            },
+            "legs": {
+              "x1": 0.419,
+              "y1": 0.498,
+              "x2": 0.597,
+              "y2": 0.981
+            },
+            "prop": {
+              "x1": 0.71,
+              "y1": 0.542,
+              "x2": 0.838,
+              "y2": 0.883
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 327,
+              "y": 219,
+              "rot": 0,
+              "scale": 0.96,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 327,
+              "y": 219,
+              "rot": 0,
+              "scale": 0.9,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 327,
+              "y": 219,
+              "rot": 0,
+              "scale": 0.96,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 325,
+              "y": 442,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 259,
+              "y": 255,
+              "rot": 14,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 428,
+              "y": 254,
+              "rot": -4,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 454,
+              "y": 551,
+              "rot": 2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": true,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": true,
+          "altViewMode": "segmented_sheet"
+        },
+        "side": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
             },
             "torso": {
               "x1": 0.462,
@@ -174,26 +294,26 @@ window.NPC_DATABASE = {
           },
           "parts": {
             "head": {
-              "x": 356,
-              "y": 189,
+              "x": 326,
+              "y": 216,
               "rot": 0,
-              "scale": 0.94,
+              "scale": 1,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
             "head_happy": {
-              "x": 356,
-              "y": 189,
+              "x": 326,
+              "y": 216,
               "rot": 0,
-              "scale": 0.94,
+              "scale": 1,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
             "head_angry": {
-              "x": 356,
-              "y": 189,
+              "x": 326,
+              "y": 216,
               "rot": 0,
-              "scale": 0.94,
+              "scale": 1,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
@@ -206,33 +326,380 @@ window.NPC_DATABASE = {
               "pivotY": 0.85
             },
             "rightArm": {
-              "x": 271,
-              "y": 275,
-              "rot": 12,
+              "x": 265,
+              "y": 252,
+              "rot": -2,
               "scale": 1,
               "pivotX": 0.55,
               "pivotY": 0.1
             },
             "leftArm": {
-              "x": 449,
-              "y": 264,
-              "rot": -6,
+              "x": 433,
+              "y": 262,
+              "rot": -2,
               "scale": 1,
               "pivotX": 0.45,
               "pivotY": 0.1
             },
             "legs": {
-              "x": 348,
-              "y": 916,
+              "x": 338,
+              "y": 862,
               "rot": 0,
-              "scale": 1.28,
+              "scale": 1.2,
               "pivotX": 0.5,
               "pivotY": 0.92
             },
             "prop": {
-              "x": 485,
-              "y": 570,
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": true,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        },
+        "back": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 216,
               "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 265,
+              "y": 252,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": false,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        }
+      }
+    },
+    "slot_1796609353588": {
+      "id": "slot_1796609353588",
+      "name": "2. Сосед 2",
+      "fileHint": "сосед 10.png",
+      "assignedDoorId": "door_17_1794956249959",
+      "presetType": "lantern6",
+      "bgMode": "auto",
+      "bgThreshold": 32,
+      "light": {
+        "attachTo": "prop",
+        "x": 497,
+        "y": 724,
+        "glowRadius": 155,
+        "bgLightRadius": 520,
+        "intensity": 110,
+        "dustRadius": 58,
+        "dustCount": 18,
+        "flickerSpeed": 100
+      },
+      "placements": {
+        "rig_editor": {
+          "offsetX": 0,
+          "offsetY": 0,
+          "scale": 1,
+          "flipX": false,
+          "shadowDepth": 0,
+          "customBgHint": ""
+        },
+        "peephole": {
+          "offsetX": 0,
+          "offsetY": 60,
+          "scale": 1.08,
+          "flipX": false,
+          "shadowDepth": 35,
+          "customBgHint": "события/глазок 2.jpg"
+        },
+        "door_peek": {
+          "offsetX": -35,
+          "offsetY": 184,
+          "scale": 1.22,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "hallway": {
+          "offsetX": 0,
+          "offsetY": 30,
+          "scale": 0.86,
+          "flipX": false,
+          "shadowDepth": 25,
+          "customBgHint": "события/подъезд 1/1.jpg"
+        },
+        "apartment": {
+          "offsetX": 0,
+          "offsetY": 35,
+          "scale": 0.9,
+          "flipX": false,
+          "shadowDepth": 20,
+          "customBgHint": ""
+        }
+      },
+      "doorPlacementsByDoorId": {
+        "door_23": {
+          "offsetX": 9,
+          "offsetY": 161,
+          "scale": 1.31,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_16_1796686397379": {
+          "offsetX": 9,
+          "offsetY": 161,
+          "scale": 1.31,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_17_1794956249959": {
+          "offsetX": -35,
+          "offsetY": 184,
+          "scale": 1.22,
+          "flipX": false,
+          "shadowDepth": 65
+        }
+      },
+      "doorPlacement": {
+        "offsetX": -35,
+        "offsetY": 184,
+        "scale": 1.22,
+        "flipX": false,
+        "shadowDepth": 65
+      },
+      "views": {
+        "front": {
+          "fileHint": "сосед 10.png",
+          "crops": {
+            "head": {
+              "x1": 0.144,
+              "y1": 0.03,
+              "x2": 0.277,
+              "y2": 0.323
+            },
+            "head_happy": {
+              "x1": 0.289,
+              "y1": 0.509,
+              "x2": 0.422,
+              "y2": 0.779
+            },
+            "head_angry": {
+              "x1": 0.307,
+              "y1": 0.048,
+              "x2": 0.434,
+              "y2": 0.321
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.042,
+              "x2": 0.658,
+              "y2": 0.494
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 333,
+              "y": 223,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 333,
+              "y": 223,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 333,
+              "y": 223,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 248,
+              "y": 266,
+              "rot": 8,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 436,
+              "y": 256,
+              "rot": -8,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 325,
+              "y": 873,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 484,
+              "y": 560,
+              "rot": -2,
               "scale": 1,
               "pivotX": 0.5,
               "pivotY": 0.06
@@ -244,58 +711,58 @@ window.NPC_DATABASE = {
           "leftArmInFrontOfTorso": true,
           "rightArmInFrontOfTorso": true,
           "useThreeEmotions": true,
-          "altViewMode": "segmented_sheet",
-          "fileHint": "сосед 1.png"
+          "altViewMode": "segmented_sheet"
         },
         "side": {
+          "fileHint": "",
           "crops": {
             "head": {
-              "x1": 0.125,
-              "y1": 0.035,
-              "x2": 0.285,
-              "y2": 0.365
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
             },
             "head_happy": {
-              "x1": 0.288,
-              "y1": 0.035,
-              "x2": 0.445,
-              "y2": 0.365
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
             },
             "head_angry": {
-              "x1": 0.288,
-              "y1": 0.37,
-              "x2": 0.445,
-              "y2": 0.685
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
             },
             "torso": {
-              "x1": 0.45,
+              "x1": 0.462,
               "y1": 0.04,
-              "x2": 0.625,
-              "y2": 0.49
+              "x2": 0.622,
+              "y2": 0.482
             },
             "rightArm": {
-              "x1": 0.085,
-              "y1": 0.385,
-              "x2": 0.225,
-              "y2": 0.82
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
             },
             "leftArm": {
-              "x1": 0.635,
-              "y1": 0.085,
-              "x2": 0.845,
-              "y2": 0.64
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
             },
             "legs": {
-              "x1": 0.415,
-              "y1": 0.48,
-              "x2": 0.6,
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
               "y2": 0.975
             },
             "prop": {
-              "x1": 0.66,
-              "y1": 0.33,
-              "x2": 0.77,
-              "y2": 0.63
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
             }
           },
           "parts": {
@@ -332,17 +799,371 @@ window.NPC_DATABASE = {
               "pivotY": 0.85
             },
             "rightArm": {
-              "x": 258,
+              "x": 265,
               "y": 252,
-              "rot": -3,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": true,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        },
+        "back": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 265,
+              "y": 252,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": false,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        }
+      }
+    },
+    "slot_1796609355805": {
+      "id": "slot_1796609355805",
+      "name": "3. Сосед 3",
+      "fileHint": "сосед 23.png",
+      "assignedDoorId": "door_18_1796686581619",
+      "presetType": "candle5",
+      "bgMode": "auto",
+      "bgThreshold": 32,
+      "light": {
+        "attachTo": "leftArm",
+        "x": 407,
+        "y": 458,
+        "glowRadius": 155,
+        "bgLightRadius": 520,
+        "intensity": 115,
+        "dustRadius": 54,
+        "dustCount": 16,
+        "flickerSpeed": 115
+      },
+      "placements": {
+        "rig_editor": {
+          "offsetX": 0,
+          "offsetY": 0,
+          "scale": 1,
+          "flipX": false,
+          "shadowDepth": 0,
+          "customBgHint": ""
+        },
+        "peephole": {
+          "offsetX": 0,
+          "offsetY": 60,
+          "scale": 1.08,
+          "flipX": false,
+          "shadowDepth": 35,
+          "customBgHint": "события/глазок 2.jpg"
+        },
+        "door_peek": {
+          "offsetX": -14,
+          "offsetY": 245,
+          "scale": 1.52,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "hallway": {
+          "offsetX": 0,
+          "offsetY": 30,
+          "scale": 0.86,
+          "flipX": false,
+          "shadowDepth": 25,
+          "customBgHint": "события/подъезд 1/1.jpg"
+        },
+        "apartment": {
+          "offsetX": 0,
+          "offsetY": 35,
+          "scale": 0.9,
+          "flipX": false,
+          "shadowDepth": 20,
+          "customBgHint": ""
+        }
+      },
+      "doorPlacementsByDoorId": {
+        "door_23": {
+          "offsetX": 3,
+          "offsetY": 274,
+          "scale": 1.49,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_16_1796686397379": {
+          "offsetX": 3,
+          "offsetY": 274,
+          "scale": 1.49,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_18_1796686581619": {
+          "offsetX": -14,
+          "offsetY": 245,
+          "scale": 1.52,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "door_17_1794956249959": {
+          "offsetX": -14,
+          "offsetY": 245,
+          "scale": 1.52,
+          "flipX": false,
+          "shadowDepth": 65
+        }
+      },
+      "doorPlacement": {
+        "offsetX": -14,
+        "offsetY": 245,
+        "scale": 1.52,
+        "flipX": false,
+        "shadowDepth": 65
+      },
+      "views": {
+        "front": {
+          "fileHint": "сосед 23.png",
+          "crops": {
+            "head": {
+              "x1": 0.157,
+              "y1": 0.05,
+              "x2": 0.275,
+              "y2": 0.335
+            },
+            "head_happy": {
+              "x1": 0.301,
+              "y1": 0.516,
+              "x2": 0.421,
+              "y2": 0.807
+            },
+            "head_angry": {
+              "x1": 0.309,
+              "y1": 0.05,
+              "x2": 0.425,
+              "y2": 0.33
+            },
+            "torso": {
+              "x1": 0.45,
+              "y1": 0.04,
+              "x2": 0.644,
+              "y2": 0.504
+            },
+            "rightArm": {
+              "x1": 0.085,
+              "y1": 0.385,
+              "x2": 0.225,
+              "y2": 0.82
+            },
+            "leftArm": {
+              "x1": 0.635,
+              "y1": 0.085,
+              "x2": 0.845,
+              "y2": 0.64
+            },
+            "legs": {
+              "x1": 0.415,
+              "y1": 0.48,
+              "x2": 0.6,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.66,
+              "y1": 0.33,
+              "x2": 0.77,
+              "y2": 0.63
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 333,
+              "y": 234,
+              "rot": 0,
+              "scale": 0.92,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 333,
+              "y": 234,
+              "rot": 0,
+              "scale": 0.9,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 333,
+              "y": 234,
+              "rot": 0,
+              "scale": 0.92,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 238,
+              "y": 245,
+              "rot": 7,
               "scale": 1,
               "pivotX": 0.48,
               "pivotY": 0.1
             },
             "leftArm": {
-              "x": 412,
-              "y": 256,
-              "rot": 0,
+              "x": 476,
+              "y": 235,
+              "rot": -2,
               "scale": 1,
               "pivotX": 0.68,
               "pivotY": 0.1
@@ -368,60 +1189,60 @@ window.NPC_DATABASE = {
           "propPendulumSwing": false,
           "headInFrontOfTorso": true,
           "leftArmInFrontOfTorso": true,
-          "rightArmInFrontOfTorso": false,
-          "useThreeEmotions": false,
-          "altViewMode": "segmented_sheet",
-          "fileHint": ""
+          "rightArmInFrontOfTorso": true,
+          "useThreeEmotions": true,
+          "altViewMode": "segmented_sheet"
         },
-        "back": {
+        "side": {
+          "fileHint": "",
           "crops": {
             "head": {
-              "x1": 0.125,
-              "y1": 0.035,
-              "x2": 0.285,
-              "y2": 0.365
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
             },
             "head_happy": {
-              "x1": 0.288,
-              "y1": 0.035,
-              "x2": 0.445,
-              "y2": 0.365
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
             },
             "head_angry": {
-              "x1": 0.288,
-              "y1": 0.37,
-              "x2": 0.445,
-              "y2": 0.685
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
             },
             "torso": {
-              "x1": 0.45,
+              "x1": 0.462,
               "y1": 0.04,
-              "x2": 0.625,
-              "y2": 0.49
+              "x2": 0.622,
+              "y2": 0.482
             },
             "rightArm": {
-              "x1": 0.085,
-              "y1": 0.385,
-              "x2": 0.225,
-              "y2": 0.82
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
             },
             "leftArm": {
-              "x1": 0.635,
-              "y1": 0.085,
-              "x2": 0.845,
-              "y2": 0.64
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
             },
             "legs": {
-              "x1": 0.415,
-              "y1": 0.48,
-              "x2": 0.6,
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
               "y2": 0.975
             },
             "prop": {
-              "x1": 0.66,
-              "y1": 0.33,
-              "x2": 0.77,
-              "y2": 0.63
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
             }
           },
           "parts": {
@@ -458,23 +1279,23 @@ window.NPC_DATABASE = {
               "pivotY": 0.85
             },
             "rightArm": {
-              "x": 258,
+              "x": 265,
               "y": 252,
-              "rot": -3,
+              "rot": -2,
               "scale": 1,
-              "pivotX": 0.48,
+              "pivotX": 0.55,
               "pivotY": 0.1
             },
             "leftArm": {
-              "x": 412,
-              "y": 256,
-              "rot": 0,
+              "x": 433,
+              "y": 262,
+              "rot": -2,
               "scale": 1,
-              "pivotX": 0.68,
+              "pivotX": 0.45,
               "pivotY": 0.1
             },
             "legs": {
-              "x": 334,
+              "x": 338,
               "y": 862,
               "rot": 0,
               "scale": 1.2,
@@ -482,30 +1303,1104 @@ window.NPC_DATABASE = {
               "pivotY": 0.92
             },
             "prop": {
-              "x": 385,
-              "y": 470,
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": true,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        },
+        "back": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 216,
               "rot": 0,
               "scale": 1,
               "pivotX": 0.5,
-              "pivotY": 0.5
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 265,
+              "y": 252,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
             }
           },
-          "usePropLayer": false,
-          "propPendulumSwing": false,
+          "usePropLayer": true,
+          "propPendulumSwing": true,
           "headInFrontOfTorso": true,
           "leftArmInFrontOfTorso": false,
           "rightArmInFrontOfTorso": false,
           "useThreeEmotions": false,
-          "altViewMode": "segmented_sheet",
-          "fileHint": ""
+          "altViewMode": "segmented_sheet"
         }
       }
     },
-    "slot_1795367470486": {
-      "id": "slot_1795367470486",
-      "name": "2. Сосед 2",
-      "fileHint": "сосед 2.png",
-      "assignedDoorId": "door_27_1795388455679",
+    "slot_1796609356194": {
+      "id": "slot_1796609356194",
+      "name": "4. Сосед 4",
+      "fileHint": "сосед 24.png",
+      "assignedDoorId": "door_19_1796686731862",
+      "presetType": "candle5",
+      "bgMode": "auto",
+      "bgThreshold": 32,
+      "light": {
+        "attachTo": "prop",
+        "x": 390,
+        "y": 448,
+        "glowRadius": 155,
+        "bgLightRadius": 520,
+        "intensity": 110,
+        "dustRadius": 58,
+        "dustCount": 18,
+        "flickerSpeed": 100
+      },
+      "placements": {
+        "rig_editor": {
+          "offsetX": 0,
+          "offsetY": 0,
+          "scale": 1,
+          "flipX": false,
+          "shadowDepth": 0,
+          "customBgHint": ""
+        },
+        "peephole": {
+          "offsetX": 0,
+          "offsetY": 60,
+          "scale": 1.08,
+          "flipX": false,
+          "shadowDepth": 35,
+          "customBgHint": "события/глазок 2.jpg"
+        },
+        "door_peek": {
+          "offsetX": -20,
+          "offsetY": 77,
+          "scale": 1.04,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "hallway": {
+          "offsetX": 0,
+          "offsetY": 30,
+          "scale": 0.86,
+          "flipX": false,
+          "shadowDepth": 25,
+          "customBgHint": "события/подъезд 1/1.jpg"
+        },
+        "apartment": {
+          "offsetX": 0,
+          "offsetY": 35,
+          "scale": 0.9,
+          "flipX": false,
+          "shadowDepth": 20,
+          "customBgHint": ""
+        }
+      },
+      "doorPlacementsByDoorId": {
+        "door_23": {
+          "offsetX": 1,
+          "offsetY": 231,
+          "scale": 1.43,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_18_1796686581619": {
+          "offsetX": 1,
+          "offsetY": 231,
+          "scale": 1.43,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_19_1796686731862": {
+          "offsetX": -20,
+          "offsetY": 77,
+          "scale": 1.04,
+          "flipX": false,
+          "shadowDepth": 65
+        }
+      },
+      "doorPlacement": {
+        "offsetX": -20,
+        "offsetY": 77,
+        "scale": 1.04,
+        "flipX": false,
+        "shadowDepth": 65
+      },
+      "views": {
+        "front": {
+          "fileHint": "сосед 24.png",
+          "crops": {
+            "head": {
+              "x1": 0.156,
+              "y1": 0.042,
+              "x2": 0.272,
+              "y2": 0.32
+            },
+            "head_happy": {
+              "x1": 0.301,
+              "y1": 0.523,
+              "x2": 0.42,
+              "y2": 0.798
+            },
+            "head_angry": {
+              "x1": 0.309,
+              "y1": 0.052,
+              "x2": 0.427,
+              "y2": 0.323
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.638,
+              "y2": 0.492
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.734,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.42,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.98
+            },
+            "prop": {
+              "x1": 0.674,
+              "y1": 0.388,
+              "x2": 0.746,
+              "y2": 0.588
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 222,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 222,
+              "rot": 0,
+              "scale": 0.96,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 222,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 248,
+              "y": 256,
+              "rot": 10,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 460,
+              "y": 250,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 373,
+              "y": 427,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": false,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": true,
+          "rightArmInFrontOfTorso": true,
+          "useThreeEmotions": true,
+          "altViewMode": "segmented_sheet"
+        },
+        "side": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 265,
+              "y": 252,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": true,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        },
+        "back": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 265,
+              "y": 252,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": false,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        }
+      }
+    },
+    "slot_1796609356507": {
+      "id": "slot_1796609356507",
+      "name": "5. Сосед 5",
+      "fileHint": "сосед 9.png",
+      "assignedDoorId": "door_19",
+      "presetType": "lantern6",
+      "bgMode": "auto",
+      "bgThreshold": 32,
+      "light": {
+        "attachTo": "prop",
+        "x": 453,
+        "y": 726,
+        "glowRadius": 155,
+        "bgLightRadius": 520,
+        "intensity": 110,
+        "dustRadius": 58,
+        "dustCount": 18,
+        "flickerSpeed": 100
+      },
+      "placements": {
+        "rig_editor": {
+          "offsetX": 0,
+          "offsetY": 0,
+          "scale": 1,
+          "flipX": false,
+          "shadowDepth": 0,
+          "customBgHint": ""
+        },
+        "peephole": {
+          "offsetX": 0,
+          "offsetY": 60,
+          "scale": 1.08,
+          "flipX": false,
+          "shadowDepth": 35,
+          "customBgHint": "события/глазок 2.jpg"
+        },
+        "door_peek": {
+          "offsetX": 19,
+          "offsetY": 105,
+          "scale": 0.89,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "hallway": {
+          "offsetX": 0,
+          "offsetY": 30,
+          "scale": 0.86,
+          "flipX": false,
+          "shadowDepth": 25,
+          "customBgHint": "события/подъезд 1/1.jpg"
+        },
+        "apartment": {
+          "offsetX": 0,
+          "offsetY": 35,
+          "scale": 0.9,
+          "flipX": false,
+          "shadowDepth": 20,
+          "customBgHint": ""
+        }
+      },
+      "doorPlacementsByDoorId": {
+        "door_23": {
+          "offsetX": 25,
+          "offsetY": 229,
+          "scale": 1.4,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_19_1796686731862": {
+          "offsetX": 54,
+          "offsetY": 180,
+          "scale": 1.37,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_19": {
+          "offsetX": 19,
+          "offsetY": 105,
+          "scale": 0.89,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        }
+      },
+      "doorPlacement": {
+        "offsetX": 19,
+        "offsetY": 105,
+        "scale": 0.89,
+        "flipX": true,
+        "shadowDepth": 65,
+        "customBgHint": ""
+      },
+      "views": {
+        "front": {
+          "fileHint": "сосед 9.png",
+          "crops": {
+            "head": {
+              "x1": 0.129,
+              "y1": 0.055,
+              "x2": 0.298,
+              "y2": 0.306
+            },
+            "head_happy": {
+              "x1": 0.279,
+              "y1": 0.521,
+              "x2": 0.438,
+              "y2": 0.795
+            },
+            "head_angry": {
+              "x1": 0.297,
+              "y1": 0.052,
+              "x2": 0.454,
+              "y2": 0.31
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 339,
+              "y": 218,
+              "rot": 0,
+              "scale": 0.98,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 337,
+              "y": 218,
+              "rot": 0,
+              "scale": 0.94,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 339,
+              "y": 218,
+              "rot": 0,
+              "scale": 0.98,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 274,
+              "y": 255,
+              "rot": 2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 427,
+              "y": 264,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 328,
+              "y": 858,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 440,
+              "y": 569,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": true,
+          "rightArmInFrontOfTorso": true,
+          "useThreeEmotions": true,
+          "altViewMode": "segmented_sheet"
+        },
+        "side": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 265,
+              "y": 252,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": true,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        },
+        "back": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 265,
+              "y": 252,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": false,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        }
+      }
+    },
+    "slot_1796609357088": {
+      "id": "slot_1796609357088",
+      "name": "6. Сосед 6",
+      "fileHint": "сосед 11.png",
+      "assignedDoorId": "door_21_1796687032323",
       "presetType": "lantern6",
       "bgMode": "auto",
       "bgThreshold": 32,
@@ -538,9 +2433,9 @@ window.NPC_DATABASE = {
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -42,
-          "offsetY": 104,
-          "scale": 1.01,
+          "offsetX": -19,
+          "offsetY": 56,
+          "scale": 0.92,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -562,114 +2457,64 @@ window.NPC_DATABASE = {
         }
       },
       "doorPlacementsByDoorId": {
-        "door_22": {
-          "offsetX": 0,
-          "offsetY": 45,
-          "scale": 0.92,
+        "door_23": {
+          "offsetX": 56,
+          "offsetY": 153,
+          "scale": 1.31,
           "flipX": true,
           "shadowDepth": 65,
           "customBgHint": ""
-        },
-        "door_23": {
-          "offsetX": 108,
-          "offsetY": 217,
-          "scale": 1.49,
-          "flipX": true,
-          "shadowDepth": 65
         },
         "door_19": {
-          "offsetX": 46,
-          "offsetY": 59,
-          "scale": 0.86,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_16_1795388201395": {
-          "offsetX": 46,
-          "offsetY": 59,
-          "scale": 0.86,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_25_1795388271890": {
-          "offsetX": -30,
+          "offsetX": 56,
           "offsetY": 153,
-          "scale": 1.19,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_26_1795388368979": {
-          "offsetX": 69,
-          "offsetY": 56,
-          "scale": 0.98,
+          "scale": 1.31,
           "flipX": true,
-          "shadowDepth": 65
+          "shadowDepth": 65,
+          "customBgHint": ""
         },
-        "door_27_1795388455679": {
-          "offsetX": -42,
-          "offsetY": 104,
-          "scale": 1.01,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_28_1795388495533": {
-          "offsetX": -40,
-          "offsetY": 38,
-          "scale": 0.98,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_21_1795370052697": {
-          "offsetX": -42,
-          "offsetY": 104,
-          "scale": 1.01,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_17_1794956249959": {
-          "offsetX": -42,
-          "offsetY": 104,
-          "scale": 1.01,
+        "door_21_1796687032323": {
+          "offsetX": -19,
+          "offsetY": 56,
+          "scale": 0.92,
           "flipX": false,
           "shadowDepth": 65
         }
       },
       "doorPlacement": {
-        "offsetX": -42,
-        "offsetY": 104,
-        "scale": 1.01,
+        "offsetX": -19,
+        "offsetY": 56,
+        "scale": 0.92,
         "flipX": false,
         "shadowDepth": 65
       },
       "views": {
         "front": {
-          "fileHint": "сосед 2.png",
+          "fileHint": "сосед 11.png",
           "crops": {
             "head": {
-              "x1": 0.11,
-              "y1": 0.03,
-              "x2": 0.298,
-              "y2": 0.355
+              "x1": 0.15,
+              "y1": 0.054,
+              "x2": 0.265,
+              "y2": 0.36
             },
             "head_happy": {
-              "x1": 0.269,
-              "y1": 0.491,
-              "x2": 0.426,
-              "y2": 0.816
+              "x1": 0.288,
+              "y1": 0.508,
+              "x2": 0.409,
+              "y2": 0.819
             },
             "head_angry": {
-              "x1": 0.297,
-              "y1": 0.044,
-              "x2": 0.454,
-              "y2": 0.364
+              "x1": 0.31,
+              "y1": 0.046,
+              "x2": 0.428,
+              "y2": 0.368
             },
             "torso": {
               "x1": 0.462,
               "y1": 0.04,
-              "x2": 0.622,
-              "y2": 0.482
+              "x2": 0.646,
+              "y2": 0.499
             },
             "rightArm": {
               "x1": 0.092,
@@ -698,26 +2543,26 @@ window.NPC_DATABASE = {
           },
           "parts": {
             "head": {
-              "x": 337,
-              "y": 248,
+              "x": 339,
+              "y": 246,
               "rot": 0,
-              "scale": 0.88,
+              "scale": 0.94,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
             "head_happy": {
-              "x": 337,
-              "y": 248,
+              "x": 339,
+              "y": 246,
               "rot": 0,
-              "scale": 0.88,
+              "scale": 0.94,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
             "head_angry": {
-              "x": 337,
-              "y": 248,
+              "x": 339,
+              "y": 246,
               "rot": 0,
-              "scale": 0.9,
+              "scale": 0.94,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
@@ -730,32 +2575,32 @@ window.NPC_DATABASE = {
               "pivotY": 0.85
             },
             "rightArm": {
-              "x": 265,
-              "y": 261,
-              "rot": 10,
+              "x": 261,
+              "y": 246,
+              "rot": -2,
               "scale": 1,
               "pivotX": 0.55,
               "pivotY": 0.1
             },
             "leftArm": {
-              "x": 452,
-              "y": 267,
+              "x": 453,
+              "y": 254,
               "rot": -2,
               "scale": 1,
               "pivotX": 0.45,
               "pivotY": 0.1
             },
             "legs": {
-              "x": 336,
-              "y": 903,
+              "x": 338,
+              "y": 862,
               "rot": 0,
-              "scale": 1.28,
+              "scale": 1.2,
               "pivotX": 0.5,
               "pivotY": 0.92
             },
             "prop": {
-              "x": 460,
-              "y": 570,
+              "x": 470,
+              "y": 563,
               "rot": -2,
               "scale": 1,
               "pivotX": 0.5,
@@ -1024,18 +2869,18 @@ window.NPC_DATABASE = {
         }
       }
     },
-    "slot_1795367905137": {
-      "id": "slot_1795367905137",
-      "name": "4. Сосед 4",
-      "fileHint": "сосед 5.png",
-      "assignedDoorId": "door_21_1795370052697",
+    "slot_1796609357796": {
+      "id": "slot_1796609357796",
+      "name": "7. Сосед 7",
+      "fileHint": "сосед 34.png",
+      "assignedDoorId": "door_23",
       "presetType": "lantern6",
       "bgMode": "auto",
       "bgThreshold": 32,
       "light": {
         "attachTo": "prop",
         "x": 480,
-        "y": 735,
+        "y": 742,
         "glowRadius": 155,
         "bgLightRadius": 520,
         "intensity": 110,
@@ -1061,11 +2906,12 @@ window.NPC_DATABASE = {
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -46,
-          "offsetY": 158,
-          "scale": 1.1,
-          "flipX": false,
-          "shadowDepth": 65
+          "offsetX": 27,
+          "offsetY": 116,
+          "scale": 1.28,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
         },
         "hallway": {
           "offsetX": 0,
@@ -1085,93 +2931,51 @@ window.NPC_DATABASE = {
         }
       },
       "doorPlacementsByDoorId": {
-        "door_17_1794956249959": {
-          "offsetX": 0,
-          "offsetY": 45,
-          "scale": 0.92,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_22": {
-          "offsetX": 45,
-          "offsetY": 90,
-          "scale": 1.1,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_18_1795369876771": {
-          "offsetX": -28,
-          "offsetY": 70,
-          "scale": 1.4,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_19": {
-          "offsetX": 46,
-          "offsetY": 59,
-          "scale": 0.86,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_21_1795370052697": {
-          "offsetX": -46,
-          "offsetY": 158,
-          "scale": 1.1,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_19_1795370254104": {
-          "offsetX": -37,
-          "offsetY": 66,
-          "scale": 0.92,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_27_1795388455679": {
-          "offsetX": -37,
-          "offsetY": 66,
-          "scale": 0.92,
-          "flipX": false,
-          "shadowDepth": 65
-        },
         "door_23": {
-          "offsetX": -37,
-          "offsetY": 66,
-          "scale": 0.92,
-          "flipX": false,
-          "shadowDepth": 65
+          "offsetX": 27,
+          "offsetY": 116,
+          "scale": 1.28,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_21_1796687032323": {
+          "offsetX": 28,
+          "offsetY": 105,
+          "scale": 1.25,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
         }
       },
       "doorPlacement": {
-        "offsetX": -46,
-        "offsetY": 158,
-        "scale": 1.1,
-        "flipX": false,
-        "shadowDepth": 65
+        "offsetX": 27,
+        "offsetY": 116,
+        "scale": 1.28,
+        "flipX": true,
+        "shadowDepth": 65,
+        "customBgHint": ""
       },
       "views": {
         "front": {
-          "fileHint": "сосед 5.png",
+          "fileHint": "сосед 34.png",
           "crops": {
             "head": {
-              "x1": 0.113,
-              "y1": 0.03,
-              "x2": 0.298,
-              "y2": 0.313
+              "x1": 0.134,
+              "y1": 0.052,
+              "x2": 0.281,
+              "y2": 0.314
             },
             "head_happy": {
-              "x1": 0.275,
-              "y1": 0.498,
-              "x2": 0.422,
-              "y2": 0.777
+              "x1": 0.276,
+              "y1": 0.519,
+              "x2": 0.424,
+              "y2": 0.781
             },
             "head_angry": {
-              "x1": 0.293,
-              "y1": 0.044,
-              "x2": 0.455,
+              "x1": 0.294,
+              "y1": 0.059,
+              "x2": 0.44,
               "y2": 0.318
             },
             "torso": {
@@ -1207,26 +3011,26 @@ window.NPC_DATABASE = {
           },
           "parts": {
             "head": {
-              "x": 349,
-              "y": 212,
+              "x": 333,
+              "y": 231,
               "rot": 0,
-              "scale": 0.92,
+              "scale": 0.98,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
             "head_happy": {
-              "x": 349,
-              "y": 212,
+              "x": 333,
+              "y": 231,
               "rot": 0,
-              "scale": 0.92,
+              "scale": 0.96,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
             "head_angry": {
-              "x": 349,
-              "y": 212,
+              "x": 333,
+              "y": 231,
               "rot": 0,
-              "scale": 0.92,
+              "scale": 0.98,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
@@ -1239,32 +3043,32 @@ window.NPC_DATABASE = {
               "pivotY": 0.85
             },
             "rightArm": {
-              "x": 286,
-              "y": 268,
-              "rot": 10,
+              "x": 261,
+              "y": 262,
+              "rot": -2,
               "scale": 1,
               "pivotX": 0.55,
               "pivotY": 0.1
             },
             "leftArm": {
-              "x": 456,
-              "y": 278,
+              "x": 449,
+              "y": 273,
               "rot": -2,
               "scale": 1,
               "pivotX": 0.45,
               "pivotY": 0.1
             },
             "legs": {
-              "x": 344,
-              "y": 892,
+              "x": 338,
+              "y": 862,
               "rot": 0,
-              "scale": 1.22,
+              "scale": 1.2,
               "pivotX": 0.5,
               "pivotY": 0.92
             },
             "prop": {
-              "x": 470,
-              "y": 579,
+              "x": 468,
+              "y": 580,
               "rot": -2,
               "scale": 1,
               "pivotX": 0.5,
@@ -1533,18 +3337,18 @@ window.NPC_DATABASE = {
         }
       }
     },
-    "slot_1795368528739": {
-      "id": "slot_1795368528739",
-      "name": "6. Сосед 6",
-      "fileHint": "сосед 8.png",
-      "assignedDoorId": "door_26_1795388368979",
+    "slot_1796609360326": {
+      "id": "slot_1796609360326",
+      "name": "8. Сосед 8",
+      "fileHint": "сосед 12.png",
+      "assignedDoorId": "door_25_1796687267811",
       "presetType": "lantern6",
       "bgMode": "auto",
       "bgThreshold": 32,
       "light": {
         "attachTo": "prop",
-        "x": 480,
-        "y": 739,
+        "x": 484,
+        "y": 711,
         "glowRadius": 155,
         "bgLightRadius": 520,
         "intensity": 110,
@@ -1570,10 +3374,10 @@ window.NPC_DATABASE = {
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": 42,
-          "offsetY": 115,
-          "scale": 1.07,
-          "flipX": true,
+          "offsetX": -25,
+          "offsetY": 175,
+          "scale": 1.16,
+          "flipX": false,
           "shadowDepth": 65
         },
         "hallway": {
@@ -1594,109 +3398,63 @@ window.NPC_DATABASE = {
         }
       },
       "doorPlacementsByDoorId": {
-        "door_22": {
-          "offsetX": 0,
-          "offsetY": 45,
-          "scale": 0.92,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_19_1795370254104": {
-          "offsetX": 0,
-          "offsetY": 45,
-          "scale": 0.92,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_21_1795370052697": {
-          "offsetX": 0,
-          "offsetY": 45,
-          "scale": 0.92,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
         "door_23": {
+          "offsetX": 28,
+          "offsetY": 206,
+          "scale": 1.34,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_25_1796687267811": {
+          "offsetX": -25,
+          "offsetY": 175,
+          "scale": 1.16,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "door_28_1796687748118": {
           "offsetX": 0,
           "offsetY": 45,
           "scale": 0.92,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_18_1795369876771": {
-          "offsetX": -26,
-          "offsetY": 146,
-          "scale": 1.22,
           "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_19": {
-          "offsetX": 46,
-          "offsetY": 59,
-          "scale": 0.86,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_17_1794956249959": {
-          "offsetX": -26,
-          "offsetY": 146,
-          "scale": 1.22,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_27_1795388455679": {
-          "offsetX": -26,
-          "offsetY": 146,
-          "scale": 1.22,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_26_1795388368979": {
-          "offsetX": 42,
-          "offsetY": 115,
-          "scale": 1.07,
-          "flipX": true,
           "shadowDepth": 65
         }
       },
       "doorPlacement": {
-        "offsetX": 42,
-        "offsetY": 115,
-        "scale": 1.07,
-        "flipX": true,
+        "offsetX": -25,
+        "offsetY": 175,
+        "scale": 1.16,
+        "flipX": false,
         "shadowDepth": 65
       },
       "views": {
         "front": {
-          "fileHint": "сосед 8.png",
+          "fileHint": "сосед 12.png",
           "crops": {
             "head": {
-              "x1": 0.11,
-              "y1": 0.03,
-              "x2": 0.298,
-              "y2": 0.355
+              "x1": 0.153,
+              "y1": 0.035,
+              "x2": 0.267,
+              "y2": 0.329
             },
             "head_happy": {
-              "x1": 0.27,
-              "y1": 0.52,
-              "x2": 0.427,
-              "y2": 0.845
+              "x1": 0.302,
+              "y1": 0.511,
+              "x2": 0.42,
+              "y2": 0.802
             },
             "head_angry": {
-              "x1": 0.293,
-              "y1": 0.049,
-              "x2": 0.45,
-              "y2": 0.369
+              "x1": 0.312,
+              "y1": 0.043,
+              "x2": 0.425,
+              "y2": 0.333
             },
             "torso": {
               "x1": 0.462,
               "y1": 0.04,
-              "x2": 0.622,
-              "y2": 0.482
+              "x2": 0.662,
+              "y2": 0.496
             },
             "rightArm": {
               "x1": 0.092,
@@ -1725,26 +3483,26 @@ window.NPC_DATABASE = {
           },
           "parts": {
             "head": {
-              "x": 336,
-              "y": 215,
+              "x": 330,
+              "y": 216,
               "rot": 0,
-              "scale": 0.96,
+              "scale": 0.98,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
             "head_happy": {
-              "x": 336,
-              "y": 215,
+              "x": 330,
+              "y": 216,
               "rot": 0,
-              "scale": 0.94,
+              "scale": 0.96,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
             "head_angry": {
-              "x": 336,
-              "y": 215,
+              "x": 330,
+              "y": 216,
               "rot": 0,
-              "scale": 0.96,
+              "scale": 0.98,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
@@ -1757,32 +3515,32 @@ window.NPC_DATABASE = {
               "pivotY": 0.85
             },
             "rightArm": {
-              "x": 260,
-              "y": 263,
-              "rot": 2,
+              "x": 235,
+              "y": 259,
+              "rot": -2,
               "scale": 1,
               "pivotX": 0.55,
               "pivotY": 0.1
             },
             "leftArm": {
-              "x": 450,
-              "y": 266,
-              "rot": -4,
+              "x": 454,
+              "y": 239,
+              "rot": -2,
               "scale": 1,
               "pivotX": 0.45,
               "pivotY": 0.1
             },
             "legs": {
-              "x": 337,
-              "y": 902,
+              "x": 338,
+              "y": 862,
               "rot": 0,
-              "scale": 1.24,
+              "scale": 1.2,
               "pivotX": 0.5,
               "pivotY": 0.92
             },
             "prop": {
-              "x": 473,
-              "y": 574,
+              "x": 470,
+              "y": 547,
               "rot": -2,
               "scale": 1,
               "pivotX": 0.5,
@@ -2051,11 +3809,957 @@ window.NPC_DATABASE = {
         }
       }
     },
-    "slot_1795368678082": {
-      "id": "slot_1795368678082",
-      "name": "7. Сосед 7",
-      "fileHint": "сосед 9.png",
-      "assignedDoorId": "door_23",
+    "slot_1796609360452": {
+      "id": "slot_1796609360452",
+      "name": "9. Сосед 9",
+      "fileHint": "сосед 4.png",
+      "assignedDoorId": "door_26_1796687422311",
+      "presetType": "lantern6",
+      "bgMode": "auto",
+      "bgThreshold": 32,
+      "light": {
+        "attachTo": "prop",
+        "x": 458,
+        "y": 752,
+        "glowRadius": 155,
+        "bgLightRadius": 520,
+        "intensity": 110,
+        "dustRadius": 58,
+        "dustCount": 18,
+        "flickerSpeed": 100
+      },
+      "placements": {
+        "rig_editor": {
+          "offsetX": 0,
+          "offsetY": 0,
+          "scale": 1,
+          "flipX": false,
+          "shadowDepth": 0,
+          "customBgHint": ""
+        },
+        "peephole": {
+          "offsetX": 0,
+          "offsetY": 60,
+          "scale": 1.08,
+          "flipX": false,
+          "shadowDepth": 35,
+          "customBgHint": "события/глазок 2.jpg"
+        },
+        "door_peek": {
+          "offsetX": 48,
+          "offsetY": 57,
+          "scale": 0.98,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "hallway": {
+          "offsetX": 0,
+          "offsetY": 30,
+          "scale": 0.86,
+          "flipX": false,
+          "shadowDepth": 25,
+          "customBgHint": "события/подъезд 1/1.jpg"
+        },
+        "apartment": {
+          "offsetX": 0,
+          "offsetY": 35,
+          "scale": 0.9,
+          "flipX": false,
+          "shadowDepth": 20,
+          "customBgHint": ""
+        }
+      },
+      "doorPlacementsByDoorId": {
+        "door_23": {
+          "offsetX": -16,
+          "offsetY": 85,
+          "scale": 1.22,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_25_1796687267811": {
+          "offsetX": -16,
+          "offsetY": 85,
+          "scale": 1.22,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_26_1796687422311": {
+          "offsetX": 48,
+          "offsetY": 57,
+          "scale": 0.98,
+          "flipX": false,
+          "shadowDepth": 65
+        }
+      },
+      "doorPlacement": {
+        "offsetX": 48,
+        "offsetY": 57,
+        "scale": 0.98,
+        "flipX": false,
+        "shadowDepth": 65
+      },
+      "views": {
+        "front": {
+          "fileHint": "сосед 4.png",
+          "crops": {
+            "head": {
+              "x1": 0.146,
+              "y1": 0.05,
+              "x2": 0.28,
+              "y2": 0.333
+            },
+            "head_happy": {
+              "x1": 0.285,
+              "y1": 0.509,
+              "x2": 0.427,
+              "y2": 0.795
+            },
+            "head_angry": {
+              "x1": 0.308,
+              "y1": 0.051,
+              "x2": 0.443,
+              "y2": 0.346
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.662,
+              "y2": 0.492
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.726,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.886
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.833,
+              "y1": 0.108,
+              "x2": 0.963,
+              "y2": 0.851
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 330,
+              "y": 233,
+              "rot": 0,
+              "scale": 0.98,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 330,
+              "y": 233,
+              "rot": 0,
+              "scale": 0.96,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 330,
+              "y": 235,
+              "rot": 0,
+              "scale": 0.96,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 249,
+              "y": 261,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 452,
+              "y": 278,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 157,
+              "y": 171,
+              "rot": -42,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": false,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": false,
+          "rightArmInFrontOfTorso": true,
+          "useThreeEmotions": true,
+          "altViewMode": "segmented_sheet"
+        },
+        "side": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 265,
+              "y": 252,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": true,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        },
+        "back": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 265,
+              "y": 252,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": false,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        }
+      }
+    },
+    "slot_1796609361326": {
+      "id": "slot_1796609361326",
+      "name": "10. Сосед 10",
+      "fileHint": "сосед 30.png",
+      "assignedDoorId": "door_27_1796687674955",
+      "presetType": "lantern6",
+      "bgMode": "auto",
+      "bgThreshold": 32,
+      "light": {
+        "attachTo": "prop",
+        "x": 480,
+        "y": 726,
+        "glowRadius": 155,
+        "bgLightRadius": 520,
+        "intensity": 110,
+        "dustRadius": 58,
+        "dustCount": 18,
+        "flickerSpeed": 100
+      },
+      "placements": {
+        "rig_editor": {
+          "offsetX": 0,
+          "offsetY": 0,
+          "scale": 1,
+          "flipX": false,
+          "shadowDepth": 0,
+          "customBgHint": ""
+        },
+        "peephole": {
+          "offsetX": 0,
+          "offsetY": 60,
+          "scale": 1.08,
+          "flipX": false,
+          "shadowDepth": 35,
+          "customBgHint": "события/глазок 2.jpg"
+        },
+        "door_peek": {
+          "offsetX": -29,
+          "offsetY": 115,
+          "scale": 1.01,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "hallway": {
+          "offsetX": 0,
+          "offsetY": 30,
+          "scale": 0.86,
+          "flipX": false,
+          "shadowDepth": 25,
+          "customBgHint": "события/подъезд 1/1.jpg"
+        },
+        "apartment": {
+          "offsetX": 0,
+          "offsetY": 35,
+          "scale": 0.9,
+          "flipX": false,
+          "shadowDepth": 20,
+          "customBgHint": ""
+        }
+      },
+      "doorPlacementsByDoorId": {
+        "door_23": {
+          "offsetX": -39,
+          "offsetY": 82,
+          "scale": 1.22,
+          "flipX": false,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_26_1796687422311": {
+          "offsetX": -39,
+          "offsetY": 82,
+          "scale": 1.22,
+          "flipX": false,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "door_27_1796687674955": {
+          "offsetX": -29,
+          "offsetY": 115,
+          "scale": 1.01,
+          "flipX": false,
+          "shadowDepth": 65
+        }
+      },
+      "doorPlacement": {
+        "offsetX": -29,
+        "offsetY": 115,
+        "scale": 1.01,
+        "flipX": false,
+        "shadowDepth": 65
+      },
+      "views": {
+        "front": {
+          "fileHint": "сосед 30.png",
+          "crops": {
+            "head": {
+              "x1": 0.149,
+              "y1": 0.055,
+              "x2": 0.275,
+              "y2": 0.341
+            },
+            "head_happy": {
+              "x1": 0.282,
+              "y1": 0.525,
+              "x2": 0.413,
+              "y2": 0.796
+            },
+            "head_angry": {
+              "x1": 0.305,
+              "y1": 0.058,
+              "x2": 0.428,
+              "y2": 0.341
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.657,
+              "y2": 0.489
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 330,
+              "y": 235,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 330,
+              "y": 235,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 330,
+              "y": 235,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 247,
+              "y": 270,
+              "rot": 10,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 456,
+              "y": 259,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 333,
+              "y": 870,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 474,
+              "y": 564,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": true,
+          "rightArmInFrontOfTorso": true,
+          "useThreeEmotions": true,
+          "altViewMode": "segmented_sheet"
+        },
+        "side": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 265,
+              "y": 252,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": true,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        },
+        "back": {
+          "fileHint": "",
+          "crops": {
+            "head": {
+              "x1": 0.11,
+              "y1": 0.03,
+              "x2": 0.298,
+              "y2": 0.355
+            },
+            "head_happy": {
+              "x1": 0.298,
+              "y1": 0.03,
+              "x2": 0.455,
+              "y2": 0.355
+            },
+            "head_angry": {
+              "x1": 0.298,
+              "y1": 0.36,
+              "x2": 0.455,
+              "y2": 0.68
+            },
+            "torso": {
+              "x1": 0.462,
+              "y1": 0.04,
+              "x2": 0.622,
+              "y2": 0.482
+            },
+            "rightArm": {
+              "x1": 0.092,
+              "y1": 0.39,
+              "x2": 0.22,
+              "y2": 0.79
+            },
+            "leftArm": {
+              "x1": 0.722,
+              "y1": 0.115,
+              "x2": 0.825,
+              "y2": 0.562
+            },
+            "legs": {
+              "x1": 0.412,
+              "y1": 0.492,
+              "x2": 0.59,
+              "y2": 0.975
+            },
+            "prop": {
+              "x1": 0.695,
+              "y1": 0.535,
+              "x2": 0.848,
+              "y2": 0.89
+            }
+          },
+          "parts": {
+            "head": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_happy": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "head_angry": {
+              "x": 326,
+              "y": 216,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.88
+            },
+            "torso": {
+              "x": 329,
+              "y": 456,
+              "rot": 0,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.85
+            },
+            "rightArm": {
+              "x": 265,
+              "y": 252,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.55,
+              "pivotY": 0.1
+            },
+            "leftArm": {
+              "x": 433,
+              "y": 262,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.45,
+              "pivotY": 0.1
+            },
+            "legs": {
+              "x": 338,
+              "y": 862,
+              "rot": 0,
+              "scale": 1.2,
+              "pivotX": 0.5,
+              "pivotY": 0.92
+            },
+            "prop": {
+              "x": 449,
+              "y": 567,
+              "rot": -2,
+              "scale": 1,
+              "pivotX": 0.5,
+              "pivotY": 0.06
+            }
+          },
+          "usePropLayer": true,
+          "propPendulumSwing": true,
+          "headInFrontOfTorso": true,
+          "leftArmInFrontOfTorso": false,
+          "rightArmInFrontOfTorso": false,
+          "useThreeEmotions": false,
+          "altViewMode": "segmented_sheet"
+        }
+      }
+    },
+    "slot_1796609362184": {
+      "id": "slot_1796609362184",
+      "name": "11. Сосед 11",
+      "fileHint": "сосед 5.png",
+      "assignedDoorId": "door_28_1796687748118",
       "presetType": "lantern6",
       "bgMode": "auto",
       "bgThreshold": 32,
@@ -2088,513 +4792,8 @@ window.NPC_DATABASE = {
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -63,
-          "offsetY": 214,
-          "scale": 1.46,
-          "flipX": false,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "hallway": {
-          "offsetX": 0,
-          "offsetY": 30,
-          "scale": 0.86,
-          "flipX": false,
-          "shadowDepth": 25,
-          "customBgHint": "события/подъезд 1/1.jpg"
-        },
-        "apartment": {
-          "offsetX": 0,
-          "offsetY": 35,
-          "scale": 0.9,
-          "flipX": false,
-          "shadowDepth": 20,
-          "customBgHint": ""
-        }
-      },
-      "doorPlacementsByDoorId": {
-        "door_22": {
-          "offsetX": 0,
-          "offsetY": 45,
-          "scale": 0.92,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_23": {
-          "offsetX": -63,
-          "offsetY": 214,
-          "scale": 1.46,
-          "flipX": false,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_19_1795370254104": {
-          "offsetX": -56,
-          "offsetY": 105,
-          "scale": 1.1,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_18_1795369876771": {
-          "offsetX": -56,
-          "offsetY": 105,
-          "scale": 1.1,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_23_1795370216264": {
-          "offsetX": 0,
-          "offsetY": 45,
-          "scale": 0.92,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "door_26_1795388368979": {
-          "offsetX": -63,
-          "offsetY": 214,
-          "scale": 1.46,
-          "flipX": false,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_25_1795388271890": {
-          "offsetX": -63,
-          "offsetY": 214,
-          "scale": 1.46,
-          "flipX": false,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        }
-      },
-      "doorPlacement": {
-        "offsetX": -63,
-        "offsetY": 214,
-        "scale": 1.46,
-        "flipX": false,
-        "shadowDepth": 65,
-        "customBgHint": ""
-      },
-      "views": {
-        "front": {
-          "fileHint": "сосед 9.png",
-          "crops": {
-            "head": {
-              "x1": 0.116,
-              "y1": 0.03,
-              "x2": 0.298,
-              "y2": 0.313
-            },
-            "head_happy": {
-              "x1": 0.29,
-              "y1": 0.524,
-              "x2": 0.432,
-              "y2": 0.792
-            },
-            "head_angry": {
-              "x1": 0.297,
-              "y1": 0.06,
-              "x2": 0.453,
-              "y2": 0.313
-            },
-            "torso": {
-              "x1": 0.462,
-              "y1": 0.04,
-              "x2": 0.622,
-              "y2": 0.482
-            },
-            "rightArm": {
-              "x1": 0.092,
-              "y1": 0.39,
-              "x2": 0.22,
-              "y2": 0.79
-            },
-            "leftArm": {
-              "x1": 0.722,
-              "y1": 0.115,
-              "x2": 0.825,
-              "y2": 0.562
-            },
-            "legs": {
-              "x1": 0.43,
-              "y1": 0.492,
-              "x2": 0.578,
-              "y2": 0.981
-            },
-            "prop": {
-              "x1": 0.695,
-              "y1": 0.535,
-              "x2": 0.848,
-              "y2": 0.89
-            }
-          },
-          "parts": {
-            "head": {
-              "x": 335,
-              "y": 208,
-              "rot": 0,
-              "scale": 0.92,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_happy": {
-              "x": 335,
-              "y": 208,
-              "rot": 0,
-              "scale": 0.92,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_angry": {
-              "x": 335,
-              "y": 208,
-              "rot": 0,
-              "scale": 0.92,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "torso": {
-              "x": 329,
-              "y": 456,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.85
-            },
-            "rightArm": {
-              "x": 265,
-              "y": 252,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.55,
-              "pivotY": 0.1
-            },
-            "leftArm": {
-              "x": 433,
-              "y": 262,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.45,
-              "pivotY": 0.1
-            },
-            "legs": {
-              "x": 331,
-              "y": 866,
-              "rot": 0,
-              "scale": 1.22,
-              "pivotX": 0.5,
-              "pivotY": 0.92
-            },
-            "prop": {
-              "x": 444,
-              "y": 566,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.06
-            }
-          },
-          "usePropLayer": true,
-          "propPendulumSwing": true,
-          "headInFrontOfTorso": true,
-          "leftArmInFrontOfTorso": true,
-          "rightArmInFrontOfTorso": true,
-          "useThreeEmotions": true,
-          "altViewMode": "segmented_sheet"
-        },
-        "side": {
-          "fileHint": "",
-          "crops": {
-            "head": {
-              "x1": 0.11,
-              "y1": 0.03,
-              "x2": 0.298,
-              "y2": 0.355
-            },
-            "head_happy": {
-              "x1": 0.298,
-              "y1": 0.03,
-              "x2": 0.455,
-              "y2": 0.355
-            },
-            "head_angry": {
-              "x1": 0.298,
-              "y1": 0.36,
-              "x2": 0.455,
-              "y2": 0.68
-            },
-            "torso": {
-              "x1": 0.462,
-              "y1": 0.04,
-              "x2": 0.622,
-              "y2": 0.482
-            },
-            "rightArm": {
-              "x1": 0.092,
-              "y1": 0.39,
-              "x2": 0.22,
-              "y2": 0.79
-            },
-            "leftArm": {
-              "x1": 0.722,
-              "y1": 0.115,
-              "x2": 0.825,
-              "y2": 0.562
-            },
-            "legs": {
-              "x1": 0.412,
-              "y1": 0.492,
-              "x2": 0.59,
-              "y2": 0.975
-            },
-            "prop": {
-              "x1": 0.695,
-              "y1": 0.535,
-              "x2": 0.848,
-              "y2": 0.89
-            }
-          },
-          "parts": {
-            "head": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_happy": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_angry": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "torso": {
-              "x": 329,
-              "y": 456,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.85
-            },
-            "rightArm": {
-              "x": 265,
-              "y": 252,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.55,
-              "pivotY": 0.1
-            },
-            "leftArm": {
-              "x": 433,
-              "y": 262,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.45,
-              "pivotY": 0.1
-            },
-            "legs": {
-              "x": 338,
-              "y": 862,
-              "rot": 0,
-              "scale": 1.2,
-              "pivotX": 0.5,
-              "pivotY": 0.92
-            },
-            "prop": {
-              "x": 449,
-              "y": 567,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.06
-            }
-          },
-          "usePropLayer": true,
-          "propPendulumSwing": true,
-          "headInFrontOfTorso": true,
-          "leftArmInFrontOfTorso": true,
-          "rightArmInFrontOfTorso": false,
-          "useThreeEmotions": false,
-          "altViewMode": "segmented_sheet"
-        },
-        "back": {
-          "fileHint": "",
-          "crops": {
-            "head": {
-              "x1": 0.11,
-              "y1": 0.03,
-              "x2": 0.298,
-              "y2": 0.355
-            },
-            "head_happy": {
-              "x1": 0.298,
-              "y1": 0.03,
-              "x2": 0.455,
-              "y2": 0.355
-            },
-            "head_angry": {
-              "x1": 0.298,
-              "y1": 0.36,
-              "x2": 0.455,
-              "y2": 0.68
-            },
-            "torso": {
-              "x1": 0.462,
-              "y1": 0.04,
-              "x2": 0.622,
-              "y2": 0.482
-            },
-            "rightArm": {
-              "x1": 0.092,
-              "y1": 0.39,
-              "x2": 0.22,
-              "y2": 0.79
-            },
-            "leftArm": {
-              "x1": 0.722,
-              "y1": 0.115,
-              "x2": 0.825,
-              "y2": 0.562
-            },
-            "legs": {
-              "x1": 0.412,
-              "y1": 0.492,
-              "x2": 0.59,
-              "y2": 0.975
-            },
-            "prop": {
-              "x1": 0.695,
-              "y1": 0.535,
-              "x2": 0.848,
-              "y2": 0.89
-            }
-          },
-          "parts": {
-            "head": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_happy": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_angry": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "torso": {
-              "x": 329,
-              "y": 456,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.85
-            },
-            "rightArm": {
-              "x": 265,
-              "y": 252,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.55,
-              "pivotY": 0.1
-            },
-            "leftArm": {
-              "x": 433,
-              "y": 262,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.45,
-              "pivotY": 0.1
-            },
-            "legs": {
-              "x": 338,
-              "y": 862,
-              "rot": 0,
-              "scale": 1.2,
-              "pivotX": 0.5,
-              "pivotY": 0.92
-            },
-            "prop": {
-              "x": 449,
-              "y": 567,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.06
-            }
-          },
-          "usePropLayer": true,
-          "propPendulumSwing": true,
-          "headInFrontOfTorso": true,
-          "leftArmInFrontOfTorso": false,
-          "rightArmInFrontOfTorso": false,
-          "useThreeEmotions": false,
-          "altViewMode": "segmented_sheet"
-        }
-      }
-    },
-    "slot_1795369084186": {
-      "id": "slot_1795369084186",
-      "name": "8. Сосед 8",
-      "fileHint": "сосед 10.png",
-      "assignedDoorId": "door_28_1795388495533",
-      "presetType": "lantern6",
-      "bgMode": "auto",
-      "bgThreshold": 32,
-      "light": {
-        "attachTo": "prop",
-        "x": 481,
-        "y": 724,
-        "glowRadius": 155,
-        "bgLightRadius": 520,
-        "intensity": 110,
-        "dustRadius": 58,
-        "dustCount": 18,
-        "flickerSpeed": 100
-      },
-      "placements": {
-        "rig_editor": {
-          "offsetX": 0,
-          "offsetY": 0,
-          "scale": 1,
-          "flipX": false,
-          "shadowDepth": 0,
-          "customBgHint": ""
-        },
-        "peephole": {
-          "offsetX": 0,
-          "offsetY": 60,
-          "scale": 1.08,
-          "flipX": false,
-          "shadowDepth": 35,
-          "customBgHint": "события/глазок 2.jpg"
-        },
-        "door_peek": {
-          "offsetX": -40,
-          "offsetY": 45,
+          "offsetX": -31,
+          "offsetY": 44,
           "scale": 1.01,
           "flipX": false,
           "shadowDepth": 65
@@ -2617,69 +4816,63 @@ window.NPC_DATABASE = {
         }
       },
       "doorPlacementsByDoorId": {
-        "door_22": {
-          "offsetX": 8,
-          "offsetY": 41,
-          "scale": 0.92,
+        "door_23": {
+          "offsetX": 31,
+          "offsetY": 89,
+          "scale": 1.25,
           "flipX": true,
           "shadowDepth": 65,
           "customBgHint": ""
         },
-        "door_23": {
-          "offsetX": 70,
-          "offsetY": 264,
-          "scale": 1.55,
+        "door_27_1796687674955": {
+          "offsetX": 31,
+          "offsetY": 89,
+          "scale": 1.25,
           "flipX": true,
-          "shadowDepth": 65
+          "shadowDepth": 65,
+          "customBgHint": ""
         },
-        "door_19_1795370254104": {
-          "offsetX": 70,
-          "offsetY": 264,
-          "scale": 1.55,
-          "flipX": true,
-          "shadowDepth": 65
-        },
-        "door_28_1795388495533": {
-          "offsetX": -40,
-          "offsetY": 45,
+        "door_28_1796687748118": {
+          "offsetX": -31,
+          "offsetY": 44,
           "scale": 1.01,
           "flipX": false,
           "shadowDepth": 65
         }
       },
       "doorPlacement": {
-        "offsetX": -40,
-        "offsetY": 45,
+        "offsetX": -31,
+        "offsetY": 44,
         "scale": 1.01,
         "flipX": false,
         "shadowDepth": 65
       },
       "views": {
         "front": {
-          "fileHint": "сосед 10.png",
+          "fileHint": "сосед 5.png",
           "crops": {
             "head": {
-              "x1": 0.11,
-              "y1": 0.03,
-              "x2": 0.298,
-              "y2": 0.355
+              "x1": 0.145,
+              "y1": 0.047,
+              "x2": 0.275,
+              "y2": 0.34
             },
             "head_happy": {
-              "x1": 0.276,
-              "y1": 0.551,
-              "x2": 0.433,
-              "y2": 0.876
-            },
-            "head_angry": {
               "x1": 0.283,
-              "y1": 0.195,
-              "x2": 0.44,
-              "y2": 0.515
+              "y1": 0.557,
+              "x2": 0.418,
+              "y2": 0.858
+            },
+            "head_angry": {
+              "x1": 0.29,
+              "y1": 0.215,
+              "x2": 0.419,
+              "y2": 0.505
             },
             "torso": {
               "x1": 0.462,
               "y1": 0.04,
-              "x2": 0.622,
+              "x2": 0.625,
               "y2": 0.482
             },
             "rightArm": {
@@ -2709,24 +4902,24 @@ window.NPC_DATABASE = {
           },
           "parts": {
             "head": {
-              "x": 332,
-              "y": 257,
+              "x": 327,
+              "y": 246,
               "rot": 0,
               "scale": 0.96,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
             "head_happy": {
-              "x": 332,
-              "y": 257,
+              "x": 327,
+              "y": 246,
               "rot": 0,
-              "scale": 0.96,
+              "scale": 0.94,
               "pivotX": 0.5,
               "pivotY": 0.88
             },
             "head_angry": {
-              "x": 332,
-              "y": 257,
+              "x": 327,
+              "y": 246,
               "rot": 0,
               "scale": 0.96,
               "pivotX": 0.5,
@@ -2741,141 +4934,15 @@ window.NPC_DATABASE = {
               "pivotY": 0.85
             },
             "rightArm": {
-              "x": 263,
-              "y": 256,
-              "rot": 2,
-              "scale": 1,
-              "pivotX": 0.55,
-              "pivotY": 0.1
-            },
-            "leftArm": {
-              "x": 438,
-              "y": 262,
-              "rot": -4,
-              "scale": 1,
-              "pivotX": 0.45,
-              "pivotY": 0.1
-            },
-            "legs": {
-              "x": 326,
-              "y": 910,
-              "rot": 0,
-              "scale": 1.26,
-              "pivotX": 0.5,
-              "pivotY": 0.92
-            },
-            "prop": {
-              "x": 466,
-              "y": 567,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.06
-            }
-          },
-          "usePropLayer": true,
-          "propPendulumSwing": true,
-          "headInFrontOfTorso": true,
-          "leftArmInFrontOfTorso": true,
-          "rightArmInFrontOfTorso": true,
-          "useThreeEmotions": true,
-          "altViewMode": "segmented_sheet"
-        },
-        "side": {
-          "fileHint": "",
-          "crops": {
-            "head": {
-              "x1": 0.11,
-              "y1": 0.03,
-              "x2": 0.298,
-              "y2": 0.355
-            },
-            "head_happy": {
-              "x1": 0.298,
-              "y1": 0.03,
-              "x2": 0.455,
-              "y2": 0.355
-            },
-            "head_angry": {
-              "x1": 0.298,
-              "y1": 0.36,
-              "x2": 0.455,
-              "y2": 0.68
-            },
-            "torso": {
-              "x1": 0.462,
-              "y1": 0.04,
-              "x2": 0.622,
-              "y2": 0.482
-            },
-            "rightArm": {
-              "x1": 0.092,
-              "y1": 0.39,
-              "x2": 0.22,
-              "y2": 0.79
-            },
-            "leftArm": {
-              "x1": 0.722,
-              "y1": 0.115,
-              "x2": 0.825,
-              "y2": 0.562
-            },
-            "legs": {
-              "x1": 0.412,
-              "y1": 0.492,
-              "x2": 0.59,
-              "y2": 0.975
-            },
-            "prop": {
-              "x1": 0.695,
-              "y1": 0.535,
-              "x2": 0.848,
-              "y2": 0.89
-            }
-          },
-          "parts": {
-            "head": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_happy": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_angry": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "torso": {
-              "x": 329,
-              "y": 456,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.85
-            },
-            "rightArm": {
-              "x": 265,
-              "y": 252,
+              "x": 259,
+              "y": 258,
               "rot": -2,
               "scale": 1,
               "pivotX": 0.55,
               "pivotY": 0.1
             },
             "leftArm": {
-              "x": 433,
+              "x": 435,
               "y": 262,
               "rot": -2,
               "scale": 1,
@@ -2891,362 +4958,7 @@ window.NPC_DATABASE = {
               "pivotY": 0.92
             },
             "prop": {
-              "x": 449,
-              "y": 567,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.06
-            }
-          },
-          "usePropLayer": true,
-          "propPendulumSwing": true,
-          "headInFrontOfTorso": true,
-          "leftArmInFrontOfTorso": true,
-          "rightArmInFrontOfTorso": false,
-          "useThreeEmotions": false,
-          "altViewMode": "segmented_sheet"
-        },
-        "back": {
-          "fileHint": "",
-          "crops": {
-            "head": {
-              "x1": 0.11,
-              "y1": 0.03,
-              "x2": 0.298,
-              "y2": 0.355
-            },
-            "head_happy": {
-              "x1": 0.298,
-              "y1": 0.03,
-              "x2": 0.455,
-              "y2": 0.355
-            },
-            "head_angry": {
-              "x1": 0.298,
-              "y1": 0.36,
-              "x2": 0.455,
-              "y2": 0.68
-            },
-            "torso": {
-              "x1": 0.462,
-              "y1": 0.04,
-              "x2": 0.622,
-              "y2": 0.482
-            },
-            "rightArm": {
-              "x1": 0.092,
-              "y1": 0.39,
-              "x2": 0.22,
-              "y2": 0.79
-            },
-            "leftArm": {
-              "x1": 0.722,
-              "y1": 0.115,
-              "x2": 0.825,
-              "y2": 0.562
-            },
-            "legs": {
-              "x1": 0.412,
-              "y1": 0.492,
-              "x2": 0.59,
-              "y2": 0.975
-            },
-            "prop": {
-              "x1": 0.695,
-              "y1": 0.535,
-              "x2": 0.848,
-              "y2": 0.89
-            }
-          },
-          "parts": {
-            "head": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_happy": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_angry": {
-              "x": 326,
-              "y": 216,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "torso": {
-              "x": 329,
-              "y": 456,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.85
-            },
-            "rightArm": {
-              "x": 265,
-              "y": 252,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.55,
-              "pivotY": 0.1
-            },
-            "leftArm": {
-              "x": 433,
-              "y": 262,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.45,
-              "pivotY": 0.1
-            },
-            "legs": {
-              "x": 338,
-              "y": 862,
-              "rot": 0,
-              "scale": 1.2,
-              "pivotX": 0.5,
-              "pivotY": 0.92
-            },
-            "prop": {
-              "x": 449,
-              "y": 567,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.06
-            }
-          },
-          "usePropLayer": true,
-          "propPendulumSwing": true,
-          "headInFrontOfTorso": true,
-          "leftArmInFrontOfTorso": false,
-          "rightArmInFrontOfTorso": false,
-          "useThreeEmotions": false,
-          "altViewMode": "segmented_sheet"
-        }
-      }
-    },
-    "slot_1795388591508": {
-      "id": "slot_1795388591508",
-      "name": "7. Сосед 7",
-      "fileHint": "сосед 3.png",
-      "assignedDoorId": "door_25_1795388271890",
-      "presetType": "lantern6",
-      "bgMode": "auto",
-      "bgThreshold": 32,
-      "light": {
-        "attachTo": "prop",
-        "x": 477,
-        "y": 726,
-        "glowRadius": 155,
-        "bgLightRadius": 520,
-        "intensity": 110,
-        "dustRadius": 58,
-        "dustCount": 18,
-        "flickerSpeed": 100
-      },
-      "placements": {
-        "rig_editor": {
-          "offsetX": 0,
-          "offsetY": 0,
-          "scale": 1,
-          "flipX": false,
-          "shadowDepth": 0,
-          "customBgHint": ""
-        },
-        "peephole": {
-          "offsetX": 0,
-          "offsetY": 60,
-          "scale": 1.08,
-          "flipX": false,
-          "shadowDepth": 35,
-          "customBgHint": "события/глазок 2.jpg"
-        },
-        "door_peek": {
-          "offsetX": -22,
-          "offsetY": 183,
-          "scale": 1.22,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "hallway": {
-          "offsetX": 0,
-          "offsetY": 30,
-          "scale": 0.86,
-          "flipX": false,
-          "shadowDepth": 25,
-          "customBgHint": "события/подъезд 1/1.jpg"
-        },
-        "apartment": {
-          "offsetX": 0,
-          "offsetY": 35,
-          "scale": 0.9,
-          "flipX": false,
-          "shadowDepth": 20,
-          "customBgHint": ""
-        }
-      },
-      "doorPlacementsByDoorId": {
-        "door_23": {
-          "offsetX": -44,
-          "offsetY": 237,
-          "scale": 1.46,
-          "flipX": false,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_26_1795388368979": {
-          "offsetX": 9,
-          "offsetY": 43,
-          "scale": 0.92,
-          "flipX": true,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_28_1795388495533": {
-          "offsetX": -44,
-          "offsetY": 237,
-          "scale": 1.46,
-          "flipX": false,
-          "shadowDepth": 65,
-          "customBgHint": ""
-        },
-        "door_25_1795388271890": {
-          "offsetX": -22,
-          "offsetY": 183,
-          "scale": 1.22,
-          "flipX": false,
-          "shadowDepth": 65
-        }
-      },
-      "doorPlacement": {
-        "offsetX": -22,
-        "offsetY": 183,
-        "scale": 1.22,
-        "flipX": false,
-        "shadowDepth": 65
-      },
-      "views": {
-        "front": {
-          "fileHint": "сосед 3.png",
-          "crops": {
-            "head": {
-              "x1": 0.11,
-              "y1": 0.03,
-              "x2": 0.298,
-              "y2": 0.355
-            },
-            "head_happy": {
-              "x1": 0.269,
-              "y1": 0.502,
-              "x2": 0.426,
-              "y2": 0.827
-            },
-            "head_angry": {
-              "x1": 0.294,
-              "y1": 0.034,
-              "x2": 0.451,
-              "y2": 0.354
-            },
-            "torso": {
-              "x1": 0.462,
-              "y1": 0.04,
-              "x2": 0.622,
-              "y2": 0.482
-            },
-            "rightArm": {
-              "x1": 0.092,
-              "y1": 0.39,
-              "x2": 0.22,
-              "y2": 0.79
-            },
-            "leftArm": {
-              "x1": 0.722,
-              "y1": 0.115,
-              "x2": 0.825,
-              "y2": 0.562
-            },
-            "legs": {
-              "x1": 0.412,
-              "y1": 0.492,
-              "x2": 0.59,
-              "y2": 0.975
-            },
-            "prop": {
-              "x1": 0.695,
-              "y1": 0.535,
-              "x2": 0.848,
-              "y2": 0.89
-            }
-          },
-          "parts": {
-            "head": {
-              "x": 342,
-              "y": 256,
-              "rot": 0,
-              "scale": 0.94,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_happy": {
-              "x": 342,
-              "y": 256,
-              "rot": 0,
-              "scale": 0.94,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "head_angry": {
-              "x": 342,
-              "y": 256,
-              "rot": 0,
-              "scale": 0.94,
-              "pivotX": 0.5,
-              "pivotY": 0.88
-            },
-            "torso": {
-              "x": 329,
-              "y": 456,
-              "rot": 0,
-              "scale": 1,
-              "pivotX": 0.5,
-              "pivotY": 0.85
-            },
-            "rightArm": {
-              "x": 260,
-              "y": 261,
-              "rot": 2,
-              "scale": 1,
-              "pivotX": 0.55,
-              "pivotY": 0.1
-            },
-            "leftArm": {
-              "x": 456,
-              "y": 254,
-              "rot": -2,
-              "scale": 1,
-              "pivotX": 0.45,
-              "pivotY": 0.1
-            },
-            "legs": {
-              "x": 338,
-              "y": 862,
-              "rot": 0,
-              "scale": 1.2,
-              "pivotX": 0.5,
-              "pivotY": 0.92
-            },
-            "prop": {
-              "x": 470,
+              "x": 451,
               "y": 567,
               "rot": -2,
               "scale": 1,
@@ -3519,26 +5231,25 @@ window.NPC_DATABASE = {
   },
   "doorsByApt": {
     "16": {
-      "id": "door_16_1795388201395",
+      "id": "door_16_1796686397379",
       "aptNumber": 16,
       "name": "Кв. 16",
       "fileHint": "16 открытая.jpg",
       "box": {
-        "x1": 0.552,
-        "y1": 0.085,
-        "x2": 0.655,
+        "x1": 0.584,
+        "y1": 0.105,
+        "x2": 0.649,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "left",
-      "assignedSlotId": "slot_1795367470486",
+      "assignedSlotId": "slot_1796604504746",
       "doorPlacement": {
-        "offsetX": 46,
-        "offsetY": 59,
-        "scale": 0.86,
-        "flipX": true,
-        "shadowDepth": 65,
-        "customBgHint": ""
+        "offsetX": -26,
+        "offsetY": 146,
+        "scale": 1.07,
+        "flipX": false,
+        "shadowDepth": 65
       }
     },
     "17": {
@@ -3548,61 +5259,61 @@ window.NPC_DATABASE = {
       "fileHint": "17 открытая.jpg",
       "box": {
         "x1": 0.356,
-        "y1": 0.062,
-        "x2": 0.426,
+        "y1": 0.06,
+        "x2": 0.428,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795310354424",
+      "assignedSlotId": "slot_1796609353588",
       "doorPlacement": {
-        "offsetX": -61,
-        "offsetY": 143,
-        "scale": 1.19,
-        "flipX": false,
-        "shadowDepth": 65
-      }
-    },
-    "18": {
-      "id": "door_18_1795369876771",
-      "aptNumber": 18,
-      "name": "Кв. 18",
-      "fileHint": "18 открытая.jpg",
-      "box": {
-        "x1": 0.558,
-        "y1": 0,
-        "x2": 0.753,
-        "y2": 0.998
-      },
-      "darkThreshold": 24,
-      "hingeSide": "left",
-      "assignedSlotId": "slot_1795368528739",
-      "doorPlacement": {
-        "offsetX": -26,
-        "offsetY": 146,
+        "offsetX": -35,
+        "offsetY": 184,
         "scale": 1.22,
         "flipX": false,
         "shadowDepth": 65
       }
     },
-    "19": {
-      "id": "door_19_1795370254104",
-      "aptNumber": 19,
-      "name": "Кв. 19",
-      "fileHint": "19 открытая.jpg",
+    "18": {
+      "id": "door_18_1796686581619",
+      "aptNumber": 18,
+      "name": "Кв. 18",
+      "fileHint": "18 открытая.jpg",
       "box": {
-        "x1": 0.565,
-        "y1": 0.104,
-        "x2": 0.648,
+        "x1": 0.554,
+        "y1": 0,
+        "x2": 0.747,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "left",
-      "assignedSlotId": "slot_1795368678082",
+      "assignedSlotId": "slot_1796609355805",
       "doorPlacement": {
-        "offsetX": -56,
-        "offsetY": 105,
-        "scale": 1.1,
+        "offsetX": -14,
+        "offsetY": 245,
+        "scale": 1.52,
+        "flipX": false,
+        "shadowDepth": 65
+      }
+    },
+    "19": {
+      "id": "door_19_1796686731862",
+      "aptNumber": 19,
+      "name": "Кв. 19",
+      "fileHint": "19 открытая.jpg",
+      "box": {
+        "x1": 0.563,
+        "y1": 0.11,
+        "x2": 0.656,
+        "y2": 1
+      },
+      "darkThreshold": 24,
+      "hingeSide": "left",
+      "assignedSlotId": "slot_1796609356194",
+      "doorPlacement": {
+        "offsetX": -20,
+        "offsetY": 77,
+        "scale": 1.04,
         "flipX": false,
         "shadowDepth": 65
       }
@@ -3613,150 +5324,128 @@ window.NPC_DATABASE = {
       "name": "Кв. 20",
       "fileHint": "20 открытая.jpg",
       "box": {
-        "x1": 0.413,
-        "y1": 0.305,
-        "x2": 0.487,
+        "x1": 0.406,
+        "y1": 0.297,
+        "x2": 0.485,
         "y2": 1
       },
       "darkThreshold": 19,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795368528739",
+      "assignedSlotId": "slot_1796609356507",
       "doorPlacement": {
-        "offsetX": 46,
-        "offsetY": 59,
-        "scale": 0.86,
+        "offsetX": 19,
+        "offsetY": 105,
+        "scale": 0.89,
         "flipX": true,
         "shadowDepth": 65,
         "customBgHint": ""
       }
     },
     "21": {
-      "id": "door_21_1795370052697",
+      "id": "door_21_1796687032323",
       "aptNumber": 21,
       "name": "Кв. 21",
       "fileHint": "21 открытая.jpg",
       "box": {
-        "x1": 0.412,
-        "y1": 0.235,
+        "x1": 0.413,
+        "y1": 0.238,
         "x2": 0.502,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795367905137",
+      "assignedSlotId": "slot_1796609357088",
       "doorPlacement": {
-        "offsetX": -46,
-        "offsetY": 158,
-        "scale": 1.1,
-        "flipX": false,
-        "shadowDepth": 65
-      }
-    },
-    "23": {
-      "id": "door_23_1795370216264",
-      "aptNumber": 23,
-      "name": "Кв. 23",
-      "fileHint": "23 открытая.jpg",
-      "box": {
-        "x1": 0.552,
-        "y1": 0.085,
-        "x2": 0.655,
-        "y2": 1
-      },
-      "darkThreshold": 24,
-      "hingeSide": "left",
-      "assignedSlotId": "slot_1795368678082",
-      "doorPlacement": {
-        "offsetX": 0,
-        "offsetY": 45,
+        "offsetX": -19,
+        "offsetY": 56,
         "scale": 0.92,
         "flipX": false,
         "shadowDepth": 65
       }
     },
     "25": {
-      "id": "door_25_1795388271890",
+      "id": "door_25_1796687267811",
       "aptNumber": 25,
       "name": "Кв. 25",
       "fileHint": "25 открытая.jpg",
       "box": {
-        "x1": 0.376,
+        "x1": 0.379,
         "y1": 0.128,
-        "x2": 0.548,
+        "x2": 0.551,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795388591508",
+      "assignedSlotId": "slot_1796609360326",
       "doorPlacement": {
-        "offsetX": -22,
-        "offsetY": 183,
-        "scale": 1.22,
+        "offsetX": -25,
+        "offsetY": 175,
+        "scale": 1.16,
         "flipX": false,
         "shadowDepth": 65
       }
     },
     "26": {
-      "id": "door_26_1795388368979",
+      "id": "door_26_1796687422311",
       "aptNumber": 26,
       "name": "Кв. 26",
       "fileHint": "26 открытая.jpg",
       "box": {
-        "x1": 0.4,
-        "y1": 0.161,
+        "x1": 0.408,
+        "y1": 0.174,
         "x2": 0.51,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795368528739",
+      "assignedSlotId": "slot_1796609360452",
       "doorPlacement": {
-        "offsetX": 42,
-        "offsetY": 115,
-        "scale": 1.07,
-        "flipX": true,
+        "offsetX": 48,
+        "offsetY": 57,
+        "scale": 0.98,
+        "flipX": false,
         "shadowDepth": 65
       }
     },
     "27": {
-      "id": "door_27_1795388455679",
+      "id": "door_27_1796687674955",
       "aptNumber": 27,
       "name": "Кв. 27",
       "fileHint": "27 открытая.jpg",
       "box": {
-        "x1": 0.379,
+        "x1": 0.376,
         "y1": 0.216,
-        "x2": 0.462,
+        "x2": 0.466,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795367470486",
+      "assignedSlotId": "slot_1796609361326",
       "doorPlacement": {
-        "offsetX": -42,
-        "offsetY": 104,
+        "offsetX": -29,
+        "offsetY": 115,
         "scale": 1.01,
         "flipX": false,
         "shadowDepth": 65
       }
     },
     "28": {
-      "id": "door_28_1795388495533",
+      "id": "door_28_1796687748118",
       "aptNumber": 28,
       "name": "Кв. 28",
       "fileHint": "28 открытая.jpg",
       "box": {
         "x1": 0.392,
-        "y1": 0.132,
-        "x2": 0.501,
+        "y1": 0.138,
+        "x2": 0.506,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795369084186",
+      "assignedSlotId": "slot_1796609362184",
       "doorPlacement": {
-        "offsetX": -40,
-        "offsetY": 45,
+        "offsetX": -31,
+        "offsetY": 44,
         "scale": 1.01,
         "flipX": false,
         "shadowDepth": 65
@@ -3767,20 +5456,21 @@ window.NPC_DATABASE = {
       "name": "Дверь 22 (Справа)",
       "fileHint": "22 открытая.jpg",
       "box": {
-        "x1": 0.585,
-        "y1": 0.115,
-        "x2": 0.64,
+        "x1": 0.582,
+        "y1": 0.108,
+        "x2": 0.644,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "left",
       "assignedSlotId": "slot_1795310354424",
       "doorPlacement": {
-        "offsetX": 56,
-        "offsetY": 81,
-        "scale": 1.04,
+        "offsetX": 2,
+        "offsetY": 142,
+        "scale": 0.92,
         "flipX": true,
-        "shadowDepth": 65
+        "shadowDepth": 65,
+        "customBgHint": ""
       }
     }
   },
@@ -3790,64 +5480,65 @@ window.NPC_DATABASE = {
       "name": "Дверь 23 (Слева)",
       "fileHint": "23 открытая.jpg",
       "box": {
-        "x1": 0.316,
-        "y1": 0,
-        "x2": 0.519,
+        "x1": 0.335,
+        "y1": 0.029,
+        "x2": 0.513,
         "y2": 1
       },
       "darkThreshold": 26,
       "hingeSide": "right",
       "doorPlacement": {
-        "offsetX": -63,
-        "offsetY": 214,
-        "scale": 1.46,
-        "flipX": false,
+        "offsetX": 27,
+        "offsetY": 116,
+        "scale": 1.28,
+        "flipX": true,
         "shadowDepth": 65,
         "customBgHint": ""
       },
-      "assignedSlotId": "slot_1795368678082"
+      "assignedSlotId": "slot_1796609357796"
     },
     {
       "id": "door_19",
       "name": "Кв. 20",
       "fileHint": "20 открытая.jpg",
       "box": {
-        "x1": 0.413,
-        "y1": 0.305,
-        "x2": 0.487,
+        "x1": 0.406,
+        "y1": 0.297,
+        "x2": 0.485,
         "y2": 1
       },
       "darkThreshold": 19,
       "hingeSide": "right",
       "doorPlacement": {
-        "offsetX": 46,
-        "offsetY": 59,
-        "scale": 0.86,
+        "offsetX": 19,
+        "offsetY": 105,
+        "scale": 0.89,
         "flipX": true,
         "shadowDepth": 65,
         "customBgHint": ""
       },
       "aptNumber": 20,
-      "assignedSlotId": "slot_1795368528739"
+      "assignedSlotId": "slot_1796609356507"
     },
     {
       "id": "door_22",
       "name": "Дверь 22 (Справа)",
       "fileHint": "22 открытая.jpg",
       "box": {
-        "x1": 0.585,
-        "y1": 0.115,
-        "x2": 0.64,
+        "x1": 0.582,
+        "y1": 0.108,
+        "x2": 0.644,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "left",
       "doorPlacement": {
-        "offsetX": 56,
-        "offsetY": 81,
-        "scale": 1.04,
+        "offsetX": 2,
+        "offsetY": 142,
+        "scale": 0.92,
         "flipX": true,
-        "shadowDepth": 65
+        "shadowDepth": 65,
+        "customBgHint": ""
       },
       "assignedSlotId": "slot_1795310354424"
     },
@@ -3858,215 +5549,192 @@ window.NPC_DATABASE = {
       "fileHint": "17 открытая.jpg",
       "box": {
         "x1": 0.356,
-        "y1": 0.062,
-        "x2": 0.426,
+        "y1": 0.06,
+        "x2": 0.428,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795310354424",
+      "assignedSlotId": "slot_1796609353588",
       "doorPlacement": {
-        "offsetX": -61,
-        "offsetY": 143,
-        "scale": 1.19,
-        "flipX": false,
-        "shadowDepth": 65
-      }
-    },
-    {
-      "id": "door_18_1795369876771",
-      "aptNumber": 18,
-      "name": "Кв. 18",
-      "fileHint": "18 открытая.jpg",
-      "box": {
-        "x1": 0.558,
-        "y1": 0,
-        "x2": 0.753,
-        "y2": 0.998
-      },
-      "darkThreshold": 24,
-      "hingeSide": "left",
-      "assignedSlotId": "slot_1795368528739",
-      "doorPlacement": {
-        "offsetX": -26,
-        "offsetY": 146,
+        "offsetX": -35,
+        "offsetY": 184,
         "scale": 1.22,
         "flipX": false,
         "shadowDepth": 65
       }
     },
     {
-      "id": "door_21_1795370052697",
-      "aptNumber": 21,
-      "name": "Кв. 21",
-      "fileHint": "21 открытая.jpg",
+      "id": "door_16_1796686397379",
+      "aptNumber": 16,
+      "name": "Кв. 16",
+      "fileHint": "16 открытая.jpg",
       "box": {
-        "x1": 0.412,
-        "y1": 0.235,
-        "x2": 0.502,
+        "x1": 0.584,
+        "y1": 0.105,
+        "x2": 0.649,
         "y2": 1
       },
       "darkThreshold": 24,
-      "hingeSide": "right",
-      "assignedSlotId": "slot_1795367905137",
+      "hingeSide": "left",
+      "assignedSlotId": "slot_1796604504746",
       "doorPlacement": {
-        "offsetX": -46,
-        "offsetY": 158,
-        "scale": 1.1,
+        "offsetX": -26,
+        "offsetY": 146,
+        "scale": 1.07,
         "flipX": false,
         "shadowDepth": 65
       }
     },
     {
-      "id": "door_23_1795370216264",
-      "aptNumber": 23,
-      "name": "Кв. 23",
-      "fileHint": "23 открытая.jpg",
+      "id": "door_18_1796686581619",
+      "aptNumber": 18,
+      "name": "Кв. 18",
+      "fileHint": "18 открытая.jpg",
       "box": {
-        "x1": 0.552,
-        "y1": 0.085,
-        "x2": 0.655,
+        "x1": 0.554,
+        "y1": 0,
+        "x2": 0.747,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "left",
-      "assignedSlotId": "slot_1795368678082",
+      "assignedSlotId": "slot_1796609355805",
       "doorPlacement": {
-        "offsetX": 0,
-        "offsetY": 45,
+        "offsetX": -14,
+        "offsetY": 245,
+        "scale": 1.52,
+        "flipX": false,
+        "shadowDepth": 65
+      }
+    },
+    {
+      "id": "door_19_1796686731862",
+      "aptNumber": 19,
+      "name": "Кв. 19",
+      "fileHint": "19 открытая.jpg",
+      "box": {
+        "x1": 0.563,
+        "y1": 0.11,
+        "x2": 0.656,
+        "y2": 1
+      },
+      "darkThreshold": 24,
+      "hingeSide": "left",
+      "assignedSlotId": "slot_1796609356194",
+      "doorPlacement": {
+        "offsetX": -20,
+        "offsetY": 77,
+        "scale": 1.04,
+        "flipX": false,
+        "shadowDepth": 65
+      }
+    },
+    {
+      "id": "door_21_1796687032323",
+      "aptNumber": 21,
+      "name": "Кв. 21",
+      "fileHint": "21 открытая.jpg",
+      "box": {
+        "x1": 0.413,
+        "y1": 0.238,
+        "x2": 0.502,
+        "y2": 1
+      },
+      "darkThreshold": 24,
+      "hingeSide": "right",
+      "assignedSlotId": "slot_1796609357088",
+      "doorPlacement": {
+        "offsetX": -19,
+        "offsetY": 56,
         "scale": 0.92,
         "flipX": false,
         "shadowDepth": 65
       }
     },
     {
-      "id": "door_19_1795370254104",
-      "aptNumber": 19,
-      "name": "Кв. 19",
-      "fileHint": "19 открытая.jpg",
-      "box": {
-        "x1": 0.565,
-        "y1": 0.104,
-        "x2": 0.648,
-        "y2": 1
-      },
-      "darkThreshold": 24,
-      "hingeSide": "left",
-      "assignedSlotId": "slot_1795368678082",
-      "doorPlacement": {
-        "offsetX": -56,
-        "offsetY": 105,
-        "scale": 1.1,
-        "flipX": false,
-        "shadowDepth": 65
-      }
-    },
-    {
-      "id": "door_16_1795388201395",
-      "aptNumber": 16,
-      "name": "Кв. 16",
-      "fileHint": "16 открытая.jpg",
-      "box": {
-        "x1": 0.552,
-        "y1": 0.085,
-        "x2": 0.655,
-        "y2": 1
-      },
-      "darkThreshold": 24,
-      "hingeSide": "left",
-      "assignedSlotId": "slot_1795367470486",
-      "doorPlacement": {
-        "offsetX": 46,
-        "offsetY": 59,
-        "scale": 0.86,
-        "flipX": true,
-        "shadowDepth": 65,
-        "customBgHint": ""
-      }
-    },
-    {
-      "id": "door_25_1795388271890",
+      "id": "door_25_1796687267811",
       "aptNumber": 25,
       "name": "Кв. 25",
       "fileHint": "25 открытая.jpg",
       "box": {
-        "x1": 0.376,
+        "x1": 0.379,
         "y1": 0.128,
-        "x2": 0.548,
+        "x2": 0.551,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795388591508",
+      "assignedSlotId": "slot_1796609360326",
       "doorPlacement": {
-        "offsetX": -22,
-        "offsetY": 183,
-        "scale": 1.22,
+        "offsetX": -25,
+        "offsetY": 175,
+        "scale": 1.16,
         "flipX": false,
         "shadowDepth": 65
       }
     },
     {
-      "id": "door_26_1795388368979",
+      "id": "door_26_1796687422311",
       "aptNumber": 26,
       "name": "Кв. 26",
       "fileHint": "26 открытая.jpg",
       "box": {
-        "x1": 0.4,
-        "y1": 0.161,
+        "x1": 0.408,
+        "y1": 0.174,
         "x2": 0.51,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795368528739",
+      "assignedSlotId": "slot_1796609360452",
       "doorPlacement": {
-        "offsetX": 42,
-        "offsetY": 115,
-        "scale": 1.07,
-        "flipX": true,
+        "offsetX": 48,
+        "offsetY": 57,
+        "scale": 0.98,
+        "flipX": false,
         "shadowDepth": 65
       }
     },
     {
-      "id": "door_27_1795388455679",
+      "id": "door_27_1796687674955",
       "aptNumber": 27,
       "name": "Кв. 27",
       "fileHint": "27 открытая.jpg",
       "box": {
-        "x1": 0.379,
+        "x1": 0.376,
         "y1": 0.216,
-        "x2": 0.462,
+        "x2": 0.466,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795367470486",
+      "assignedSlotId": "slot_1796609361326",
       "doorPlacement": {
-        "offsetX": -42,
-        "offsetY": 104,
+        "offsetX": -29,
+        "offsetY": 115,
         "scale": 1.01,
         "flipX": false,
         "shadowDepth": 65
       }
     },
     {
-      "id": "door_28_1795388495533",
+      "id": "door_28_1796687748118",
       "aptNumber": 28,
       "name": "Кв. 28",
       "fileHint": "28 открытая.jpg",
       "box": {
         "x1": 0.392,
-        "y1": 0.132,
-        "x2": 0.501,
+        "y1": 0.138,
+        "x2": 0.506,
         "y2": 1
       },
       "darkThreshold": 24,
       "hingeSide": "right",
-      "assignedSlotId": "slot_1795369084186",
+      "assignedSlotId": "slot_1796609362184",
       "doorPlacement": {
-        "offsetX": -40,
-        "offsetY": 45,
+        "offsetX": -31,
+        "offsetY": 44,
         "scale": 1.01,
         "flipX": false,
         "shadowDepth": 65
@@ -4075,625 +5743,7 @@ window.NPC_DATABASE = {
   ],
   "slots": [
     {
-      "id": "slot_1795310354424",
-      "name": "8. Старик (Свеча) (Копия) (Копия)",
-      "config": {
-        "presetType": "lantern6",
-        "bgMode": "auto",
-        "bgThreshold": 34,
-        "showLightGizmo": true,
-        "views": {
-          "front": {
-            "crops": {
-              "head": {
-                "x1": 0.126,
-                "y1": 0.022,
-                "x2": 0.306,
-                "y2": 0.301
-              },
-              "head_happy": {
-                "x1": 0.267,
-                "y1": 0.493,
-                "x2": 0.425,
-                "y2": 0.762
-              },
-              "head_angry": {
-                "x1": 0.297,
-                "y1": 0.043,
-                "x2": 0.466,
-                "y2": 0.302
-              },
-              "torso": {
-                "x1": 0.462,
-                "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
-              },
-              "rightArm": {
-                "x1": 0.092,
-                "y1": 0.39,
-                "x2": 0.22,
-                "y2": 0.79
-              },
-              "leftArm": {
-                "x1": 0.722,
-                "y1": 0.115,
-                "x2": 0.825,
-                "y2": 0.562
-              },
-              "legs": {
-                "x1": 0.412,
-                "y1": 0.492,
-                "x2": 0.59,
-                "y2": 0.975
-              },
-              "prop": {
-                "x1": 0.695,
-                "y1": 0.535,
-                "x2": 0.848,
-                "y2": 0.89
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 356,
-                "y": 189,
-                "rot": 0,
-                "scale": 0.94,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 356,
-                "y": 189,
-                "rot": 0,
-                "scale": 0.94,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 356,
-                "y": 189,
-                "rot": 0,
-                "scale": 0.94,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 271,
-                "y": 275,
-                "rot": 12,
-                "scale": 1,
-                "pivotX": 0.55,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 449,
-                "y": 264,
-                "rot": -6,
-                "scale": 1,
-                "pivotX": 0.45,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 348,
-                "y": 916,
-                "rot": 0,
-                "scale": 1.28,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 485,
-                "y": 570,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.06
-              }
-            },
-            "usePropLayer": true,
-            "propPendulumSwing": true,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": true,
-            "rightArmInFrontOfTorso": true,
-            "useThreeEmotions": true,
-            "altViewMode": "segmented_sheet",
-            "fileHint": "сосед 1.png"
-          },
-          "side": {
-            "crops": {
-              "head": {
-                "x1": 0.125,
-                "y1": 0.035,
-                "x2": 0.285,
-                "y2": 0.365
-              },
-              "head_happy": {
-                "x1": 0.288,
-                "y1": 0.035,
-                "x2": 0.445,
-                "y2": 0.365
-              },
-              "head_angry": {
-                "x1": 0.288,
-                "y1": 0.37,
-                "x2": 0.445,
-                "y2": 0.685
-              },
-              "torso": {
-                "x1": 0.45,
-                "y1": 0.04,
-                "x2": 0.625,
-                "y2": 0.49
-              },
-              "rightArm": {
-                "x1": 0.085,
-                "y1": 0.385,
-                "x2": 0.225,
-                "y2": 0.82
-              },
-              "leftArm": {
-                "x1": 0.635,
-                "y1": 0.085,
-                "x2": 0.845,
-                "y2": 0.64
-              },
-              "legs": {
-                "x1": 0.415,
-                "y1": 0.48,
-                "x2": 0.6,
-                "y2": 0.975
-              },
-              "prop": {
-                "x1": 0.66,
-                "y1": 0.33,
-                "x2": 0.77,
-                "y2": 0.63
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 258,
-                "y": 252,
-                "rot": -3,
-                "scale": 1,
-                "pivotX": 0.48,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 412,
-                "y": 256,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.68,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 334,
-                "y": 862,
-                "rot": 0,
-                "scale": 1.2,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 385,
-                "y": 470,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.5
-              }
-            },
-            "usePropLayer": false,
-            "propPendulumSwing": false,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": true,
-            "rightArmInFrontOfTorso": false,
-            "useThreeEmotions": false,
-            "altViewMode": "segmented_sheet",
-            "fileHint": ""
-          },
-          "back": {
-            "crops": {
-              "head": {
-                "x1": 0.125,
-                "y1": 0.035,
-                "x2": 0.285,
-                "y2": 0.365
-              },
-              "head_happy": {
-                "x1": 0.288,
-                "y1": 0.035,
-                "x2": 0.445,
-                "y2": 0.365
-              },
-              "head_angry": {
-                "x1": 0.288,
-                "y1": 0.37,
-                "x2": 0.445,
-                "y2": 0.685
-              },
-              "torso": {
-                "x1": 0.45,
-                "y1": 0.04,
-                "x2": 0.625,
-                "y2": 0.49
-              },
-              "rightArm": {
-                "x1": 0.085,
-                "y1": 0.385,
-                "x2": 0.225,
-                "y2": 0.82
-              },
-              "leftArm": {
-                "x1": 0.635,
-                "y1": 0.085,
-                "x2": 0.845,
-                "y2": 0.64
-              },
-              "legs": {
-                "x1": 0.415,
-                "y1": 0.48,
-                "x2": 0.6,
-                "y2": 0.975
-              },
-              "prop": {
-                "x1": 0.66,
-                "y1": 0.33,
-                "x2": 0.77,
-                "y2": 0.63
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 258,
-                "y": 252,
-                "rot": -3,
-                "scale": 1,
-                "pivotX": 0.48,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 412,
-                "y": 256,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.68,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 334,
-                "y": 862,
-                "rot": 0,
-                "scale": 1.2,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 385,
-                "y": 470,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.5
-              }
-            },
-            "usePropLayer": false,
-            "propPendulumSwing": false,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": false,
-            "rightArmInFrontOfTorso": false,
-            "useThreeEmotions": false,
-            "altViewMode": "segmented_sheet",
-            "fileHint": ""
-          }
-        },
-        "crops": {
-          "head": {
-            "x1": 0.126,
-            "y1": 0.022,
-            "x2": 0.306,
-            "y2": 0.301
-          },
-          "head_happy": {
-            "x1": 0.267,
-            "y1": 0.493,
-            "x2": 0.425,
-            "y2": 0.762
-          },
-          "head_angry": {
-            "x1": 0.297,
-            "y1": 0.043,
-            "x2": 0.466,
-            "y2": 0.302
-          },
-          "torso": {
-            "x1": 0.462,
-            "y1": 0.04,
-            "x2": 0.622,
-            "y2": 0.482
-          },
-          "rightArm": {
-            "x1": 0.092,
-            "y1": 0.39,
-            "x2": 0.22,
-            "y2": 0.79
-          },
-          "leftArm": {
-            "x1": 0.722,
-            "y1": 0.115,
-            "x2": 0.825,
-            "y2": 0.562
-          },
-          "legs": {
-            "x1": 0.412,
-            "y1": 0.492,
-            "x2": 0.59,
-            "y2": 0.975
-          },
-          "prop": {
-            "x1": 0.695,
-            "y1": 0.535,
-            "x2": 0.848,
-            "y2": 0.89
-          }
-        },
-        "parts": {
-          "head": {
-            "x": 356,
-            "y": 189,
-            "rot": 0,
-            "scale": 0.94,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
-          "head_happy": {
-            "x": 356,
-            "y": 189,
-            "rot": 0,
-            "scale": 0.94,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
-          "head_angry": {
-            "x": 356,
-            "y": 189,
-            "rot": 0,
-            "scale": 0.94,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
-          "torso": {
-            "x": 329,
-            "y": 456,
-            "rot": 0,
-            "scale": 1,
-            "pivotX": 0.5,
-            "pivotY": 0.85
-          },
-          "rightArm": {
-            "x": 271,
-            "y": 275,
-            "rot": 12,
-            "scale": 1,
-            "pivotX": 0.55,
-            "pivotY": 0.1
-          },
-          "leftArm": {
-            "x": 449,
-            "y": 264,
-            "rot": -6,
-            "scale": 1,
-            "pivotX": 0.45,
-            "pivotY": 0.1
-          },
-          "legs": {
-            "x": 348,
-            "y": 916,
-            "rot": 0,
-            "scale": 1.28,
-            "pivotX": 0.5,
-            "pivotY": 0.92
-          },
-          "prop": {
-            "x": 485,
-            "y": 570,
-            "rot": 0,
-            "scale": 1,
-            "pivotX": 0.5,
-            "pivotY": 0.06
-          }
-        },
-        "usePropLayer": false,
-        "propPendulumSwing": false,
-        "leftArmInFrontOfTorso": true,
-        "rightArmInFrontOfTorso": true,
-        "useThreeEmotions": true,
-        "altViewMode": "segmented_sheet",
-        "light": {
-          "attachTo": "prop",
-          "x": 495,
-          "y": 733,
-          "glowRadius": 155,
-          "bgLightRadius": 520,
-          "intensity": 110,
-          "dustRadius": 58,
-          "dustCount": 18,
-          "flickerSpeed": 100
-        },
-        "placements": {
-          "rig_editor": {
-            "offsetX": 0,
-            "offsetY": 0,
-            "scale": 1,
-            "flipX": false,
-            "shadowDepth": 0,
-            "customBgHint": ""
-          },
-          "peephole": {
-            "offsetX": 0,
-            "offsetY": 60,
-            "scale": 1.08,
-            "flipX": false,
-            "shadowDepth": 35,
-            "customBgHint": "события/глазок 2.jpg"
-          },
-          "door_peek": {
-            "offsetX": -61,
-            "offsetY": 143,
-            "scale": 1.19,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "hallway": {
-            "offsetX": 16,
-            "offsetY": 361,
-            "scale": 1.43,
-            "flipX": false,
-            "shadowDepth": 25,
-            "customBgHint": "события/подъезд 1/1.jpg"
-          },
-          "apartment": {
-            "offsetX": 35,
-            "offsetY": 153,
-            "scale": 1.08,
-            "flipX": false,
-            "shadowDepth": 20,
-            "customBgHint": ""
-          }
-        },
-        "doorPlacement": {
-          "offsetX": -61,
-          "offsetY": 143,
-          "scale": 1.19,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "doorPlacementsByDoorId": {
-          "door_19": {
-            "offsetX": -36,
-            "offsetY": 143,
-            "scale": 0.92,
-            "flipX": false,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_22": {
-            "offsetX": 56,
-            "offsetY": 81,
-            "scale": 1.04,
-            "flipX": true,
-            "shadowDepth": 65
-          },
-          "door_23": {
-            "offsetX": 56,
-            "offsetY": 81,
-            "scale": 1.04,
-            "flipX": true,
-            "shadowDepth": 65
-          },
-          "door_18_1795369876771": {
-            "offsetX": 56,
-            "offsetY": 81,
-            "scale": 1.04,
-            "flipX": true,
-            "shadowDepth": 65
-          },
-          "door_17_1794956249959": {
-            "offsetX": -61,
-            "offsetY": 143,
-            "scale": 1.19,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_26_1795388368979": {
-            "offsetX": -61,
-            "offsetY": 143,
-            "scale": 1.19,
-            "flipX": false,
-            "shadowDepth": 65
-          }
-        },
-        "assignedDoorId": "door_17_1794956249959",
-        "fileHint": "сосед 1.png"
-      }
-    },
-    {
-      "id": "slot_1795367470486",
+      "id": "slot_1796604504746",
       "name": "2. Сосед 2",
       "config": {
         "presetType": "lantern6",
@@ -4702,7 +5752,7 @@ window.NPC_DATABASE = {
         "showLightGizmo": true,
         "views": {
           "front": {
-            "fileHint": "сосед 2.png",
+            "fileHint": "сосед 20.png",
             "crops": {
               "head": {
                 "x1": 0.11,
@@ -4711,22 +5761,22 @@ window.NPC_DATABASE = {
                 "y2": 0.355
               },
               "head_happy": {
-                "x1": 0.269,
-                "y1": 0.491,
-                "x2": 0.426,
-                "y2": 0.816
+                "x1": 0.279,
+                "y1": 0.507,
+                "x2": 0.436,
+                "y2": 0.84
               },
               "head_angry": {
-                "x1": 0.297,
-                "y1": 0.044,
-                "x2": 0.454,
-                "y2": 0.364
+                "x1": 0.311,
+                "y1": 0.026,
+                "x2": 0.432,
+                "y2": 0.361
               },
               "torso": {
                 "x1": 0.462,
                 "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
+                "x2": 0.639,
+                "y2": 0.492
               },
               "rightArm": {
                 "x1": 0.092,
@@ -4737,83 +5787,83 @@ window.NPC_DATABASE = {
               "leftArm": {
                 "x1": 0.722,
                 "y1": 0.115,
-                "x2": 0.825,
-                "y2": 0.562
+                "x2": 0.83,
+                "y2": 0.53
               },
               "legs": {
-                "x1": 0.412,
-                "y1": 0.492,
-                "x2": 0.59,
-                "y2": 0.975
+                "x1": 0.419,
+                "y1": 0.498,
+                "x2": 0.597,
+                "y2": 0.981
               },
               "prop": {
-                "x1": 0.695,
-                "y1": 0.535,
-                "x2": 0.848,
-                "y2": 0.89
+                "x1": 0.71,
+                "y1": 0.542,
+                "x2": 0.838,
+                "y2": 0.883
               }
             },
             "parts": {
               "head": {
-                "x": 337,
-                "y": 248,
+                "x": 327,
+                "y": 219,
                 "rot": 0,
-                "scale": 0.88,
+                "scale": 0.96,
                 "pivotX": 0.5,
                 "pivotY": 0.88
               },
               "head_happy": {
-                "x": 337,
-                "y": 248,
-                "rot": 0,
-                "scale": 0.88,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 337,
-                "y": 248,
+                "x": 327,
+                "y": 219,
                 "rot": 0,
                 "scale": 0.9,
                 "pivotX": 0.5,
                 "pivotY": 0.88
               },
+              "head_angry": {
+                "x": 327,
+                "y": 219,
+                "rot": 0,
+                "scale": 0.96,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
               "torso": {
-                "x": 329,
-                "y": 456,
+                "x": 325,
+                "y": 442,
                 "rot": 0,
                 "scale": 1,
                 "pivotX": 0.5,
                 "pivotY": 0.85
               },
               "rightArm": {
-                "x": 265,
-                "y": 261,
-                "rot": 10,
+                "x": 259,
+                "y": 255,
+                "rot": 14,
                 "scale": 1,
                 "pivotX": 0.55,
                 "pivotY": 0.1
               },
               "leftArm": {
-                "x": 452,
-                "y": 267,
-                "rot": -2,
+                "x": 428,
+                "y": 254,
+                "rot": -4,
                 "scale": 1,
                 "pivotX": 0.45,
                 "pivotY": 0.1
               },
               "legs": {
-                "x": 336,
-                "y": 903,
+                "x": 338,
+                "y": 862,
                 "rot": 0,
-                "scale": 1.28,
+                "scale": 1.2,
                 "pivotX": 0.5,
                 "pivotY": 0.92
               },
               "prop": {
-                "x": 460,
-                "y": 570,
-                "rot": -2,
+                "x": 454,
+                "y": 551,
+                "rot": 2,
                 "scale": 1,
                 "pivotX": 0.5,
                 "pivotY": 0.06
@@ -4823,7 +5873,7 @@ window.NPC_DATABASE = {
             "propPendulumSwing": true,
             "headInFrontOfTorso": true,
             "leftArmInFrontOfTorso": true,
-            "rightArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": false,
             "useThreeEmotions": true,
             "altViewMode": "segmented_sheet"
           },
@@ -5088,16 +6138,2428 @@ window.NPC_DATABASE = {
             "y2": 0.355
           },
           "head_happy": {
-            "x1": 0.269,
-            "y1": 0.491,
-            "x2": 0.426,
-            "y2": 0.816
+            "x1": 0.279,
+            "y1": 0.507,
+            "x2": 0.436,
+            "y2": 0.84
+          },
+          "head_angry": {
+            "x1": 0.311,
+            "y1": 0.026,
+            "x2": 0.432,
+            "y2": 0.361
+          },
+          "torso": {
+            "x1": 0.462,
+            "y1": 0.04,
+            "x2": 0.639,
+            "y2": 0.492
+          },
+          "rightArm": {
+            "x1": 0.092,
+            "y1": 0.39,
+            "x2": 0.22,
+            "y2": 0.79
+          },
+          "leftArm": {
+            "x1": 0.722,
+            "y1": 0.115,
+            "x2": 0.83,
+            "y2": 0.53
+          },
+          "legs": {
+            "x1": 0.419,
+            "y1": 0.498,
+            "x2": 0.597,
+            "y2": 0.981
+          },
+          "prop": {
+            "x1": 0.71,
+            "y1": 0.542,
+            "x2": 0.838,
+            "y2": 0.883
+          }
+        },
+        "parts": {
+          "head": {
+            "x": 327,
+            "y": 219,
+            "rot": 0,
+            "scale": 0.96,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_happy": {
+            "x": 327,
+            "y": 219,
+            "rot": 0,
+            "scale": 0.9,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_angry": {
+            "x": 327,
+            "y": 219,
+            "rot": 0,
+            "scale": 0.96,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "torso": {
+            "x": 325,
+            "y": 442,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.85
+          },
+          "rightArm": {
+            "x": 259,
+            "y": 255,
+            "rot": 14,
+            "scale": 1,
+            "pivotX": 0.55,
+            "pivotY": 0.1
+          },
+          "leftArm": {
+            "x": 428,
+            "y": 254,
+            "rot": -4,
+            "scale": 1,
+            "pivotX": 0.45,
+            "pivotY": 0.1
+          },
+          "legs": {
+            "x": 338,
+            "y": 862,
+            "rot": 0,
+            "scale": 1.2,
+            "pivotX": 0.5,
+            "pivotY": 0.92
+          },
+          "prop": {
+            "x": 454,
+            "y": 551,
+            "rot": 2,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.06
+          }
+        },
+        "usePropLayer": true,
+        "propPendulumSwing": true,
+        "leftArmInFrontOfTorso": true,
+        "rightArmInFrontOfTorso": true,
+        "useThreeEmotions": true,
+        "altViewMode": "segmented_sheet",
+        "light": {
+          "attachTo": "prop",
+          "x": 452,
+          "y": 711,
+          "glowRadius": 155,
+          "bgLightRadius": 520,
+          "intensity": 110,
+          "dustRadius": 58,
+          "dustCount": 18,
+          "flickerSpeed": 100
+        },
+        "assignedDoorId": "door_16_1796686397379",
+        "placements": {
+          "rig_editor": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "scale": 1,
+            "flipX": false,
+            "shadowDepth": 0,
+            "customBgHint": ""
+          },
+          "peephole": {
+            "offsetX": 0,
+            "offsetY": 60,
+            "scale": 1.08,
+            "flipX": false,
+            "shadowDepth": 35,
+            "customBgHint": "события/глазок 2.jpg"
+          },
+          "door_peek": {
+            "offsetX": -26,
+            "offsetY": 146,
+            "scale": 1.07,
+            "flipX": false,
+            "shadowDepth": 65
+          },
+          "hallway": {
+            "offsetX": 0,
+            "offsetY": 30,
+            "scale": 0.86,
+            "flipX": false,
+            "shadowDepth": 25,
+            "customBgHint": "события/подъезд 1/1.jpg"
+          },
+          "apartment": {
+            "offsetX": -21,
+            "offsetY": 295,
+            "scale": 1.47,
+            "flipX": false,
+            "shadowDepth": 20,
+            "customBgHint": "вход.jpg"
+          }
+        },
+        "doorPlacement": {
+          "offsetX": -26,
+          "offsetY": 146,
+          "scale": 1.07,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "fileHint": "сосед 20.png",
+        "doorPlacementsByDoorId": {
+          "door_22": {
+            "offsetX": 2,
+            "offsetY": 142,
+            "scale": 0.92,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_23": {
+            "offsetX": 71,
+            "offsetY": 269,
+            "scale": 1.4,
+            "flipX": true,
+            "shadowDepth": 65
+          },
+          "door_16_1796686397379": {
+            "offsetX": -26,
+            "offsetY": 146,
+            "scale": 1.07,
+            "flipX": false,
+            "shadowDepth": 65
+          },
+          "door_17_1794956249959": {
+            "offsetX": -26,
+            "offsetY": 146,
+            "scale": 1.07,
+            "flipX": false,
+            "shadowDepth": 65
+          },
+          "door_25_1796687267811": {
+            "offsetX": -26,
+            "offsetY": 146,
+            "scale": 1.07,
+            "flipX": false,
+            "shadowDepth": 65
+          }
+        }
+      }
+    },
+    {
+      "id": "slot_1796609353588",
+      "name": "2. Сосед 2",
+      "config": {
+        "presetType": "lantern6",
+        "bgMode": "auto",
+        "bgThreshold": 32,
+        "showLightGizmo": true,
+        "views": {
+          "front": {
+            "fileHint": "сосед 10.png",
+            "crops": {
+              "head": {
+                "x1": 0.144,
+                "y1": 0.03,
+                "x2": 0.277,
+                "y2": 0.323
+              },
+              "head_happy": {
+                "x1": 0.289,
+                "y1": 0.509,
+                "x2": 0.422,
+                "y2": 0.779
+              },
+              "head_angry": {
+                "x1": 0.307,
+                "y1": 0.048,
+                "x2": 0.434,
+                "y2": 0.321
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.042,
+                "x2": 0.658,
+                "y2": 0.494
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 333,
+                "y": 223,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 333,
+                "y": 223,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 333,
+                "y": 223,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 248,
+                "y": 266,
+                "rot": 8,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 436,
+                "y": 256,
+                "rot": -8,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 325,
+                "y": 873,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 484,
+                "y": 560,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": true,
+            "useThreeEmotions": true,
+            "altViewMode": "segmented_sheet"
+          },
+          "side": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          },
+          "back": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": false,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          }
+        },
+        "crops": {
+          "head": {
+            "x1": 0.144,
+            "y1": 0.03,
+            "x2": 0.277,
+            "y2": 0.323
+          },
+          "head_happy": {
+            "x1": 0.289,
+            "y1": 0.509,
+            "x2": 0.422,
+            "y2": 0.779
+          },
+          "head_angry": {
+            "x1": 0.307,
+            "y1": 0.048,
+            "x2": 0.434,
+            "y2": 0.321
+          },
+          "torso": {
+            "x1": 0.462,
+            "y1": 0.042,
+            "x2": 0.658,
+            "y2": 0.494
+          },
+          "rightArm": {
+            "x1": 0.092,
+            "y1": 0.39,
+            "x2": 0.22,
+            "y2": 0.79
+          },
+          "leftArm": {
+            "x1": 0.722,
+            "y1": 0.115,
+            "x2": 0.825,
+            "y2": 0.562
+          },
+          "legs": {
+            "x1": 0.412,
+            "y1": 0.492,
+            "x2": 0.59,
+            "y2": 0.975
+          },
+          "prop": {
+            "x1": 0.695,
+            "y1": 0.535,
+            "x2": 0.848,
+            "y2": 0.89
+          }
+        },
+        "parts": {
+          "head": {
+            "x": 333,
+            "y": 223,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_happy": {
+            "x": 333,
+            "y": 223,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_angry": {
+            "x": 333,
+            "y": 223,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "torso": {
+            "x": 329,
+            "y": 456,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.85
+          },
+          "rightArm": {
+            "x": 248,
+            "y": 266,
+            "rot": 8,
+            "scale": 1,
+            "pivotX": 0.55,
+            "pivotY": 0.1
+          },
+          "leftArm": {
+            "x": 436,
+            "y": 256,
+            "rot": -8,
+            "scale": 1,
+            "pivotX": 0.45,
+            "pivotY": 0.1
+          },
+          "legs": {
+            "x": 325,
+            "y": 873,
+            "rot": 0,
+            "scale": 1.2,
+            "pivotX": 0.5,
+            "pivotY": 0.92
+          },
+          "prop": {
+            "x": 484,
+            "y": 560,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.06
+          }
+        },
+        "usePropLayer": true,
+        "propPendulumSwing": true,
+        "leftArmInFrontOfTorso": true,
+        "rightArmInFrontOfTorso": true,
+        "useThreeEmotions": true,
+        "altViewMode": "segmented_sheet",
+        "light": {
+          "attachTo": "prop",
+          "x": 497,
+          "y": 724,
+          "glowRadius": 155,
+          "bgLightRadius": 520,
+          "intensity": 110,
+          "dustRadius": 58,
+          "dustCount": 18,
+          "flickerSpeed": 100
+        },
+        "assignedDoorId": "door_17_1794956249959",
+        "placements": {
+          "rig_editor": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "scale": 1,
+            "flipX": false,
+            "shadowDepth": 0,
+            "customBgHint": ""
+          },
+          "peephole": {
+            "offsetX": 0,
+            "offsetY": 60,
+            "scale": 1.08,
+            "flipX": false,
+            "shadowDepth": 35,
+            "customBgHint": "события/глазок 2.jpg"
+          },
+          "door_peek": {
+            "offsetX": -35,
+            "offsetY": 184,
+            "scale": 1.22,
+            "flipX": false,
+            "shadowDepth": 65
+          },
+          "hallway": {
+            "offsetX": 0,
+            "offsetY": 30,
+            "scale": 0.86,
+            "flipX": false,
+            "shadowDepth": 25,
+            "customBgHint": "события/подъезд 1/1.jpg"
+          },
+          "apartment": {
+            "offsetX": 0,
+            "offsetY": 35,
+            "scale": 0.9,
+            "flipX": false,
+            "shadowDepth": 20,
+            "customBgHint": ""
+          }
+        },
+        "doorPlacement": {
+          "offsetX": -35,
+          "offsetY": 184,
+          "scale": 1.22,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "fileHint": "сосед 10.png",
+        "doorPlacementsByDoorId": {
+          "door_23": {
+            "offsetX": 9,
+            "offsetY": 161,
+            "scale": 1.31,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_16_1796686397379": {
+            "offsetX": 9,
+            "offsetY": 161,
+            "scale": 1.31,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_17_1794956249959": {
+            "offsetX": -35,
+            "offsetY": 184,
+            "scale": 1.22,
+            "flipX": false,
+            "shadowDepth": 65
+          }
+        }
+      }
+    },
+    {
+      "id": "slot_1796609355805",
+      "name": "3. Сосед 3",
+      "config": {
+        "presetType": "candle5",
+        "bgMode": "auto",
+        "bgThreshold": 32,
+        "showLightGizmo": true,
+        "views": {
+          "front": {
+            "fileHint": "сосед 23.png",
+            "crops": {
+              "head": {
+                "x1": 0.157,
+                "y1": 0.05,
+                "x2": 0.275,
+                "y2": 0.335
+              },
+              "head_happy": {
+                "x1": 0.301,
+                "y1": 0.516,
+                "x2": 0.421,
+                "y2": 0.807
+              },
+              "head_angry": {
+                "x1": 0.309,
+                "y1": 0.05,
+                "x2": 0.425,
+                "y2": 0.33
+              },
+              "torso": {
+                "x1": 0.45,
+                "y1": 0.04,
+                "x2": 0.644,
+                "y2": 0.504
+              },
+              "rightArm": {
+                "x1": 0.085,
+                "y1": 0.385,
+                "x2": 0.225,
+                "y2": 0.82
+              },
+              "leftArm": {
+                "x1": 0.635,
+                "y1": 0.085,
+                "x2": 0.845,
+                "y2": 0.64
+              },
+              "legs": {
+                "x1": 0.415,
+                "y1": 0.48,
+                "x2": 0.6,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.66,
+                "y1": 0.33,
+                "x2": 0.77,
+                "y2": 0.63
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 333,
+                "y": 234,
+                "rot": 0,
+                "scale": 0.92,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 333,
+                "y": 234,
+                "rot": 0,
+                "scale": 0.9,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 333,
+                "y": 234,
+                "rot": 0,
+                "scale": 0.92,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 238,
+                "y": 245,
+                "rot": 7,
+                "scale": 1,
+                "pivotX": 0.48,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 476,
+                "y": 235,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.68,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 334,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 385,
+                "y": 470,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.5
+              }
+            },
+            "usePropLayer": false,
+            "propPendulumSwing": false,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": true,
+            "useThreeEmotions": true,
+            "altViewMode": "segmented_sheet"
+          },
+          "side": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          },
+          "back": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": false,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          }
+        },
+        "crops": {
+          "head": {
+            "x1": 0.157,
+            "y1": 0.05,
+            "x2": 0.275,
+            "y2": 0.335
+          },
+          "head_happy": {
+            "x1": 0.301,
+            "y1": 0.516,
+            "x2": 0.421,
+            "y2": 0.807
+          },
+          "head_angry": {
+            "x1": 0.309,
+            "y1": 0.05,
+            "x2": 0.425,
+            "y2": 0.33
+          },
+          "torso": {
+            "x1": 0.45,
+            "y1": 0.04,
+            "x2": 0.644,
+            "y2": 0.504
+          },
+          "rightArm": {
+            "x1": 0.085,
+            "y1": 0.385,
+            "x2": 0.225,
+            "y2": 0.82
+          },
+          "leftArm": {
+            "x1": 0.635,
+            "y1": 0.085,
+            "x2": 0.845,
+            "y2": 0.64
+          },
+          "legs": {
+            "x1": 0.415,
+            "y1": 0.48,
+            "x2": 0.6,
+            "y2": 0.975
+          },
+          "prop": {
+            "x1": 0.66,
+            "y1": 0.33,
+            "x2": 0.77,
+            "y2": 0.63
+          }
+        },
+        "parts": {
+          "head": {
+            "x": 333,
+            "y": 234,
+            "rot": 0,
+            "scale": 0.92,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_happy": {
+            "x": 333,
+            "y": 234,
+            "rot": 0,
+            "scale": 0.9,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_angry": {
+            "x": 333,
+            "y": 234,
+            "rot": 0,
+            "scale": 0.92,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "torso": {
+            "x": 329,
+            "y": 456,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.85
+          },
+          "rightArm": {
+            "x": 238,
+            "y": 245,
+            "rot": 7,
+            "scale": 1,
+            "pivotX": 0.48,
+            "pivotY": 0.1
+          },
+          "leftArm": {
+            "x": 476,
+            "y": 235,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.68,
+            "pivotY": 0.1
+          },
+          "legs": {
+            "x": 334,
+            "y": 862,
+            "rot": 0,
+            "scale": 1.2,
+            "pivotX": 0.5,
+            "pivotY": 0.92
+          },
+          "prop": {
+            "x": 385,
+            "y": 470,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.5
+          }
+        },
+        "usePropLayer": true,
+        "propPendulumSwing": true,
+        "leftArmInFrontOfTorso": true,
+        "rightArmInFrontOfTorso": true,
+        "useThreeEmotions": true,
+        "altViewMode": "segmented_sheet",
+        "light": {
+          "attachTo": "leftArm",
+          "x": 407,
+          "y": 458,
+          "glowRadius": 155,
+          "bgLightRadius": 520,
+          "intensity": 115,
+          "dustRadius": 54,
+          "dustCount": 16,
+          "flickerSpeed": 115
+        },
+        "assignedDoorId": "door_18_1796686581619",
+        "placements": {
+          "rig_editor": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "scale": 1,
+            "flipX": false,
+            "shadowDepth": 0,
+            "customBgHint": ""
+          },
+          "peephole": {
+            "offsetX": 0,
+            "offsetY": 60,
+            "scale": 1.08,
+            "flipX": false,
+            "shadowDepth": 35,
+            "customBgHint": "события/глазок 2.jpg"
+          },
+          "door_peek": {
+            "offsetX": -14,
+            "offsetY": 245,
+            "scale": 1.52,
+            "flipX": false,
+            "shadowDepth": 65
+          },
+          "hallway": {
+            "offsetX": 0,
+            "offsetY": 30,
+            "scale": 0.86,
+            "flipX": false,
+            "shadowDepth": 25,
+            "customBgHint": "события/подъезд 1/1.jpg"
+          },
+          "apartment": {
+            "offsetX": 0,
+            "offsetY": 35,
+            "scale": 0.9,
+            "flipX": false,
+            "shadowDepth": 20,
+            "customBgHint": ""
+          }
+        },
+        "doorPlacement": {
+          "offsetX": -14,
+          "offsetY": 245,
+          "scale": 1.52,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "fileHint": "сосед 23.png",
+        "doorPlacementsByDoorId": {
+          "door_23": {
+            "offsetX": 3,
+            "offsetY": 274,
+            "scale": 1.49,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_16_1796686397379": {
+            "offsetX": 3,
+            "offsetY": 274,
+            "scale": 1.49,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_18_1796686581619": {
+            "offsetX": -14,
+            "offsetY": 245,
+            "scale": 1.52,
+            "flipX": false,
+            "shadowDepth": 65
+          },
+          "door_17_1794956249959": {
+            "offsetX": -14,
+            "offsetY": 245,
+            "scale": 1.52,
+            "flipX": false,
+            "shadowDepth": 65
+          }
+        }
+      }
+    },
+    {
+      "id": "slot_1796609356194",
+      "name": "4. Сосед 4",
+      "config": {
+        "presetType": "candle5",
+        "bgMode": "auto",
+        "bgThreshold": 32,
+        "showLightGizmo": true,
+        "views": {
+          "front": {
+            "fileHint": "сосед 24.png",
+            "crops": {
+              "head": {
+                "x1": 0.156,
+                "y1": 0.042,
+                "x2": 0.272,
+                "y2": 0.32
+              },
+              "head_happy": {
+                "x1": 0.301,
+                "y1": 0.523,
+                "x2": 0.42,
+                "y2": 0.798
+              },
+              "head_angry": {
+                "x1": 0.309,
+                "y1": 0.052,
+                "x2": 0.427,
+                "y2": 0.323
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.638,
+                "y2": 0.492
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.734,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.42,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.98
+              },
+              "prop": {
+                "x1": 0.674,
+                "y1": 0.388,
+                "x2": 0.746,
+                "y2": 0.588
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 222,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 222,
+                "rot": 0,
+                "scale": 0.96,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 222,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 248,
+                "y": 256,
+                "rot": 10,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 460,
+                "y": 250,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 373,
+                "y": 427,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": false,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": true,
+            "useThreeEmotions": true,
+            "altViewMode": "segmented_sheet"
+          },
+          "side": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          },
+          "back": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": false,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          }
+        },
+        "crops": {
+          "head": {
+            "x1": 0.156,
+            "y1": 0.042,
+            "x2": 0.272,
+            "y2": 0.32
+          },
+          "head_happy": {
+            "x1": 0.301,
+            "y1": 0.523,
+            "x2": 0.42,
+            "y2": 0.798
+          },
+          "head_angry": {
+            "x1": 0.309,
+            "y1": 0.052,
+            "x2": 0.427,
+            "y2": 0.323
+          },
+          "torso": {
+            "x1": 0.462,
+            "y1": 0.04,
+            "x2": 0.638,
+            "y2": 0.492
+          },
+          "rightArm": {
+            "x1": 0.092,
+            "y1": 0.39,
+            "x2": 0.22,
+            "y2": 0.79
+          },
+          "leftArm": {
+            "x1": 0.734,
+            "y1": 0.115,
+            "x2": 0.825,
+            "y2": 0.562
+          },
+          "legs": {
+            "x1": 0.42,
+            "y1": 0.492,
+            "x2": 0.59,
+            "y2": 0.98
+          },
+          "prop": {
+            "x1": 0.674,
+            "y1": 0.388,
+            "x2": 0.746,
+            "y2": 0.588
+          }
+        },
+        "parts": {
+          "head": {
+            "x": 326,
+            "y": 222,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_happy": {
+            "x": 326,
+            "y": 222,
+            "rot": 0,
+            "scale": 0.96,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_angry": {
+            "x": 326,
+            "y": 222,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "torso": {
+            "x": 329,
+            "y": 456,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.85
+          },
+          "rightArm": {
+            "x": 248,
+            "y": 256,
+            "rot": 10,
+            "scale": 1,
+            "pivotX": 0.55,
+            "pivotY": 0.1
+          },
+          "leftArm": {
+            "x": 460,
+            "y": 250,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.45,
+            "pivotY": 0.1
+          },
+          "legs": {
+            "x": 338,
+            "y": 862,
+            "rot": 0,
+            "scale": 1.2,
+            "pivotX": 0.5,
+            "pivotY": 0.92
+          },
+          "prop": {
+            "x": 373,
+            "y": 427,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.06
+          }
+        },
+        "usePropLayer": true,
+        "propPendulumSwing": true,
+        "leftArmInFrontOfTorso": true,
+        "rightArmInFrontOfTorso": true,
+        "useThreeEmotions": true,
+        "altViewMode": "segmented_sheet",
+        "light": {
+          "attachTo": "prop",
+          "x": 390,
+          "y": 448,
+          "glowRadius": 155,
+          "bgLightRadius": 520,
+          "intensity": 110,
+          "dustRadius": 58,
+          "dustCount": 18,
+          "flickerSpeed": 100
+        },
+        "assignedDoorId": "door_19_1796686731862",
+        "placements": {
+          "rig_editor": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "scale": 1,
+            "flipX": false,
+            "shadowDepth": 0,
+            "customBgHint": ""
+          },
+          "peephole": {
+            "offsetX": 0,
+            "offsetY": 60,
+            "scale": 1.08,
+            "flipX": false,
+            "shadowDepth": 35,
+            "customBgHint": "события/глазок 2.jpg"
+          },
+          "door_peek": {
+            "offsetX": -20,
+            "offsetY": 77,
+            "scale": 1.04,
+            "flipX": false,
+            "shadowDepth": 65
+          },
+          "hallway": {
+            "offsetX": 0,
+            "offsetY": 30,
+            "scale": 0.86,
+            "flipX": false,
+            "shadowDepth": 25,
+            "customBgHint": "события/подъезд 1/1.jpg"
+          },
+          "apartment": {
+            "offsetX": 0,
+            "offsetY": 35,
+            "scale": 0.9,
+            "flipX": false,
+            "shadowDepth": 20,
+            "customBgHint": ""
+          }
+        },
+        "doorPlacement": {
+          "offsetX": -20,
+          "offsetY": 77,
+          "scale": 1.04,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "fileHint": "сосед 24.png",
+        "doorPlacementsByDoorId": {
+          "door_23": {
+            "offsetX": 1,
+            "offsetY": 231,
+            "scale": 1.43,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_18_1796686581619": {
+            "offsetX": 1,
+            "offsetY": 231,
+            "scale": 1.43,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_19_1796686731862": {
+            "offsetX": -20,
+            "offsetY": 77,
+            "scale": 1.04,
+            "flipX": false,
+            "shadowDepth": 65
+          }
+        }
+      }
+    },
+    {
+      "id": "slot_1796609356507",
+      "name": "5. Сосед 5",
+      "config": {
+        "presetType": "lantern6",
+        "bgMode": "auto",
+        "bgThreshold": 32,
+        "showLightGizmo": true,
+        "views": {
+          "front": {
+            "fileHint": "сосед 9.png",
+            "crops": {
+              "head": {
+                "x1": 0.129,
+                "y1": 0.055,
+                "x2": 0.298,
+                "y2": 0.306
+              },
+              "head_happy": {
+                "x1": 0.279,
+                "y1": 0.521,
+                "x2": 0.438,
+                "y2": 0.795
+              },
+              "head_angry": {
+                "x1": 0.297,
+                "y1": 0.052,
+                "x2": 0.454,
+                "y2": 0.31
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 339,
+                "y": 218,
+                "rot": 0,
+                "scale": 0.98,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 337,
+                "y": 218,
+                "rot": 0,
+                "scale": 0.94,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 339,
+                "y": 218,
+                "rot": 0,
+                "scale": 0.98,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 274,
+                "y": 255,
+                "rot": 2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 427,
+                "y": 264,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 328,
+                "y": 858,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 440,
+                "y": 569,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": true,
+            "useThreeEmotions": true,
+            "altViewMode": "segmented_sheet"
+          },
+          "side": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          },
+          "back": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": false,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          }
+        },
+        "crops": {
+          "head": {
+            "x1": 0.129,
+            "y1": 0.055,
+            "x2": 0.298,
+            "y2": 0.306
+          },
+          "head_happy": {
+            "x1": 0.279,
+            "y1": 0.521,
+            "x2": 0.438,
+            "y2": 0.795
           },
           "head_angry": {
             "x1": 0.297,
-            "y1": 0.044,
+            "y1": 0.052,
             "x2": 0.454,
-            "y2": 0.364
+            "y2": 0.31
           },
           "torso": {
             "x1": 0.462,
@@ -5132,26 +8594,26 @@ window.NPC_DATABASE = {
         },
         "parts": {
           "head": {
-            "x": 337,
-            "y": 248,
+            "x": 339,
+            "y": 218,
             "rot": 0,
-            "scale": 0.88,
+            "scale": 0.98,
             "pivotX": 0.5,
             "pivotY": 0.88
           },
           "head_happy": {
             "x": 337,
-            "y": 248,
+            "y": 218,
             "rot": 0,
-            "scale": 0.88,
+            "scale": 0.94,
             "pivotX": 0.5,
             "pivotY": 0.88
           },
           "head_angry": {
-            "x": 337,
-            "y": 248,
+            "x": 339,
+            "y": 218,
             "rot": 0,
-            "scale": 0.9,
+            "scale": 0.98,
             "pivotX": 0.5,
             "pivotY": 0.88
           },
@@ -5164,32 +8626,633 @@ window.NPC_DATABASE = {
             "pivotY": 0.85
           },
           "rightArm": {
-            "x": 265,
-            "y": 261,
-            "rot": 10,
+            "x": 274,
+            "y": 255,
+            "rot": 2,
             "scale": 1,
             "pivotX": 0.55,
             "pivotY": 0.1
           },
           "leftArm": {
-            "x": 452,
-            "y": 267,
+            "x": 427,
+            "y": 264,
             "rot": -2,
             "scale": 1,
             "pivotX": 0.45,
             "pivotY": 0.1
           },
           "legs": {
-            "x": 336,
-            "y": 903,
+            "x": 328,
+            "y": 858,
             "rot": 0,
-            "scale": 1.28,
+            "scale": 1.2,
             "pivotX": 0.5,
             "pivotY": 0.92
           },
           "prop": {
-            "x": 460,
-            "y": 570,
+            "x": 440,
+            "y": 569,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.06
+          }
+        },
+        "usePropLayer": true,
+        "propPendulumSwing": true,
+        "leftArmInFrontOfTorso": true,
+        "rightArmInFrontOfTorso": true,
+        "useThreeEmotions": true,
+        "altViewMode": "segmented_sheet",
+        "light": {
+          "attachTo": "prop",
+          "x": 453,
+          "y": 726,
+          "glowRadius": 155,
+          "bgLightRadius": 520,
+          "intensity": 110,
+          "dustRadius": 58,
+          "dustCount": 18,
+          "flickerSpeed": 100
+        },
+        "assignedDoorId": "door_19",
+        "placements": {
+          "rig_editor": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "scale": 1,
+            "flipX": false,
+            "shadowDepth": 0,
+            "customBgHint": ""
+          },
+          "peephole": {
+            "offsetX": 0,
+            "offsetY": 60,
+            "scale": 1.08,
+            "flipX": false,
+            "shadowDepth": 35,
+            "customBgHint": "события/глазок 2.jpg"
+          },
+          "door_peek": {
+            "offsetX": 19,
+            "offsetY": 105,
+            "scale": 0.89,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "hallway": {
+            "offsetX": 0,
+            "offsetY": 30,
+            "scale": 0.86,
+            "flipX": false,
+            "shadowDepth": 25,
+            "customBgHint": "события/подъезд 1/1.jpg"
+          },
+          "apartment": {
+            "offsetX": 0,
+            "offsetY": 35,
+            "scale": 0.9,
+            "flipX": false,
+            "shadowDepth": 20,
+            "customBgHint": ""
+          }
+        },
+        "doorPlacement": {
+          "offsetX": 19,
+          "offsetY": 105,
+          "scale": 0.89,
+          "flipX": true,
+          "shadowDepth": 65,
+          "customBgHint": ""
+        },
+        "fileHint": "сосед 9.png",
+        "doorPlacementsByDoorId": {
+          "door_23": {
+            "offsetX": 25,
+            "offsetY": 229,
+            "scale": 1.4,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_19_1796686731862": {
+            "offsetX": 54,
+            "offsetY": 180,
+            "scale": 1.37,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_19": {
+            "offsetX": 19,
+            "offsetY": 105,
+            "scale": 0.89,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          }
+        }
+      }
+    },
+    {
+      "id": "slot_1796609357088",
+      "name": "6. Сосед 6",
+      "config": {
+        "presetType": "lantern6",
+        "bgMode": "auto",
+        "bgThreshold": 32,
+        "showLightGizmo": true,
+        "views": {
+          "front": {
+            "fileHint": "сосед 11.png",
+            "crops": {
+              "head": {
+                "x1": 0.15,
+                "y1": 0.054,
+                "x2": 0.265,
+                "y2": 0.36
+              },
+              "head_happy": {
+                "x1": 0.288,
+                "y1": 0.508,
+                "x2": 0.409,
+                "y2": 0.819
+              },
+              "head_angry": {
+                "x1": 0.31,
+                "y1": 0.046,
+                "x2": 0.428,
+                "y2": 0.368
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.646,
+                "y2": 0.499
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 339,
+                "y": 246,
+                "rot": 0,
+                "scale": 0.94,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 339,
+                "y": 246,
+                "rot": 0,
+                "scale": 0.94,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 339,
+                "y": 246,
+                "rot": 0,
+                "scale": 0.94,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 261,
+                "y": 246,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 453,
+                "y": 254,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 470,
+                "y": 563,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": true,
+            "useThreeEmotions": true,
+            "altViewMode": "segmented_sheet"
+          },
+          "side": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          },
+          "back": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": false,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          }
+        },
+        "crops": {
+          "head": {
+            "x1": 0.15,
+            "y1": 0.054,
+            "x2": 0.265,
+            "y2": 0.36
+          },
+          "head_happy": {
+            "x1": 0.288,
+            "y1": 0.508,
+            "x2": 0.409,
+            "y2": 0.819
+          },
+          "head_angry": {
+            "x1": 0.31,
+            "y1": 0.046,
+            "x2": 0.428,
+            "y2": 0.368
+          },
+          "torso": {
+            "x1": 0.462,
+            "y1": 0.04,
+            "x2": 0.646,
+            "y2": 0.499
+          },
+          "rightArm": {
+            "x1": 0.092,
+            "y1": 0.39,
+            "x2": 0.22,
+            "y2": 0.79
+          },
+          "leftArm": {
+            "x1": 0.722,
+            "y1": 0.115,
+            "x2": 0.825,
+            "y2": 0.562
+          },
+          "legs": {
+            "x1": 0.412,
+            "y1": 0.492,
+            "x2": 0.59,
+            "y2": 0.975
+          },
+          "prop": {
+            "x1": 0.695,
+            "y1": 0.535,
+            "x2": 0.848,
+            "y2": 0.89
+          }
+        },
+        "parts": {
+          "head": {
+            "x": 339,
+            "y": 246,
+            "rot": 0,
+            "scale": 0.94,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_happy": {
+            "x": 339,
+            "y": 246,
+            "rot": 0,
+            "scale": 0.94,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_angry": {
+            "x": 339,
+            "y": 246,
+            "rot": 0,
+            "scale": 0.94,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "torso": {
+            "x": 329,
+            "y": 456,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.85
+          },
+          "rightArm": {
+            "x": 261,
+            "y": 246,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.55,
+            "pivotY": 0.1
+          },
+          "leftArm": {
+            "x": 453,
+            "y": 254,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.45,
+            "pivotY": 0.1
+          },
+          "legs": {
+            "x": 338,
+            "y": 862,
+            "rot": 0,
+            "scale": 1.2,
+            "pivotX": 0.5,
+            "pivotY": 0.92
+          },
+          "prop": {
+            "x": 470,
+            "y": 563,
             "rot": -2,
             "scale": 1,
             "pivotX": 0.5,
@@ -5213,7 +9276,7 @@ window.NPC_DATABASE = {
           "dustCount": 18,
           "flickerSpeed": 100
         },
-        "assignedDoorId": "door_27_1795388455679",
+        "assignedDoorId": "door_21_1796687032323",
         "placements": {
           "rig_editor": {
             "offsetX": 0,
@@ -5232,9 +9295,9 @@ window.NPC_DATABASE = {
             "customBgHint": "события/глазок 2.jpg"
           },
           "door_peek": {
-            "offsetX": -42,
-            "offsetY": 104,
-            "scale": 1.01,
+            "offsetX": -19,
+            "offsetY": 56,
+            "scale": 0.92,
             "flipX": false,
             "shadowDepth": 65
           },
@@ -5256,84 +9319,34 @@ window.NPC_DATABASE = {
           }
         },
         "doorPlacement": {
-          "offsetX": -42,
-          "offsetY": 104,
-          "scale": 1.01,
+          "offsetX": -19,
+          "offsetY": 56,
+          "scale": 0.92,
           "flipX": false,
           "shadowDepth": 65
         },
-        "fileHint": "сосед 2.png",
+        "fileHint": "сосед 11.png",
         "doorPlacementsByDoorId": {
-          "door_22": {
-            "offsetX": 0,
-            "offsetY": 45,
-            "scale": 0.92,
+          "door_23": {
+            "offsetX": 56,
+            "offsetY": 153,
+            "scale": 1.31,
             "flipX": true,
             "shadowDepth": 65,
             "customBgHint": ""
-          },
-          "door_23": {
-            "offsetX": 108,
-            "offsetY": 217,
-            "scale": 1.49,
-            "flipX": true,
-            "shadowDepth": 65
           },
           "door_19": {
-            "offsetX": 46,
-            "offsetY": 59,
-            "scale": 0.86,
-            "flipX": true,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_16_1795388201395": {
-            "offsetX": 46,
-            "offsetY": 59,
-            "scale": 0.86,
-            "flipX": true,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_25_1795388271890": {
-            "offsetX": -30,
+            "offsetX": 56,
             "offsetY": 153,
-            "scale": 1.19,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_26_1795388368979": {
-            "offsetX": 69,
-            "offsetY": 56,
-            "scale": 0.98,
+            "scale": 1.31,
             "flipX": true,
-            "shadowDepth": 65
+            "shadowDepth": 65,
+            "customBgHint": ""
           },
-          "door_27_1795388455679": {
-            "offsetX": -42,
-            "offsetY": 104,
-            "scale": 1.01,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_28_1795388495533": {
-            "offsetX": -40,
-            "offsetY": 38,
-            "scale": 0.98,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_21_1795370052697": {
-            "offsetX": -42,
-            "offsetY": 104,
-            "scale": 1.01,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_17_1794956249959": {
-            "offsetX": -42,
-            "offsetY": 104,
-            "scale": 1.01,
+          "door_21_1796687032323": {
+            "offsetX": -19,
+            "offsetY": 56,
+            "scale": 0.92,
             "flipX": false,
             "shadowDepth": 65
           }
@@ -5341,8 +9354,8 @@ window.NPC_DATABASE = {
       }
     },
     {
-      "id": "slot_1795367905137",
-      "name": "4. Сосед 4",
+      "id": "slot_1796609357796",
+      "name": "7. Сосед 7",
       "config": {
         "presetType": "lantern6",
         "bgMode": "auto",
@@ -5350,24 +9363,24 @@ window.NPC_DATABASE = {
         "showLightGizmo": true,
         "views": {
           "front": {
-            "fileHint": "сосед 5.png",
+            "fileHint": "сосед 34.png",
             "crops": {
               "head": {
-                "x1": 0.113,
-                "y1": 0.03,
-                "x2": 0.298,
-                "y2": 0.313
+                "x1": 0.134,
+                "y1": 0.052,
+                "x2": 0.281,
+                "y2": 0.314
               },
               "head_happy": {
-                "x1": 0.275,
-                "y1": 0.498,
-                "x2": 0.422,
-                "y2": 0.777
+                "x1": 0.276,
+                "y1": 0.519,
+                "x2": 0.424,
+                "y2": 0.781
               },
               "head_angry": {
-                "x1": 0.293,
-                "y1": 0.044,
-                "x2": 0.455,
+                "x1": 0.294,
+                "y1": 0.059,
+                "x2": 0.44,
                 "y2": 0.318
               },
               "torso": {
@@ -5403,26 +9416,26 @@ window.NPC_DATABASE = {
             },
             "parts": {
               "head": {
-                "x": 349,
-                "y": 212,
+                "x": 333,
+                "y": 231,
                 "rot": 0,
-                "scale": 0.92,
+                "scale": 0.98,
                 "pivotX": 0.5,
                 "pivotY": 0.88
               },
               "head_happy": {
-                "x": 349,
-                "y": 212,
+                "x": 333,
+                "y": 231,
                 "rot": 0,
-                "scale": 0.92,
+                "scale": 0.96,
                 "pivotX": 0.5,
                 "pivotY": 0.88
               },
               "head_angry": {
-                "x": 349,
-                "y": 212,
+                "x": 333,
+                "y": 231,
                 "rot": 0,
-                "scale": 0.92,
+                "scale": 0.98,
                 "pivotX": 0.5,
                 "pivotY": 0.88
               },
@@ -5435,32 +9448,32 @@ window.NPC_DATABASE = {
                 "pivotY": 0.85
               },
               "rightArm": {
-                "x": 286,
-                "y": 268,
-                "rot": 10,
+                "x": 261,
+                "y": 262,
+                "rot": -2,
                 "scale": 1,
                 "pivotX": 0.55,
                 "pivotY": 0.1
               },
               "leftArm": {
-                "x": 456,
-                "y": 278,
+                "x": 449,
+                "y": 273,
                 "rot": -2,
                 "scale": 1,
                 "pivotX": 0.45,
                 "pivotY": 0.1
               },
               "legs": {
-                "x": 344,
-                "y": 892,
+                "x": 338,
+                "y": 862,
                 "rot": 0,
-                "scale": 1.22,
+                "scale": 1.2,
                 "pivotX": 0.5,
                 "pivotY": 0.92
               },
               "prop": {
-                "x": 470,
-                "y": 579,
+                "x": 468,
+                "y": 580,
                 "rot": -2,
                 "scale": 1,
                 "pivotX": 0.5,
@@ -5730,21 +9743,21 @@ window.NPC_DATABASE = {
         },
         "crops": {
           "head": {
-            "x1": 0.113,
-            "y1": 0.03,
-            "x2": 0.298,
-            "y2": 0.313
+            "x1": 0.134,
+            "y1": 0.052,
+            "x2": 0.281,
+            "y2": 0.314
           },
           "head_happy": {
-            "x1": 0.275,
-            "y1": 0.498,
-            "x2": 0.422,
-            "y2": 0.777
+            "x1": 0.276,
+            "y1": 0.519,
+            "x2": 0.424,
+            "y2": 0.781
           },
           "head_angry": {
-            "x1": 0.293,
-            "y1": 0.044,
-            "x2": 0.455,
+            "x1": 0.294,
+            "y1": 0.059,
+            "x2": 0.44,
             "y2": 0.318
           },
           "torso": {
@@ -5780,660 +9793,26 @@ window.NPC_DATABASE = {
         },
         "parts": {
           "head": {
-            "x": 349,
-            "y": 212,
+            "x": 333,
+            "y": 231,
             "rot": 0,
-            "scale": 0.92,
+            "scale": 0.98,
             "pivotX": 0.5,
             "pivotY": 0.88
           },
           "head_happy": {
-            "x": 349,
-            "y": 212,
-            "rot": 0,
-            "scale": 0.92,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
-          "head_angry": {
-            "x": 349,
-            "y": 212,
-            "rot": 0,
-            "scale": 0.92,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
-          "torso": {
-            "x": 329,
-            "y": 456,
-            "rot": 0,
-            "scale": 1,
-            "pivotX": 0.5,
-            "pivotY": 0.85
-          },
-          "rightArm": {
-            "x": 286,
-            "y": 268,
-            "rot": 10,
-            "scale": 1,
-            "pivotX": 0.55,
-            "pivotY": 0.1
-          },
-          "leftArm": {
-            "x": 456,
-            "y": 278,
-            "rot": -2,
-            "scale": 1,
-            "pivotX": 0.45,
-            "pivotY": 0.1
-          },
-          "legs": {
-            "x": 344,
-            "y": 892,
-            "rot": 0,
-            "scale": 1.22,
-            "pivotX": 0.5,
-            "pivotY": 0.92
-          },
-          "prop": {
-            "x": 470,
-            "y": 579,
-            "rot": -2,
-            "scale": 1,
-            "pivotX": 0.5,
-            "pivotY": 0.06
-          }
-        },
-        "usePropLayer": true,
-        "propPendulumSwing": true,
-        "leftArmInFrontOfTorso": true,
-        "rightArmInFrontOfTorso": true,
-        "useThreeEmotions": true,
-        "altViewMode": "segmented_sheet",
-        "light": {
-          "attachTo": "prop",
-          "x": 480,
-          "y": 735,
-          "glowRadius": 155,
-          "bgLightRadius": 520,
-          "intensity": 110,
-          "dustRadius": 58,
-          "dustCount": 18,
-          "flickerSpeed": 100
-        },
-        "assignedDoorId": "door_21_1795370052697",
-        "placements": {
-          "rig_editor": {
-            "offsetX": 0,
-            "offsetY": 0,
-            "scale": 1,
-            "flipX": false,
-            "shadowDepth": 0,
-            "customBgHint": ""
-          },
-          "peephole": {
-            "offsetX": 0,
-            "offsetY": 60,
-            "scale": 1.08,
-            "flipX": false,
-            "shadowDepth": 35,
-            "customBgHint": "события/глазок 2.jpg"
-          },
-          "door_peek": {
-            "offsetX": -46,
-            "offsetY": 158,
-            "scale": 1.1,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "hallway": {
-            "offsetX": 0,
-            "offsetY": 30,
-            "scale": 0.86,
-            "flipX": false,
-            "shadowDepth": 25,
-            "customBgHint": "события/подъезд 1/1.jpg"
-          },
-          "apartment": {
-            "offsetX": 0,
-            "offsetY": 35,
-            "scale": 0.9,
-            "flipX": false,
-            "shadowDepth": 20,
-            "customBgHint": ""
-          }
-        },
-        "doorPlacement": {
-          "offsetX": -46,
-          "offsetY": 158,
-          "scale": 1.1,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "fileHint": "сосед 5.png",
-        "doorPlacementsByDoorId": {
-          "door_17_1794956249959": {
-            "offsetX": 0,
-            "offsetY": 45,
-            "scale": 0.92,
-            "flipX": true,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_22": {
-            "offsetX": 45,
-            "offsetY": 90,
-            "scale": 1.1,
-            "flipX": true,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_18_1795369876771": {
-            "offsetX": -28,
-            "offsetY": 70,
-            "scale": 1.4,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_19": {
-            "offsetX": 46,
-            "offsetY": 59,
-            "scale": 0.86,
-            "flipX": true,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_21_1795370052697": {
-            "offsetX": -46,
-            "offsetY": 158,
-            "scale": 1.1,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_19_1795370254104": {
-            "offsetX": -37,
-            "offsetY": 66,
-            "scale": 0.92,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_27_1795388455679": {
-            "offsetX": -37,
-            "offsetY": 66,
-            "scale": 0.92,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_23": {
-            "offsetX": -37,
-            "offsetY": 66,
-            "scale": 0.92,
-            "flipX": false,
-            "shadowDepth": 65
-          }
-        }
-      }
-    },
-    {
-      "id": "slot_1795368528739",
-      "name": "6. Сосед 6",
-      "config": {
-        "presetType": "lantern6",
-        "bgMode": "auto",
-        "bgThreshold": 32,
-        "showLightGizmo": true,
-        "views": {
-          "front": {
-            "fileHint": "сосед 8.png",
-            "crops": {
-              "head": {
-                "x1": 0.11,
-                "y1": 0.03,
-                "x2": 0.298,
-                "y2": 0.355
-              },
-              "head_happy": {
-                "x1": 0.27,
-                "y1": 0.52,
-                "x2": 0.427,
-                "y2": 0.845
-              },
-              "head_angry": {
-                "x1": 0.293,
-                "y1": 0.049,
-                "x2": 0.45,
-                "y2": 0.369
-              },
-              "torso": {
-                "x1": 0.462,
-                "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
-              },
-              "rightArm": {
-                "x1": 0.092,
-                "y1": 0.39,
-                "x2": 0.22,
-                "y2": 0.79
-              },
-              "leftArm": {
-                "x1": 0.722,
-                "y1": 0.115,
-                "x2": 0.825,
-                "y2": 0.562
-              },
-              "legs": {
-                "x1": 0.412,
-                "y1": 0.492,
-                "x2": 0.59,
-                "y2": 0.975
-              },
-              "prop": {
-                "x1": 0.695,
-                "y1": 0.535,
-                "x2": 0.848,
-                "y2": 0.89
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 336,
-                "y": 215,
-                "rot": 0,
-                "scale": 0.96,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 336,
-                "y": 215,
-                "rot": 0,
-                "scale": 0.94,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 336,
-                "y": 215,
-                "rot": 0,
-                "scale": 0.96,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 260,
-                "y": 263,
-                "rot": 2,
-                "scale": 1,
-                "pivotX": 0.55,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 450,
-                "y": 266,
-                "rot": -4,
-                "scale": 1,
-                "pivotX": 0.45,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 337,
-                "y": 902,
-                "rot": 0,
-                "scale": 1.24,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 473,
-                "y": 574,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.06
-              }
-            },
-            "usePropLayer": true,
-            "propPendulumSwing": true,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": true,
-            "rightArmInFrontOfTorso": true,
-            "useThreeEmotions": true,
-            "altViewMode": "segmented_sheet"
-          },
-          "side": {
-            "fileHint": "",
-            "crops": {
-              "head": {
-                "x1": 0.11,
-                "y1": 0.03,
-                "x2": 0.298,
-                "y2": 0.355
-              },
-              "head_happy": {
-                "x1": 0.298,
-                "y1": 0.03,
-                "x2": 0.455,
-                "y2": 0.355
-              },
-              "head_angry": {
-                "x1": 0.298,
-                "y1": 0.36,
-                "x2": 0.455,
-                "y2": 0.68
-              },
-              "torso": {
-                "x1": 0.462,
-                "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
-              },
-              "rightArm": {
-                "x1": 0.092,
-                "y1": 0.39,
-                "x2": 0.22,
-                "y2": 0.79
-              },
-              "leftArm": {
-                "x1": 0.722,
-                "y1": 0.115,
-                "x2": 0.825,
-                "y2": 0.562
-              },
-              "legs": {
-                "x1": 0.412,
-                "y1": 0.492,
-                "x2": 0.59,
-                "y2": 0.975
-              },
-              "prop": {
-                "x1": 0.695,
-                "y1": 0.535,
-                "x2": 0.848,
-                "y2": 0.89
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 265,
-                "y": 252,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.55,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 433,
-                "y": 262,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.45,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 338,
-                "y": 862,
-                "rot": 0,
-                "scale": 1.2,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 449,
-                "y": 567,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.06
-              }
-            },
-            "usePropLayer": true,
-            "propPendulumSwing": true,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": true,
-            "rightArmInFrontOfTorso": false,
-            "useThreeEmotions": false,
-            "altViewMode": "segmented_sheet"
-          },
-          "back": {
-            "fileHint": "",
-            "crops": {
-              "head": {
-                "x1": 0.11,
-                "y1": 0.03,
-                "x2": 0.298,
-                "y2": 0.355
-              },
-              "head_happy": {
-                "x1": 0.298,
-                "y1": 0.03,
-                "x2": 0.455,
-                "y2": 0.355
-              },
-              "head_angry": {
-                "x1": 0.298,
-                "y1": 0.36,
-                "x2": 0.455,
-                "y2": 0.68
-              },
-              "torso": {
-                "x1": 0.462,
-                "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
-              },
-              "rightArm": {
-                "x1": 0.092,
-                "y1": 0.39,
-                "x2": 0.22,
-                "y2": 0.79
-              },
-              "leftArm": {
-                "x1": 0.722,
-                "y1": 0.115,
-                "x2": 0.825,
-                "y2": 0.562
-              },
-              "legs": {
-                "x1": 0.412,
-                "y1": 0.492,
-                "x2": 0.59,
-                "y2": 0.975
-              },
-              "prop": {
-                "x1": 0.695,
-                "y1": 0.535,
-                "x2": 0.848,
-                "y2": 0.89
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 265,
-                "y": 252,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.55,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 433,
-                "y": 262,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.45,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 338,
-                "y": 862,
-                "rot": 0,
-                "scale": 1.2,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 449,
-                "y": 567,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.06
-              }
-            },
-            "usePropLayer": true,
-            "propPendulumSwing": true,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": false,
-            "rightArmInFrontOfTorso": false,
-            "useThreeEmotions": false,
-            "altViewMode": "segmented_sheet"
-          }
-        },
-        "crops": {
-          "head": {
-            "x1": 0.11,
-            "y1": 0.03,
-            "x2": 0.298,
-            "y2": 0.355
-          },
-          "head_happy": {
-            "x1": 0.27,
-            "y1": 0.52,
-            "x2": 0.427,
-            "y2": 0.845
-          },
-          "head_angry": {
-            "x1": 0.293,
-            "y1": 0.049,
-            "x2": 0.45,
-            "y2": 0.369
-          },
-          "torso": {
-            "x1": 0.462,
-            "y1": 0.04,
-            "x2": 0.622,
-            "y2": 0.482
-          },
-          "rightArm": {
-            "x1": 0.092,
-            "y1": 0.39,
-            "x2": 0.22,
-            "y2": 0.79
-          },
-          "leftArm": {
-            "x1": 0.722,
-            "y1": 0.115,
-            "x2": 0.825,
-            "y2": 0.562
-          },
-          "legs": {
-            "x1": 0.412,
-            "y1": 0.492,
-            "x2": 0.59,
-            "y2": 0.975
-          },
-          "prop": {
-            "x1": 0.695,
-            "y1": 0.535,
-            "x2": 0.848,
-            "y2": 0.89
-          }
-        },
-        "parts": {
-          "head": {
-            "x": 336,
-            "y": 215,
+            "x": 333,
+            "y": 231,
             "rot": 0,
             "scale": 0.96,
             "pivotX": 0.5,
             "pivotY": 0.88
           },
-          "head_happy": {
-            "x": 336,
-            "y": 215,
-            "rot": 0,
-            "scale": 0.94,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
           "head_angry": {
-            "x": 336,
-            "y": 215,
+            "x": 333,
+            "y": 231,
             "rot": 0,
-            "scale": 0.96,
+            "scale": 0.98,
             "pivotX": 0.5,
             "pivotY": 0.88
           },
@@ -6446,675 +9825,32 @@ window.NPC_DATABASE = {
             "pivotY": 0.85
           },
           "rightArm": {
-            "x": 260,
-            "y": 263,
-            "rot": 2,
-            "scale": 1,
-            "pivotX": 0.55,
-            "pivotY": 0.1
-          },
-          "leftArm": {
-            "x": 450,
-            "y": 266,
-            "rot": -4,
-            "scale": 1,
-            "pivotX": 0.45,
-            "pivotY": 0.1
-          },
-          "legs": {
-            "x": 337,
-            "y": 902,
-            "rot": 0,
-            "scale": 1.24,
-            "pivotX": 0.5,
-            "pivotY": 0.92
-          },
-          "prop": {
-            "x": 473,
-            "y": 574,
-            "rot": -2,
-            "scale": 1,
-            "pivotX": 0.5,
-            "pivotY": 0.06
-          }
-        },
-        "usePropLayer": true,
-        "propPendulumSwing": true,
-        "leftArmInFrontOfTorso": true,
-        "rightArmInFrontOfTorso": true,
-        "useThreeEmotions": true,
-        "altViewMode": "segmented_sheet",
-        "light": {
-          "attachTo": "prop",
-          "x": 480,
-          "y": 739,
-          "glowRadius": 155,
-          "bgLightRadius": 520,
-          "intensity": 110,
-          "dustRadius": 58,
-          "dustCount": 18,
-          "flickerSpeed": 100
-        },
-        "assignedDoorId": "door_26_1795388368979",
-        "placements": {
-          "rig_editor": {
-            "offsetX": 0,
-            "offsetY": 0,
-            "scale": 1,
-            "flipX": false,
-            "shadowDepth": 0,
-            "customBgHint": ""
-          },
-          "peephole": {
-            "offsetX": 0,
-            "offsetY": 60,
-            "scale": 1.08,
-            "flipX": false,
-            "shadowDepth": 35,
-            "customBgHint": "события/глазок 2.jpg"
-          },
-          "door_peek": {
-            "offsetX": 42,
-            "offsetY": 115,
-            "scale": 1.07,
-            "flipX": true,
-            "shadowDepth": 65
-          },
-          "hallway": {
-            "offsetX": 0,
-            "offsetY": 30,
-            "scale": 0.86,
-            "flipX": false,
-            "shadowDepth": 25,
-            "customBgHint": "события/подъезд 1/1.jpg"
-          },
-          "apartment": {
-            "offsetX": 0,
-            "offsetY": 35,
-            "scale": 0.9,
-            "flipX": false,
-            "shadowDepth": 20,
-            "customBgHint": ""
-          }
-        },
-        "doorPlacement": {
-          "offsetX": 42,
-          "offsetY": 115,
-          "scale": 1.07,
-          "flipX": true,
-          "shadowDepth": 65
-        },
-        "fileHint": "сосед 8.png",
-        "doorPlacementsByDoorId": {
-          "door_22": {
-            "offsetX": 0,
-            "offsetY": 45,
-            "scale": 0.92,
-            "flipX": true,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_19_1795370254104": {
-            "offsetX": 0,
-            "offsetY": 45,
-            "scale": 0.92,
-            "flipX": true,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_21_1795370052697": {
-            "offsetX": 0,
-            "offsetY": 45,
-            "scale": 0.92,
-            "flipX": true,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_23": {
-            "offsetX": 0,
-            "offsetY": 45,
-            "scale": 0.92,
-            "flipX": true,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_18_1795369876771": {
-            "offsetX": -26,
-            "offsetY": 146,
-            "scale": 1.22,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_19": {
-            "offsetX": 46,
-            "offsetY": 59,
-            "scale": 0.86,
-            "flipX": true,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_17_1794956249959": {
-            "offsetX": -26,
-            "offsetY": 146,
-            "scale": 1.22,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_27_1795388455679": {
-            "offsetX": -26,
-            "offsetY": 146,
-            "scale": 1.22,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_26_1795388368979": {
-            "offsetX": 42,
-            "offsetY": 115,
-            "scale": 1.07,
-            "flipX": true,
-            "shadowDepth": 65
-          }
-        }
-      }
-    },
-    {
-      "id": "slot_1795368678082",
-      "name": "7. Сосед 7",
-      "config": {
-        "presetType": "lantern6",
-        "bgMode": "auto",
-        "bgThreshold": 32,
-        "showLightGizmo": true,
-        "views": {
-          "front": {
-            "fileHint": "сосед 9.png",
-            "crops": {
-              "head": {
-                "x1": 0.116,
-                "y1": 0.03,
-                "x2": 0.298,
-                "y2": 0.313
-              },
-              "head_happy": {
-                "x1": 0.29,
-                "y1": 0.524,
-                "x2": 0.432,
-                "y2": 0.792
-              },
-              "head_angry": {
-                "x1": 0.297,
-                "y1": 0.06,
-                "x2": 0.453,
-                "y2": 0.313
-              },
-              "torso": {
-                "x1": 0.462,
-                "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
-              },
-              "rightArm": {
-                "x1": 0.092,
-                "y1": 0.39,
-                "x2": 0.22,
-                "y2": 0.79
-              },
-              "leftArm": {
-                "x1": 0.722,
-                "y1": 0.115,
-                "x2": 0.825,
-                "y2": 0.562
-              },
-              "legs": {
-                "x1": 0.43,
-                "y1": 0.492,
-                "x2": 0.578,
-                "y2": 0.981
-              },
-              "prop": {
-                "x1": 0.695,
-                "y1": 0.535,
-                "x2": 0.848,
-                "y2": 0.89
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 335,
-                "y": 208,
-                "rot": 0,
-                "scale": 0.92,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 335,
-                "y": 208,
-                "rot": 0,
-                "scale": 0.92,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 335,
-                "y": 208,
-                "rot": 0,
-                "scale": 0.92,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 265,
-                "y": 252,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.55,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 433,
-                "y": 262,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.45,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 331,
-                "y": 866,
-                "rot": 0,
-                "scale": 1.22,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 444,
-                "y": 566,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.06
-              }
-            },
-            "usePropLayer": true,
-            "propPendulumSwing": true,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": true,
-            "rightArmInFrontOfTorso": true,
-            "useThreeEmotions": true,
-            "altViewMode": "segmented_sheet"
-          },
-          "side": {
-            "fileHint": "",
-            "crops": {
-              "head": {
-                "x1": 0.11,
-                "y1": 0.03,
-                "x2": 0.298,
-                "y2": 0.355
-              },
-              "head_happy": {
-                "x1": 0.298,
-                "y1": 0.03,
-                "x2": 0.455,
-                "y2": 0.355
-              },
-              "head_angry": {
-                "x1": 0.298,
-                "y1": 0.36,
-                "x2": 0.455,
-                "y2": 0.68
-              },
-              "torso": {
-                "x1": 0.462,
-                "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
-              },
-              "rightArm": {
-                "x1": 0.092,
-                "y1": 0.39,
-                "x2": 0.22,
-                "y2": 0.79
-              },
-              "leftArm": {
-                "x1": 0.722,
-                "y1": 0.115,
-                "x2": 0.825,
-                "y2": 0.562
-              },
-              "legs": {
-                "x1": 0.412,
-                "y1": 0.492,
-                "x2": 0.59,
-                "y2": 0.975
-              },
-              "prop": {
-                "x1": 0.695,
-                "y1": 0.535,
-                "x2": 0.848,
-                "y2": 0.89
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 265,
-                "y": 252,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.55,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 433,
-                "y": 262,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.45,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 338,
-                "y": 862,
-                "rot": 0,
-                "scale": 1.2,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 449,
-                "y": 567,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.06
-              }
-            },
-            "usePropLayer": true,
-            "propPendulumSwing": true,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": true,
-            "rightArmInFrontOfTorso": false,
-            "useThreeEmotions": false,
-            "altViewMode": "segmented_sheet"
-          },
-          "back": {
-            "fileHint": "",
-            "crops": {
-              "head": {
-                "x1": 0.11,
-                "y1": 0.03,
-                "x2": 0.298,
-                "y2": 0.355
-              },
-              "head_happy": {
-                "x1": 0.298,
-                "y1": 0.03,
-                "x2": 0.455,
-                "y2": 0.355
-              },
-              "head_angry": {
-                "x1": 0.298,
-                "y1": 0.36,
-                "x2": 0.455,
-                "y2": 0.68
-              },
-              "torso": {
-                "x1": 0.462,
-                "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
-              },
-              "rightArm": {
-                "x1": 0.092,
-                "y1": 0.39,
-                "x2": 0.22,
-                "y2": 0.79
-              },
-              "leftArm": {
-                "x1": 0.722,
-                "y1": 0.115,
-                "x2": 0.825,
-                "y2": 0.562
-              },
-              "legs": {
-                "x1": 0.412,
-                "y1": 0.492,
-                "x2": 0.59,
-                "y2": 0.975
-              },
-              "prop": {
-                "x1": 0.695,
-                "y1": 0.535,
-                "x2": 0.848,
-                "y2": 0.89
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 265,
-                "y": 252,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.55,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 433,
-                "y": 262,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.45,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 338,
-                "y": 862,
-                "rot": 0,
-                "scale": 1.2,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 449,
-                "y": 567,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.06
-              }
-            },
-            "usePropLayer": true,
-            "propPendulumSwing": true,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": false,
-            "rightArmInFrontOfTorso": false,
-            "useThreeEmotions": false,
-            "altViewMode": "segmented_sheet"
-          }
-        },
-        "crops": {
-          "head": {
-            "x1": 0.116,
-            "y1": 0.03,
-            "x2": 0.298,
-            "y2": 0.313
-          },
-          "head_happy": {
-            "x1": 0.29,
-            "y1": 0.524,
-            "x2": 0.432,
-            "y2": 0.792
-          },
-          "head_angry": {
-            "x1": 0.297,
-            "y1": 0.06,
-            "x2": 0.453,
-            "y2": 0.313
-          },
-          "torso": {
-            "x1": 0.462,
-            "y1": 0.04,
-            "x2": 0.622,
-            "y2": 0.482
-          },
-          "rightArm": {
-            "x1": 0.092,
-            "y1": 0.39,
-            "x2": 0.22,
-            "y2": 0.79
-          },
-          "leftArm": {
-            "x1": 0.722,
-            "y1": 0.115,
-            "x2": 0.825,
-            "y2": 0.562
-          },
-          "legs": {
-            "x1": 0.43,
-            "y1": 0.492,
-            "x2": 0.578,
-            "y2": 0.981
-          },
-          "prop": {
-            "x1": 0.695,
-            "y1": 0.535,
-            "x2": 0.848,
-            "y2": 0.89
-          }
-        },
-        "parts": {
-          "head": {
-            "x": 335,
-            "y": 208,
-            "rot": 0,
-            "scale": 0.92,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
-          "head_happy": {
-            "x": 335,
-            "y": 208,
-            "rot": 0,
-            "scale": 0.92,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
-          "head_angry": {
-            "x": 335,
-            "y": 208,
-            "rot": 0,
-            "scale": 0.92,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
-          "torso": {
-            "x": 329,
-            "y": 456,
-            "rot": 0,
-            "scale": 1,
-            "pivotX": 0.5,
-            "pivotY": 0.85
-          },
-          "rightArm": {
-            "x": 265,
-            "y": 252,
-            "rot": -2,
-            "scale": 1,
-            "pivotX": 0.55,
-            "pivotY": 0.1
-          },
-          "leftArm": {
-            "x": 433,
+            "x": 261,
             "y": 262,
             "rot": -2,
             "scale": 1,
+            "pivotX": 0.55,
+            "pivotY": 0.1
+          },
+          "leftArm": {
+            "x": 449,
+            "y": 273,
+            "rot": -2,
+            "scale": 1,
             "pivotX": 0.45,
             "pivotY": 0.1
           },
           "legs": {
-            "x": 331,
-            "y": 866,
+            "x": 338,
+            "y": 862,
             "rot": 0,
-            "scale": 1.22,
+            "scale": 1.2,
             "pivotX": 0.5,
             "pivotY": 0.92
           },
           "prop": {
-            "x": 444,
-            "y": 566,
+            "x": 468,
+            "y": 580,
             "rot": -2,
             "scale": 1,
             "pivotX": 0.5,
@@ -7129,8 +9865,8 @@ window.NPC_DATABASE = {
         "altViewMode": "segmented_sheet",
         "light": {
           "attachTo": "prop",
-          "x": 464,
-          "y": 724,
+          "x": 480,
+          "y": 742,
           "glowRadius": 155,
           "bgLightRadius": 520,
           "intensity": 110,
@@ -7157,10 +9893,10 @@ window.NPC_DATABASE = {
             "customBgHint": "события/глазок 2.jpg"
           },
           "door_peek": {
-            "offsetX": -63,
-            "offsetY": 214,
-            "scale": 1.46,
-            "flipX": false,
+            "offsetX": 27,
+            "offsetY": 116,
+            "scale": 1.28,
+            "flipX": true,
             "shadowDepth": 65,
             "customBgHint": ""
           },
@@ -7182,65 +9918,28 @@ window.NPC_DATABASE = {
           }
         },
         "doorPlacement": {
-          "offsetX": -63,
-          "offsetY": 214,
-          "scale": 1.46,
-          "flipX": false,
+          "offsetX": 27,
+          "offsetY": 116,
+          "scale": 1.28,
+          "flipX": true,
           "shadowDepth": 65,
           "customBgHint": ""
         },
-        "fileHint": "сосед 9.png",
+        "fileHint": "сосед 34.png",
         "doorPlacementsByDoorId": {
-          "door_22": {
-            "offsetX": 0,
-            "offsetY": 45,
-            "scale": 0.92,
+          "door_23": {
+            "offsetX": 27,
+            "offsetY": 116,
+            "scale": 1.28,
             "flipX": true,
             "shadowDepth": 65,
             "customBgHint": ""
           },
-          "door_23": {
-            "offsetX": -63,
-            "offsetY": 214,
-            "scale": 1.46,
-            "flipX": false,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_19_1795370254104": {
-            "offsetX": -56,
+          "door_21_1796687032323": {
+            "offsetX": 28,
             "offsetY": 105,
-            "scale": 1.1,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_18_1795369876771": {
-            "offsetX": -56,
-            "offsetY": 105,
-            "scale": 1.1,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_23_1795370216264": {
-            "offsetX": 0,
-            "offsetY": 45,
-            "scale": 0.92,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "door_26_1795388368979": {
-            "offsetX": -63,
-            "offsetY": 214,
-            "scale": 1.46,
-            "flipX": false,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_25_1795388271890": {
-            "offsetX": -63,
-            "offsetY": 214,
-            "scale": 1.46,
-            "flipX": false,
+            "scale": 1.25,
+            "flipX": true,
             "shadowDepth": 65,
             "customBgHint": ""
           }
@@ -7248,7 +9947,7 @@ window.NPC_DATABASE = {
       }
     },
     {
-      "id": "slot_1795369084186",
+      "id": "slot_1796609360326",
       "name": "8. Сосед 8",
       "config": {
         "presetType": "lantern6",
@@ -7257,31 +9956,31 @@ window.NPC_DATABASE = {
         "showLightGizmo": true,
         "views": {
           "front": {
-            "fileHint": "сосед 10.png",
+            "fileHint": "сосед 12.png",
             "crops": {
               "head": {
-                "x1": 0.11,
-                "y1": 0.03,
-                "x2": 0.298,
-                "y2": 0.355
+                "x1": 0.153,
+                "y1": 0.035,
+                "x2": 0.267,
+                "y2": 0.329
               },
               "head_happy": {
-                "x1": 0.276,
-                "y1": 0.551,
-                "x2": 0.433,
-                "y2": 0.876
+                "x1": 0.302,
+                "y1": 0.511,
+                "x2": 0.42,
+                "y2": 0.802
               },
               "head_angry": {
-                "x1": 0.283,
-                "y1": 0.195,
-                "x2": 0.44,
-                "y2": 0.515
+                "x1": 0.312,
+                "y1": 0.043,
+                "x2": 0.425,
+                "y2": 0.333
               },
               "torso": {
                 "x1": 0.462,
                 "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
+                "x2": 0.662,
+                "y2": 0.496
               },
               "rightArm": {
                 "x1": 0.092,
@@ -7310,26 +10009,26 @@ window.NPC_DATABASE = {
             },
             "parts": {
               "head": {
-                "x": 332,
-                "y": 257,
+                "x": 330,
+                "y": 216,
+                "rot": 0,
+                "scale": 0.98,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 330,
+                "y": 216,
                 "rot": 0,
                 "scale": 0.96,
                 "pivotX": 0.5,
                 "pivotY": 0.88
               },
-              "head_happy": {
-                "x": 332,
-                "y": 257,
-                "rot": 0,
-                "scale": 0.96,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
               "head_angry": {
-                "x": 332,
-                "y": 257,
+                "x": 330,
+                "y": 216,
                 "rot": 0,
-                "scale": 0.96,
+                "scale": 0.98,
                 "pivotX": 0.5,
                 "pivotY": 0.88
               },
@@ -7342,620 +10041,16 @@ window.NPC_DATABASE = {
                 "pivotY": 0.85
               },
               "rightArm": {
-                "x": 263,
-                "y": 256,
-                "rot": 2,
-                "scale": 1,
-                "pivotX": 0.55,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 438,
-                "y": 262,
-                "rot": -4,
-                "scale": 1,
-                "pivotX": 0.45,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 326,
-                "y": 910,
-                "rot": 0,
-                "scale": 1.26,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 466,
-                "y": 567,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.06
-              }
-            },
-            "usePropLayer": true,
-            "propPendulumSwing": true,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": true,
-            "rightArmInFrontOfTorso": true,
-            "useThreeEmotions": true,
-            "altViewMode": "segmented_sheet"
-          },
-          "side": {
-            "fileHint": "",
-            "crops": {
-              "head": {
-                "x1": 0.11,
-                "y1": 0.03,
-                "x2": 0.298,
-                "y2": 0.355
-              },
-              "head_happy": {
-                "x1": 0.298,
-                "y1": 0.03,
-                "x2": 0.455,
-                "y2": 0.355
-              },
-              "head_angry": {
-                "x1": 0.298,
-                "y1": 0.36,
-                "x2": 0.455,
-                "y2": 0.68
-              },
-              "torso": {
-                "x1": 0.462,
-                "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
-              },
-              "rightArm": {
-                "x1": 0.092,
-                "y1": 0.39,
-                "x2": 0.22,
-                "y2": 0.79
-              },
-              "leftArm": {
-                "x1": 0.722,
-                "y1": 0.115,
-                "x2": 0.825,
-                "y2": 0.562
-              },
-              "legs": {
-                "x1": 0.412,
-                "y1": 0.492,
-                "x2": 0.59,
-                "y2": 0.975
-              },
-              "prop": {
-                "x1": 0.695,
-                "y1": 0.535,
-                "x2": 0.848,
-                "y2": 0.89
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 265,
-                "y": 252,
+                "x": 235,
+                "y": 259,
                 "rot": -2,
                 "scale": 1,
                 "pivotX": 0.55,
                 "pivotY": 0.1
               },
               "leftArm": {
-                "x": 433,
-                "y": 262,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.45,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 338,
-                "y": 862,
-                "rot": 0,
-                "scale": 1.2,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 449,
-                "y": 567,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.06
-              }
-            },
-            "usePropLayer": true,
-            "propPendulumSwing": true,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": true,
-            "rightArmInFrontOfTorso": false,
-            "useThreeEmotions": false,
-            "altViewMode": "segmented_sheet"
-          },
-          "back": {
-            "fileHint": "",
-            "crops": {
-              "head": {
-                "x1": 0.11,
-                "y1": 0.03,
-                "x2": 0.298,
-                "y2": 0.355
-              },
-              "head_happy": {
-                "x1": 0.298,
-                "y1": 0.03,
-                "x2": 0.455,
-                "y2": 0.355
-              },
-              "head_angry": {
-                "x1": 0.298,
-                "y1": 0.36,
-                "x2": 0.455,
-                "y2": 0.68
-              },
-              "torso": {
-                "x1": 0.462,
-                "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
-              },
-              "rightArm": {
-                "x1": 0.092,
-                "y1": 0.39,
-                "x2": 0.22,
-                "y2": 0.79
-              },
-              "leftArm": {
-                "x1": 0.722,
-                "y1": 0.115,
-                "x2": 0.825,
-                "y2": 0.562
-              },
-              "legs": {
-                "x1": 0.412,
-                "y1": 0.492,
-                "x2": 0.59,
-                "y2": 0.975
-              },
-              "prop": {
-                "x1": 0.695,
-                "y1": 0.535,
-                "x2": 0.848,
-                "y2": 0.89
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 326,
-                "y": 216,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 265,
-                "y": 252,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.55,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 433,
-                "y": 262,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.45,
-                "pivotY": 0.1
-              },
-              "legs": {
-                "x": 338,
-                "y": 862,
-                "rot": 0,
-                "scale": 1.2,
-                "pivotX": 0.5,
-                "pivotY": 0.92
-              },
-              "prop": {
-                "x": 449,
-                "y": 567,
-                "rot": -2,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.06
-              }
-            },
-            "usePropLayer": true,
-            "propPendulumSwing": true,
-            "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": false,
-            "rightArmInFrontOfTorso": false,
-            "useThreeEmotions": false,
-            "altViewMode": "segmented_sheet"
-          }
-        },
-        "crops": {
-          "head": {
-            "x1": 0.11,
-            "y1": 0.03,
-            "x2": 0.298,
-            "y2": 0.355
-          },
-          "head_happy": {
-            "x1": 0.276,
-            "y1": 0.551,
-            "x2": 0.433,
-            "y2": 0.876
-          },
-          "head_angry": {
-            "x1": 0.283,
-            "y1": 0.195,
-            "x2": 0.44,
-            "y2": 0.515
-          },
-          "torso": {
-            "x1": 0.462,
-            "y1": 0.04,
-            "x2": 0.622,
-            "y2": 0.482
-          },
-          "rightArm": {
-            "x1": 0.092,
-            "y1": 0.39,
-            "x2": 0.22,
-            "y2": 0.79
-          },
-          "leftArm": {
-            "x1": 0.722,
-            "y1": 0.115,
-            "x2": 0.825,
-            "y2": 0.562
-          },
-          "legs": {
-            "x1": 0.412,
-            "y1": 0.492,
-            "x2": 0.59,
-            "y2": 0.975
-          },
-          "prop": {
-            "x1": 0.695,
-            "y1": 0.535,
-            "x2": 0.848,
-            "y2": 0.89
-          }
-        },
-        "parts": {
-          "head": {
-            "x": 332,
-            "y": 257,
-            "rot": 0,
-            "scale": 0.96,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
-          "head_happy": {
-            "x": 332,
-            "y": 257,
-            "rot": 0,
-            "scale": 0.96,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
-          "head_angry": {
-            "x": 332,
-            "y": 257,
-            "rot": 0,
-            "scale": 0.96,
-            "pivotX": 0.5,
-            "pivotY": 0.88
-          },
-          "torso": {
-            "x": 329,
-            "y": 456,
-            "rot": 0,
-            "scale": 1,
-            "pivotX": 0.5,
-            "pivotY": 0.85
-          },
-          "rightArm": {
-            "x": 263,
-            "y": 256,
-            "rot": 2,
-            "scale": 1,
-            "pivotX": 0.55,
-            "pivotY": 0.1
-          },
-          "leftArm": {
-            "x": 438,
-            "y": 262,
-            "rot": -4,
-            "scale": 1,
-            "pivotX": 0.45,
-            "pivotY": 0.1
-          },
-          "legs": {
-            "x": 326,
-            "y": 910,
-            "rot": 0,
-            "scale": 1.26,
-            "pivotX": 0.5,
-            "pivotY": 0.92
-          },
-          "prop": {
-            "x": 466,
-            "y": 567,
-            "rot": -2,
-            "scale": 1,
-            "pivotX": 0.5,
-            "pivotY": 0.06
-          }
-        },
-        "usePropLayer": true,
-        "propPendulumSwing": true,
-        "leftArmInFrontOfTorso": true,
-        "rightArmInFrontOfTorso": true,
-        "useThreeEmotions": true,
-        "altViewMode": "segmented_sheet",
-        "light": {
-          "attachTo": "prop",
-          "x": 481,
-          "y": 724,
-          "glowRadius": 155,
-          "bgLightRadius": 520,
-          "intensity": 110,
-          "dustRadius": 58,
-          "dustCount": 18,
-          "flickerSpeed": 100
-        },
-        "assignedDoorId": "door_28_1795388495533",
-        "placements": {
-          "rig_editor": {
-            "offsetX": 0,
-            "offsetY": 0,
-            "scale": 1,
-            "flipX": false,
-            "shadowDepth": 0,
-            "customBgHint": ""
-          },
-          "peephole": {
-            "offsetX": 0,
-            "offsetY": 60,
-            "scale": 1.08,
-            "flipX": false,
-            "shadowDepth": 35,
-            "customBgHint": "события/глазок 2.jpg"
-          },
-          "door_peek": {
-            "offsetX": -40,
-            "offsetY": 45,
-            "scale": 1.01,
-            "flipX": false,
-            "shadowDepth": 65
-          },
-          "hallway": {
-            "offsetX": 0,
-            "offsetY": 30,
-            "scale": 0.86,
-            "flipX": false,
-            "shadowDepth": 25,
-            "customBgHint": "события/подъезд 1/1.jpg"
-          },
-          "apartment": {
-            "offsetX": 0,
-            "offsetY": 35,
-            "scale": 0.9,
-            "flipX": false,
-            "shadowDepth": 20,
-            "customBgHint": ""
-          }
-        },
-        "doorPlacement": {
-          "offsetX": -40,
-          "offsetY": 45,
-          "scale": 1.01,
-          "flipX": false,
-          "shadowDepth": 65
-        },
-        "fileHint": "сосед 10.png",
-        "doorPlacementsByDoorId": {
-          "door_22": {
-            "offsetX": 8,
-            "offsetY": 41,
-            "scale": 0.92,
-            "flipX": true,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_23": {
-            "offsetX": 70,
-            "offsetY": 264,
-            "scale": 1.55,
-            "flipX": true,
-            "shadowDepth": 65
-          },
-          "door_19_1795370254104": {
-            "offsetX": 70,
-            "offsetY": 264,
-            "scale": 1.55,
-            "flipX": true,
-            "shadowDepth": 65
-          },
-          "door_28_1795388495533": {
-            "offsetX": -40,
-            "offsetY": 45,
-            "scale": 1.01,
-            "flipX": false,
-            "shadowDepth": 65
-          }
-        }
-      }
-    },
-    {
-      "id": "slot_1795388591508",
-      "name": "7. Сосед 7",
-      "config": {
-        "presetType": "lantern6",
-        "bgMode": "auto",
-        "bgThreshold": 32,
-        "showLightGizmo": true,
-        "views": {
-          "front": {
-            "fileHint": "сосед 3.png",
-            "crops": {
-              "head": {
-                "x1": 0.11,
-                "y1": 0.03,
-                "x2": 0.298,
-                "y2": 0.355
-              },
-              "head_happy": {
-                "x1": 0.269,
-                "y1": 0.502,
-                "x2": 0.426,
-                "y2": 0.827
-              },
-              "head_angry": {
-                "x1": 0.294,
-                "y1": 0.034,
-                "x2": 0.451,
-                "y2": 0.354
-              },
-              "torso": {
-                "x1": 0.462,
-                "y1": 0.04,
-                "x2": 0.622,
-                "y2": 0.482
-              },
-              "rightArm": {
-                "x1": 0.092,
-                "y1": 0.39,
-                "x2": 0.22,
-                "y2": 0.79
-              },
-              "leftArm": {
-                "x1": 0.722,
-                "y1": 0.115,
-                "x2": 0.825,
-                "y2": 0.562
-              },
-              "legs": {
-                "x1": 0.412,
-                "y1": 0.492,
-                "x2": 0.59,
-                "y2": 0.975
-              },
-              "prop": {
-                "x1": 0.695,
-                "y1": 0.535,
-                "x2": 0.848,
-                "y2": 0.89
-              }
-            },
-            "parts": {
-              "head": {
-                "x": 342,
-                "y": 256,
-                "rot": 0,
-                "scale": 0.94,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_happy": {
-                "x": 342,
-                "y": 256,
-                "rot": 0,
-                "scale": 0.94,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "head_angry": {
-                "x": 342,
-                "y": 256,
-                "rot": 0,
-                "scale": 0.94,
-                "pivotX": 0.5,
-                "pivotY": 0.88
-              },
-              "torso": {
-                "x": 329,
-                "y": 456,
-                "rot": 0,
-                "scale": 1,
-                "pivotX": 0.5,
-                "pivotY": 0.85
-              },
-              "rightArm": {
-                "x": 260,
-                "y": 261,
-                "rot": 2,
-                "scale": 1,
-                "pivotX": 0.55,
-                "pivotY": 0.1
-              },
-              "leftArm": {
-                "x": 456,
-                "y": 254,
+                "x": 454,
+                "y": 239,
                 "rot": -2,
                 "scale": 1,
                 "pivotX": 0.45,
@@ -7971,6 +10066,1799 @@ window.NPC_DATABASE = {
               },
               "prop": {
                 "x": 470,
+                "y": 547,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": true,
+            "useThreeEmotions": true,
+            "altViewMode": "segmented_sheet"
+          },
+          "side": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          },
+          "back": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": false,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          }
+        },
+        "crops": {
+          "head": {
+            "x1": 0.153,
+            "y1": 0.035,
+            "x2": 0.267,
+            "y2": 0.329
+          },
+          "head_happy": {
+            "x1": 0.302,
+            "y1": 0.511,
+            "x2": 0.42,
+            "y2": 0.802
+          },
+          "head_angry": {
+            "x1": 0.312,
+            "y1": 0.043,
+            "x2": 0.425,
+            "y2": 0.333
+          },
+          "torso": {
+            "x1": 0.462,
+            "y1": 0.04,
+            "x2": 0.662,
+            "y2": 0.496
+          },
+          "rightArm": {
+            "x1": 0.092,
+            "y1": 0.39,
+            "x2": 0.22,
+            "y2": 0.79
+          },
+          "leftArm": {
+            "x1": 0.722,
+            "y1": 0.115,
+            "x2": 0.825,
+            "y2": 0.562
+          },
+          "legs": {
+            "x1": 0.412,
+            "y1": 0.492,
+            "x2": 0.59,
+            "y2": 0.975
+          },
+          "prop": {
+            "x1": 0.695,
+            "y1": 0.535,
+            "x2": 0.848,
+            "y2": 0.89
+          }
+        },
+        "parts": {
+          "head": {
+            "x": 330,
+            "y": 216,
+            "rot": 0,
+            "scale": 0.98,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_happy": {
+            "x": 330,
+            "y": 216,
+            "rot": 0,
+            "scale": 0.96,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_angry": {
+            "x": 330,
+            "y": 216,
+            "rot": 0,
+            "scale": 0.98,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "torso": {
+            "x": 329,
+            "y": 456,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.85
+          },
+          "rightArm": {
+            "x": 235,
+            "y": 259,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.55,
+            "pivotY": 0.1
+          },
+          "leftArm": {
+            "x": 454,
+            "y": 239,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.45,
+            "pivotY": 0.1
+          },
+          "legs": {
+            "x": 338,
+            "y": 862,
+            "rot": 0,
+            "scale": 1.2,
+            "pivotX": 0.5,
+            "pivotY": 0.92
+          },
+          "prop": {
+            "x": 470,
+            "y": 547,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.06
+          }
+        },
+        "usePropLayer": true,
+        "propPendulumSwing": true,
+        "leftArmInFrontOfTorso": true,
+        "rightArmInFrontOfTorso": true,
+        "useThreeEmotions": true,
+        "altViewMode": "segmented_sheet",
+        "light": {
+          "attachTo": "prop",
+          "x": 484,
+          "y": 711,
+          "glowRadius": 155,
+          "bgLightRadius": 520,
+          "intensity": 110,
+          "dustRadius": 58,
+          "dustCount": 18,
+          "flickerSpeed": 100
+        },
+        "assignedDoorId": "door_25_1796687267811",
+        "placements": {
+          "rig_editor": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "scale": 1,
+            "flipX": false,
+            "shadowDepth": 0,
+            "customBgHint": ""
+          },
+          "peephole": {
+            "offsetX": 0,
+            "offsetY": 60,
+            "scale": 1.08,
+            "flipX": false,
+            "shadowDepth": 35,
+            "customBgHint": "события/глазок 2.jpg"
+          },
+          "door_peek": {
+            "offsetX": -25,
+            "offsetY": 175,
+            "scale": 1.16,
+            "flipX": false,
+            "shadowDepth": 65
+          },
+          "hallway": {
+            "offsetX": 0,
+            "offsetY": 30,
+            "scale": 0.86,
+            "flipX": false,
+            "shadowDepth": 25,
+            "customBgHint": "события/подъезд 1/1.jpg"
+          },
+          "apartment": {
+            "offsetX": 0,
+            "offsetY": 35,
+            "scale": 0.9,
+            "flipX": false,
+            "shadowDepth": 20,
+            "customBgHint": ""
+          }
+        },
+        "doorPlacement": {
+          "offsetX": -25,
+          "offsetY": 175,
+          "scale": 1.16,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "fileHint": "сосед 12.png",
+        "doorPlacementsByDoorId": {
+          "door_23": {
+            "offsetX": 28,
+            "offsetY": 206,
+            "scale": 1.34,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_25_1796687267811": {
+            "offsetX": -25,
+            "offsetY": 175,
+            "scale": 1.16,
+            "flipX": false,
+            "shadowDepth": 65
+          },
+          "door_28_1796687748118": {
+            "offsetX": 0,
+            "offsetY": 45,
+            "scale": 0.92,
+            "flipX": false,
+            "shadowDepth": 65
+          }
+        }
+      }
+    },
+    {
+      "id": "slot_1796609360452",
+      "name": "9. Сосед 9",
+      "config": {
+        "presetType": "lantern6",
+        "bgMode": "auto",
+        "bgThreshold": 32,
+        "showLightGizmo": true,
+        "views": {
+          "front": {
+            "fileHint": "сосед 4.png",
+            "crops": {
+              "head": {
+                "x1": 0.146,
+                "y1": 0.05,
+                "x2": 0.28,
+                "y2": 0.333
+              },
+              "head_happy": {
+                "x1": 0.285,
+                "y1": 0.509,
+                "x2": 0.427,
+                "y2": 0.795
+              },
+              "head_angry": {
+                "x1": 0.308,
+                "y1": 0.051,
+                "x2": 0.443,
+                "y2": 0.346
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.662,
+                "y2": 0.492
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.726,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.886
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.833,
+                "y1": 0.108,
+                "x2": 0.963,
+                "y2": 0.851
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 330,
+                "y": 233,
+                "rot": 0,
+                "scale": 0.98,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 330,
+                "y": 233,
+                "rot": 0,
+                "scale": 0.96,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 330,
+                "y": 235,
+                "rot": 0,
+                "scale": 0.96,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 249,
+                "y": 261,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 452,
+                "y": 278,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 157,
+                "y": 171,
+                "rot": -42,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": false,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": false,
+            "rightArmInFrontOfTorso": true,
+            "useThreeEmotions": true,
+            "altViewMode": "segmented_sheet"
+          },
+          "side": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          },
+          "back": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": false,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          }
+        },
+        "crops": {
+          "head": {
+            "x1": 0.146,
+            "y1": 0.05,
+            "x2": 0.28,
+            "y2": 0.333
+          },
+          "head_happy": {
+            "x1": 0.285,
+            "y1": 0.509,
+            "x2": 0.427,
+            "y2": 0.795
+          },
+          "head_angry": {
+            "x1": 0.308,
+            "y1": 0.051,
+            "x2": 0.443,
+            "y2": 0.346
+          },
+          "torso": {
+            "x1": 0.462,
+            "y1": 0.04,
+            "x2": 0.662,
+            "y2": 0.492
+          },
+          "rightArm": {
+            "x1": 0.092,
+            "y1": 0.39,
+            "x2": 0.22,
+            "y2": 0.79
+          },
+          "leftArm": {
+            "x1": 0.726,
+            "y1": 0.115,
+            "x2": 0.825,
+            "y2": 0.886
+          },
+          "legs": {
+            "x1": 0.412,
+            "y1": 0.492,
+            "x2": 0.59,
+            "y2": 0.975
+          },
+          "prop": {
+            "x1": 0.833,
+            "y1": 0.108,
+            "x2": 0.963,
+            "y2": 0.851
+          }
+        },
+        "parts": {
+          "head": {
+            "x": 330,
+            "y": 233,
+            "rot": 0,
+            "scale": 0.98,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_happy": {
+            "x": 330,
+            "y": 233,
+            "rot": 0,
+            "scale": 0.96,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_angry": {
+            "x": 330,
+            "y": 235,
+            "rot": 0,
+            "scale": 0.96,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "torso": {
+            "x": 329,
+            "y": 456,
+            "rot": 2,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.85
+          },
+          "rightArm": {
+            "x": 249,
+            "y": 261,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.55,
+            "pivotY": 0.1
+          },
+          "leftArm": {
+            "x": 452,
+            "y": 278,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.45,
+            "pivotY": 0.1
+          },
+          "legs": {
+            "x": 338,
+            "y": 862,
+            "rot": 0,
+            "scale": 1.2,
+            "pivotX": 0.5,
+            "pivotY": 0.92
+          },
+          "prop": {
+            "x": 157,
+            "y": 171,
+            "rot": -42,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.06
+          }
+        },
+        "usePropLayer": true,
+        "propPendulumSwing": true,
+        "leftArmInFrontOfTorso": true,
+        "rightArmInFrontOfTorso": true,
+        "useThreeEmotions": true,
+        "altViewMode": "segmented_sheet",
+        "light": {
+          "attachTo": "prop",
+          "x": 458,
+          "y": 752,
+          "glowRadius": 155,
+          "bgLightRadius": 520,
+          "intensity": 110,
+          "dustRadius": 58,
+          "dustCount": 18,
+          "flickerSpeed": 100
+        },
+        "assignedDoorId": "door_26_1796687422311",
+        "placements": {
+          "rig_editor": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "scale": 1,
+            "flipX": false,
+            "shadowDepth": 0,
+            "customBgHint": ""
+          },
+          "peephole": {
+            "offsetX": 0,
+            "offsetY": 60,
+            "scale": 1.08,
+            "flipX": false,
+            "shadowDepth": 35,
+            "customBgHint": "события/глазок 2.jpg"
+          },
+          "door_peek": {
+            "offsetX": 48,
+            "offsetY": 57,
+            "scale": 0.98,
+            "flipX": false,
+            "shadowDepth": 65
+          },
+          "hallway": {
+            "offsetX": 0,
+            "offsetY": 30,
+            "scale": 0.86,
+            "flipX": false,
+            "shadowDepth": 25,
+            "customBgHint": "события/подъезд 1/1.jpg"
+          },
+          "apartment": {
+            "offsetX": 0,
+            "offsetY": 35,
+            "scale": 0.9,
+            "flipX": false,
+            "shadowDepth": 20,
+            "customBgHint": ""
+          }
+        },
+        "doorPlacement": {
+          "offsetX": 48,
+          "offsetY": 57,
+          "scale": 0.98,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "fileHint": "сосед 4.png",
+        "doorPlacementsByDoorId": {
+          "door_23": {
+            "offsetX": -16,
+            "offsetY": 85,
+            "scale": 1.22,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_25_1796687267811": {
+            "offsetX": -16,
+            "offsetY": 85,
+            "scale": 1.22,
+            "flipX": true,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_26_1796687422311": {
+            "offsetX": 48,
+            "offsetY": 57,
+            "scale": 0.98,
+            "flipX": false,
+            "shadowDepth": 65
+          }
+        }
+      }
+    },
+    {
+      "id": "slot_1796609361326",
+      "name": "10. Сосед 10",
+      "config": {
+        "presetType": "lantern6",
+        "bgMode": "auto",
+        "bgThreshold": 32,
+        "showLightGizmo": true,
+        "views": {
+          "front": {
+            "fileHint": "сосед 30.png",
+            "crops": {
+              "head": {
+                "x1": 0.149,
+                "y1": 0.055,
+                "x2": 0.275,
+                "y2": 0.341
+              },
+              "head_happy": {
+                "x1": 0.282,
+                "y1": 0.525,
+                "x2": 0.413,
+                "y2": 0.796
+              },
+              "head_angry": {
+                "x1": 0.305,
+                "y1": 0.058,
+                "x2": 0.428,
+                "y2": 0.341
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.657,
+                "y2": 0.489
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 330,
+                "y": 235,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 330,
+                "y": 235,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 330,
+                "y": 235,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 247,
+                "y": 270,
+                "rot": 10,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 456,
+                "y": 259,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 333,
+                "y": 870,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 474,
+                "y": 564,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": true,
+            "useThreeEmotions": true,
+            "altViewMode": "segmented_sheet"
+          },
+          "side": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": true,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          },
+          "back": {
+            "fileHint": "",
+            "crops": {
+              "head": {
+                "x1": 0.11,
+                "y1": 0.03,
+                "x2": 0.298,
+                "y2": 0.355
+              },
+              "head_happy": {
+                "x1": 0.298,
+                "y1": 0.03,
+                "x2": 0.455,
+                "y2": 0.355
+              },
+              "head_angry": {
+                "x1": 0.298,
+                "y1": 0.36,
+                "x2": 0.455,
+                "y2": 0.68
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.622,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 326,
+                "y": 216,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 265,
+                "y": 252,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 433,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 449,
+                "y": 567,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.06
+              }
+            },
+            "usePropLayer": true,
+            "propPendulumSwing": true,
+            "headInFrontOfTorso": true,
+            "leftArmInFrontOfTorso": false,
+            "rightArmInFrontOfTorso": false,
+            "useThreeEmotions": false,
+            "altViewMode": "segmented_sheet"
+          }
+        },
+        "crops": {
+          "head": {
+            "x1": 0.149,
+            "y1": 0.055,
+            "x2": 0.275,
+            "y2": 0.341
+          },
+          "head_happy": {
+            "x1": 0.282,
+            "y1": 0.525,
+            "x2": 0.413,
+            "y2": 0.796
+          },
+          "head_angry": {
+            "x1": 0.305,
+            "y1": 0.058,
+            "x2": 0.428,
+            "y2": 0.341
+          },
+          "torso": {
+            "x1": 0.462,
+            "y1": 0.04,
+            "x2": 0.657,
+            "y2": 0.489
+          },
+          "rightArm": {
+            "x1": 0.092,
+            "y1": 0.39,
+            "x2": 0.22,
+            "y2": 0.79
+          },
+          "leftArm": {
+            "x1": 0.722,
+            "y1": 0.115,
+            "x2": 0.825,
+            "y2": 0.562
+          },
+          "legs": {
+            "x1": 0.412,
+            "y1": 0.492,
+            "x2": 0.59,
+            "y2": 0.975
+          },
+          "prop": {
+            "x1": 0.695,
+            "y1": 0.535,
+            "x2": 0.848,
+            "y2": 0.89
+          }
+        },
+        "parts": {
+          "head": {
+            "x": 330,
+            "y": 235,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_happy": {
+            "x": 330,
+            "y": 235,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "head_angry": {
+            "x": 330,
+            "y": 235,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.88
+          },
+          "torso": {
+            "x": 329,
+            "y": 456,
+            "rot": 0,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.85
+          },
+          "rightArm": {
+            "x": 247,
+            "y": 270,
+            "rot": 10,
+            "scale": 1,
+            "pivotX": 0.55,
+            "pivotY": 0.1
+          },
+          "leftArm": {
+            "x": 456,
+            "y": 259,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.45,
+            "pivotY": 0.1
+          },
+          "legs": {
+            "x": 333,
+            "y": 870,
+            "rot": 0,
+            "scale": 1.2,
+            "pivotX": 0.5,
+            "pivotY": 0.92
+          },
+          "prop": {
+            "x": 474,
+            "y": 564,
+            "rot": -2,
+            "scale": 1,
+            "pivotX": 0.5,
+            "pivotY": 0.06
+          }
+        },
+        "usePropLayer": true,
+        "propPendulumSwing": true,
+        "leftArmInFrontOfTorso": true,
+        "rightArmInFrontOfTorso": true,
+        "useThreeEmotions": true,
+        "altViewMode": "segmented_sheet",
+        "light": {
+          "attachTo": "prop",
+          "x": 480,
+          "y": 726,
+          "glowRadius": 155,
+          "bgLightRadius": 520,
+          "intensity": 110,
+          "dustRadius": 58,
+          "dustCount": 18,
+          "flickerSpeed": 100
+        },
+        "assignedDoorId": "door_27_1796687674955",
+        "placements": {
+          "rig_editor": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "scale": 1,
+            "flipX": false,
+            "shadowDepth": 0,
+            "customBgHint": ""
+          },
+          "peephole": {
+            "offsetX": 0,
+            "offsetY": 60,
+            "scale": 1.08,
+            "flipX": false,
+            "shadowDepth": 35,
+            "customBgHint": "события/глазок 2.jpg"
+          },
+          "door_peek": {
+            "offsetX": -29,
+            "offsetY": 115,
+            "scale": 1.01,
+            "flipX": false,
+            "shadowDepth": 65
+          },
+          "hallway": {
+            "offsetX": 0,
+            "offsetY": 30,
+            "scale": 0.86,
+            "flipX": false,
+            "shadowDepth": 25,
+            "customBgHint": "события/подъезд 1/1.jpg"
+          },
+          "apartment": {
+            "offsetX": 0,
+            "offsetY": 35,
+            "scale": 0.9,
+            "flipX": false,
+            "shadowDepth": 20,
+            "customBgHint": ""
+          }
+        },
+        "doorPlacement": {
+          "offsetX": -29,
+          "offsetY": 115,
+          "scale": 1.01,
+          "flipX": false,
+          "shadowDepth": 65
+        },
+        "fileHint": "сосед 30.png",
+        "doorPlacementsByDoorId": {
+          "door_23": {
+            "offsetX": -39,
+            "offsetY": 82,
+            "scale": 1.22,
+            "flipX": false,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_26_1796687422311": {
+            "offsetX": -39,
+            "offsetY": 82,
+            "scale": 1.22,
+            "flipX": false,
+            "shadowDepth": 65,
+            "customBgHint": ""
+          },
+          "door_27_1796687674955": {
+            "offsetX": -29,
+            "offsetY": 115,
+            "scale": 1.01,
+            "flipX": false,
+            "shadowDepth": 65
+          }
+        }
+      }
+    },
+    {
+      "id": "slot_1796609362184",
+      "name": "11. Сосед 11",
+      "config": {
+        "presetType": "lantern6",
+        "bgMode": "auto",
+        "bgThreshold": 32,
+        "showLightGizmo": true,
+        "views": {
+          "front": {
+            "fileHint": "сосед 5.png",
+            "crops": {
+              "head": {
+                "x1": 0.145,
+                "y1": 0.047,
+                "x2": 0.275,
+                "y2": 0.34
+              },
+              "head_happy": {
+                "x1": 0.283,
+                "y1": 0.557,
+                "x2": 0.418,
+                "y2": 0.858
+              },
+              "head_angry": {
+                "x1": 0.29,
+                "y1": 0.215,
+                "x2": 0.419,
+                "y2": 0.505
+              },
+              "torso": {
+                "x1": 0.462,
+                "y1": 0.04,
+                "x2": 0.625,
+                "y2": 0.482
+              },
+              "rightArm": {
+                "x1": 0.092,
+                "y1": 0.39,
+                "x2": 0.22,
+                "y2": 0.79
+              },
+              "leftArm": {
+                "x1": 0.722,
+                "y1": 0.115,
+                "x2": 0.825,
+                "y2": 0.562
+              },
+              "legs": {
+                "x1": 0.412,
+                "y1": 0.492,
+                "x2": 0.59,
+                "y2": 0.975
+              },
+              "prop": {
+                "x1": 0.695,
+                "y1": 0.535,
+                "x2": 0.848,
+                "y2": 0.89
+              }
+            },
+            "parts": {
+              "head": {
+                "x": 327,
+                "y": 246,
+                "rot": 0,
+                "scale": 0.96,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_happy": {
+                "x": 327,
+                "y": 246,
+                "rot": 0,
+                "scale": 0.94,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "head_angry": {
+                "x": 327,
+                "y": 246,
+                "rot": 0,
+                "scale": 0.96,
+                "pivotX": 0.5,
+                "pivotY": 0.88
+              },
+              "torso": {
+                "x": 329,
+                "y": 456,
+                "rot": 0,
+                "scale": 1,
+                "pivotX": 0.5,
+                "pivotY": 0.85
+              },
+              "rightArm": {
+                "x": 259,
+                "y": 258,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.55,
+                "pivotY": 0.1
+              },
+              "leftArm": {
+                "x": 435,
+                "y": 262,
+                "rot": -2,
+                "scale": 1,
+                "pivotX": 0.45,
+                "pivotY": 0.1
+              },
+              "legs": {
+                "x": 338,
+                "y": 862,
+                "rot": 0,
+                "scale": 1.2,
+                "pivotX": 0.5,
+                "pivotY": 0.92
+              },
+              "prop": {
+                "x": 451,
                 "y": 567,
                 "rot": -2,
                 "scale": 1,
@@ -8241,27 +12129,27 @@ window.NPC_DATABASE = {
         },
         "crops": {
           "head": {
-            "x1": 0.11,
-            "y1": 0.03,
-            "x2": 0.298,
-            "y2": 0.355
+            "x1": 0.145,
+            "y1": 0.047,
+            "x2": 0.275,
+            "y2": 0.34
           },
           "head_happy": {
-            "x1": 0.269,
-            "y1": 0.502,
-            "x2": 0.426,
-            "y2": 0.827
+            "x1": 0.283,
+            "y1": 0.557,
+            "x2": 0.418,
+            "y2": 0.858
           },
           "head_angry": {
-            "x1": 0.294,
-            "y1": 0.034,
-            "x2": 0.451,
-            "y2": 0.354
+            "x1": 0.29,
+            "y1": 0.215,
+            "x2": 0.419,
+            "y2": 0.505
           },
           "torso": {
             "x1": 0.462,
             "y1": 0.04,
-            "x2": 0.622,
+            "x2": 0.625,
             "y2": 0.482
           },
           "rightArm": {
@@ -8291,26 +12179,26 @@ window.NPC_DATABASE = {
         },
         "parts": {
           "head": {
-            "x": 342,
-            "y": 256,
+            "x": 327,
+            "y": 246,
             "rot": 0,
-            "scale": 0.94,
+            "scale": 0.96,
             "pivotX": 0.5,
             "pivotY": 0.88
           },
           "head_happy": {
-            "x": 342,
-            "y": 256,
+            "x": 327,
+            "y": 246,
             "rot": 0,
             "scale": 0.94,
             "pivotX": 0.5,
             "pivotY": 0.88
           },
           "head_angry": {
-            "x": 342,
-            "y": 256,
+            "x": 327,
+            "y": 246,
             "rot": 0,
-            "scale": 0.94,
+            "scale": 0.96,
             "pivotX": 0.5,
             "pivotY": 0.88
           },
@@ -8323,16 +12211,16 @@ window.NPC_DATABASE = {
             "pivotY": 0.85
           },
           "rightArm": {
-            "x": 260,
-            "y": 261,
-            "rot": 2,
+            "x": 259,
+            "y": 258,
+            "rot": -2,
             "scale": 1,
             "pivotX": 0.55,
             "pivotY": 0.1
           },
           "leftArm": {
-            "x": 456,
-            "y": 254,
+            "x": 435,
+            "y": 262,
             "rot": -2,
             "scale": 1,
             "pivotX": 0.45,
@@ -8347,7 +12235,7 @@ window.NPC_DATABASE = {
             "pivotY": 0.92
           },
           "prop": {
-            "x": 470,
+            "x": 451,
             "y": 567,
             "rot": -2,
             "scale": 1,
@@ -8363,8 +12251,8 @@ window.NPC_DATABASE = {
         "altViewMode": "segmented_sheet",
         "light": {
           "attachTo": "prop",
-          "x": 477,
-          "y": 726,
+          "x": 464,
+          "y": 724,
           "glowRadius": 155,
           "bgLightRadius": 520,
           "intensity": 110,
@@ -8372,7 +12260,7 @@ window.NPC_DATABASE = {
           "dustCount": 18,
           "flickerSpeed": 100
         },
-        "assignedDoorId": "door_25_1795388271890",
+        "assignedDoorId": "door_28_1796687748118",
         "placements": {
           "rig_editor": {
             "offsetX": 0,
@@ -8391,9 +12279,9 @@ window.NPC_DATABASE = {
             "customBgHint": "события/глазок 2.jpg"
           },
           "door_peek": {
-            "offsetX": -22,
-            "offsetY": 183,
-            "scale": 1.22,
+            "offsetX": -31,
+            "offsetY": 44,
+            "scale": 1.01,
             "flipX": false,
             "shadowDepth": 65
           },
@@ -8415,42 +12303,34 @@ window.NPC_DATABASE = {
           }
         },
         "doorPlacement": {
-          "offsetX": -22,
-          "offsetY": 183,
-          "scale": 1.22,
+          "offsetX": -31,
+          "offsetY": 44,
+          "scale": 1.01,
           "flipX": false,
           "shadowDepth": 65
         },
-        "fileHint": "сосед 3.png",
+        "fileHint": "сосед 5.png",
         "doorPlacementsByDoorId": {
           "door_23": {
-            "offsetX": -44,
-            "offsetY": 237,
-            "scale": 1.46,
-            "flipX": false,
-            "shadowDepth": 65,
-            "customBgHint": ""
-          },
-          "door_26_1795388368979": {
-            "offsetX": 9,
-            "offsetY": 43,
-            "scale": 0.92,
+            "offsetX": 31,
+            "offsetY": 89,
+            "scale": 1.25,
             "flipX": true,
             "shadowDepth": 65,
             "customBgHint": ""
           },
-          "door_28_1795388495533": {
-            "offsetX": -44,
-            "offsetY": 237,
-            "scale": 1.46,
-            "flipX": false,
+          "door_27_1796687674955": {
+            "offsetX": 31,
+            "offsetY": 89,
+            "scale": 1.25,
+            "flipX": true,
             "shadowDepth": 65,
             "customBgHint": ""
           },
-          "door_25_1795388271890": {
-            "offsetX": -22,
-            "offsetY": 183,
-            "scale": 1.22,
+          "door_28_1796687748118": {
+            "offsetX": -31,
+            "offsetY": 44,
+            "scale": 1.01,
             "flipX": false,
             "shadowDepth": 65
           }
