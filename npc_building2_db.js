@@ -1476,8 +1476,8 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -2,
-          "offsetY": 310,
+          "offsetX": -1,
+          "offsetY": 346,
           "scale": 1.55,
           "flipX": false,
           "shadowDepth": 65
@@ -1509,8 +1509,8 @@
           "customBgHint": ""
         },
         "b2_door_7_1796711394498": {
-          "offsetX": -2,
-          "offsetY": 310,
+          "offsetX": -1,
+          "offsetY": 346,
           "scale": 1.55,
           "flipX": false,
           "shadowDepth": 65
@@ -1531,8 +1531,8 @@
         }
       },
       "doorPlacement": {
-        "offsetX": -2,
-        "offsetY": 310,
+        "offsetX": -1,
+        "offsetY": 346,
         "scale": 1.55,
         "flipX": false,
         "shadowDepth": 65
@@ -1955,8 +1955,8 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -62,
-          "offsetY": 319,
+          "offsetX": -50,
+          "offsetY": 384,
           "scale": 1.61,
           "flipX": false,
           "shadowDepth": 65
@@ -1988,8 +1988,8 @@
           "customBgHint": ""
         },
         "b2_door_9_1796711551271": {
-          "offsetX": -62,
-          "offsetY": 319,
+          "offsetX": -50,
+          "offsetY": 384,
           "scale": 1.61,
           "flipX": false,
           "shadowDepth": 65
@@ -2000,11 +2000,18 @@
           "scale": 1.61,
           "flipX": false,
           "shadowDepth": 65
+        },
+        "b2_door_11_1796711702191": {
+          "offsetX": -50,
+          "offsetY": 384,
+          "scale": 1.61,
+          "flipX": false,
+          "shadowDepth": 65
         }
       },
       "doorPlacement": {
-        "offsetX": -62,
-        "offsetY": 319,
+        "offsetX": -50,
+        "offsetY": 384,
         "scale": 1.61,
         "flipX": false,
         "shadowDepth": 65
@@ -2427,9 +2434,9 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -19,
-          "offsetY": 319,
-          "scale": 1.52,
+          "offsetX": -26,
+          "offsetY": 402,
+          "scale": 1.58,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -2460,9 +2467,9 @@
           "customBgHint": ""
         },
         "b2_door_11_1796711702191": {
-          "offsetX": -19,
-          "offsetY": 319,
-          "scale": 1.52,
+          "offsetX": -26,
+          "offsetY": 402,
+          "scale": 1.58,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -2475,9 +2482,9 @@
         }
       },
       "doorPlacement": {
-        "offsetX": -19,
-        "offsetY": 319,
-        "scale": 1.52,
+        "offsetX": -26,
+        "offsetY": 402,
+        "scale": 1.58,
         "flipX": false,
         "shadowDepth": 65
       },
@@ -2899,9 +2906,9 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -67,
-          "offsetY": 318,
-          "scale": 1.55,
+          "offsetX": -52,
+          "offsetY": 404,
+          "scale": 1.61,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -2932,9 +2939,9 @@
           "customBgHint": ""
         },
         "b2_door_15_1796711990236": {
-          "offsetX": -67,
-          "offsetY": 318,
-          "scale": 1.55,
+          "offsetX": -52,
+          "offsetY": 404,
+          "scale": 1.61,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -2944,12 +2951,19 @@
           "scale": 1.55,
           "flipX": false,
           "shadowDepth": 65
+        },
+        "b2_door_7_1796711394498": {
+          "offsetX": -67,
+          "offsetY": 318,
+          "scale": 1.55,
+          "flipX": false,
+          "shadowDepth": 65
         }
       },
       "doorPlacement": {
-        "offsetX": -67,
-        "offsetY": 318,
-        "scale": 1.55,
+        "offsetX": -52,
+        "offsetY": 404,
+        "scale": 1.61,
         "flipX": false,
         "shadowDepth": 65
       },
@@ -3847,9 +3861,9 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": 1,
-          "offsetY": 306,
-          "scale": 1.49,
+          "offsetX": 7,
+          "offsetY": 388,
+          "scale": 1.52,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -3894,9 +3908,9 @@
           "shadowDepth": 65
         },
         "b2_door_17_1796712139535": {
-          "offsetX": 1,
-          "offsetY": 306,
-          "scale": 1.49,
+          "offsetX": 7,
+          "offsetY": 388,
+          "scale": 1.52,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -3916,9 +3930,9 @@
         }
       },
       "doorPlacement": {
-        "offsetX": 1,
-        "offsetY": 306,
-        "scale": 1.49,
+        "offsetX": 7,
+        "offsetY": 388,
+        "scale": 1.52,
         "flipX": false,
         "shadowDepth": 65
       },
@@ -4340,9 +4354,9 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": 13,
-          "offsetY": 223,
-          "scale": 1.4,
+          "offsetX": 20,
+          "offsetY": 293,
+          "scale": 1.43,
           "flipX": true,
           "shadowDepth": 65,
           "customBgHint": ""
@@ -4374,9 +4388,9 @@
           "customBgHint": ""
         },
         "b2_door_17_1796712139535": {
-          "offsetX": 13,
-          "offsetY": 223,
-          "scale": 1.4,
+          "offsetX": 20,
+          "offsetY": 293,
+          "scale": 1.43,
           "flipX": true,
           "shadowDepth": 65,
           "customBgHint": ""
@@ -4390,9 +4404,9 @@
         }
       },
       "doorPlacement": {
-        "offsetX": 13,
-        "offsetY": 223,
-        "scale": 1.4,
+        "offsetX": 20,
+        "offsetY": 293,
+        "scale": 1.43,
         "flipX": true,
         "shadowDepth": 65,
         "customBgHint": ""
@@ -4815,8 +4829,8 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -9,
-          "offsetY": 276,
+          "offsetX": 5,
+          "offsetY": 312,
           "scale": 1.37,
           "flipX": false,
           "shadowDepth": 65
@@ -4861,16 +4875,16 @@
           "shadowDepth": 65
         },
         "b2_door_33_1796713467230": {
-          "offsetX": -9,
-          "offsetY": 276,
+          "offsetX": 5,
+          "offsetY": 312,
           "scale": 1.37,
           "flipX": false,
           "shadowDepth": 65
         }
       },
       "doorPlacement": {
-        "offsetX": -9,
-        "offsetY": 276,
+        "offsetX": 5,
+        "offsetY": 312,
         "scale": 1.37,
         "flipX": false,
         "shadowDepth": 65
@@ -5293,9 +5307,9 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": 38,
-          "offsetY": 209,
-          "scale": 1.4,
+          "offsetX": 42,
+          "offsetY": 255,
+          "scale": 1.43,
           "flipX": true,
           "shadowDepth": 65,
           "customBgHint": ""
@@ -5327,9 +5341,9 @@
           "customBgHint": ""
         },
         "b2_door_23_1796712426743": {
-          "offsetX": 38,
-          "offsetY": 209,
-          "scale": 1.4,
+          "offsetX": 42,
+          "offsetY": 255,
+          "scale": 1.43,
           "flipX": true,
           "shadowDepth": 65,
           "customBgHint": ""
@@ -5352,9 +5366,9 @@
         }
       },
       "doorPlacement": {
-        "offsetX": 38,
-        "offsetY": 209,
-        "scale": 1.4,
+        "offsetX": 42,
+        "offsetY": 255,
+        "scale": 1.43,
         "flipX": true,
         "shadowDepth": 65,
         "customBgHint": ""
@@ -5777,8 +5791,8 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -7,
-          "offsetY": 282,
+          "offsetX": -11,
+          "offsetY": 320,
           "scale": 1.37,
           "flipX": true,
           "shadowDepth": 65,
@@ -5819,8 +5833,8 @@
           "customBgHint": ""
         },
         "b2_door_3_1796711190868": {
-          "offsetX": -7,
-          "offsetY": 282,
+          "offsetX": -11,
+          "offsetY": 320,
           "scale": 1.37,
           "flipX": true,
           "shadowDepth": 65,
@@ -5844,8 +5858,8 @@
         }
       },
       "doorPlacement": {
-        "offsetX": -7,
-        "offsetY": 282,
+        "offsetX": -11,
+        "offsetY": 320,
         "scale": 1.37,
         "flipX": true,
         "shadowDepth": 65,
@@ -6269,9 +6283,9 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -28,
-          "offsetY": 227,
-          "scale": 1.37,
+          "offsetX": -16,
+          "offsetY": 283,
+          "scale": 1.4,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -6318,9 +6332,9 @@
           "customBgHint": ""
         },
         "b2_door_25_1796712773670": {
-          "offsetX": -28,
-          "offsetY": 227,
-          "scale": 1.37,
+          "offsetX": -16,
+          "offsetY": 283,
+          "scale": 1.4,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -6340,9 +6354,9 @@
         }
       },
       "doorPlacement": {
-        "offsetX": -28,
-        "offsetY": 227,
-        "scale": 1.37,
+        "offsetX": -16,
+        "offsetY": 283,
+        "scale": 1.4,
         "flipX": false,
         "shadowDepth": 65
       },
@@ -6764,8 +6778,8 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -46,
-          "offsetY": 417,
+          "offsetX": -38,
+          "offsetY": 502,
           "scale": 1.7,
           "flipX": false,
           "shadowDepth": 65
@@ -6813,8 +6827,8 @@
           "customBgHint": ""
         },
         "b2_door_9_1796711551271": {
-          "offsetX": -46,
-          "offsetY": 417,
+          "offsetX": -38,
+          "offsetY": 502,
           "scale": 1.7,
           "flipX": false,
           "shadowDepth": 65
@@ -6828,8 +6842,8 @@
         }
       },
       "doorPlacement": {
-        "offsetX": -46,
-        "offsetY": 417,
+        "offsetX": -38,
+        "offsetY": 502,
         "scale": 1.7,
         "flipX": false,
         "shadowDepth": 65
@@ -7252,9 +7266,9 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -17,
-          "offsetY": 353,
-          "scale": 1.61,
+          "offsetX": -15,
+          "offsetY": 424,
+          "scale": 1.64,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -7285,9 +7299,9 @@
           "customBgHint": ""
         },
         "b2_door_29_1796699940741": {
-          "offsetX": -17,
-          "offsetY": 353,
-          "scale": 1.61,
+          "offsetX": -15,
+          "offsetY": 424,
+          "scale": 1.64,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -7300,9 +7314,9 @@
         }
       },
       "doorPlacement": {
-        "offsetX": -17,
-        "offsetY": 353,
-        "scale": 1.61,
+        "offsetX": -15,
+        "offsetY": 424,
+        "scale": 1.64,
         "flipX": false,
         "shadowDepth": 65
       },
@@ -8209,9 +8223,9 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -21,
-          "offsetY": 278,
-          "scale": 1.34,
+          "offsetX": -22,
+          "offsetY": 331,
+          "scale": 1.37,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -8242,9 +8256,9 @@
           "customBgHint": ""
         },
         "b2_door_27_1796713167718": {
-          "offsetX": -21,
-          "offsetY": 278,
-          "scale": 1.34,
+          "offsetX": -22,
+          "offsetY": 331,
+          "scale": 1.37,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -8264,9 +8278,9 @@
         }
       },
       "doorPlacement": {
-        "offsetX": -21,
-        "offsetY": 278,
-        "scale": 1.34,
+        "offsetX": -22,
+        "offsetY": 331,
+        "scale": 1.37,
         "flipX": false,
         "shadowDepth": 65
       },
@@ -8688,9 +8702,9 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -29,
-          "offsetY": 305,
-          "scale": 1.34,
+          "offsetX": -25,
+          "offsetY": 354,
+          "scale": 1.37,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -8729,9 +8743,9 @@
           "customBgHint": ""
         },
         "b2_door_27_1796713167718": {
-          "offsetX": -29,
-          "offsetY": 305,
-          "scale": 1.34,
+          "offsetX": -25,
+          "offsetY": 354,
+          "scale": 1.37,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -8744,9 +8758,9 @@
         }
       },
       "doorPlacement": {
-        "offsetX": -29,
-        "offsetY": 305,
-        "scale": 1.34,
+        "offsetX": -25,
+        "offsetY": 354,
+        "scale": 1.37,
         "flipX": false,
         "shadowDepth": 65
       },
@@ -9169,7 +9183,7 @@
         },
         "door_peek": {
           "offsetX": -27,
-          "offsetY": 210,
+          "offsetY": 216,
           "scale": 1.22,
           "flipX": false,
           "shadowDepth": 65
@@ -9210,7 +9224,7 @@
         },
         "b2_door_31_1796713259246": {
           "offsetX": -27,
-          "offsetY": 210,
+          "offsetY": 216,
           "scale": 1.22,
           "flipX": false,
           "shadowDepth": 65
@@ -9218,7 +9232,7 @@
       },
       "doorPlacement": {
         "offsetX": -27,
-        "offsetY": 210,
+        "offsetY": 216,
         "scale": 1.22,
         "flipX": false,
         "shadowDepth": 65
@@ -9641,8 +9655,8 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -22,
-          "offsetY": 193,
+          "offsetX": -23,
+          "offsetY": 201,
           "scale": 1.19,
           "flipX": false,
           "shadowDepth": 65,
@@ -9675,8 +9689,8 @@
           "customBgHint": ""
         },
         "b2_door_31_1796713259246": {
-          "offsetX": -22,
-          "offsetY": 193,
+          "offsetX": -23,
+          "offsetY": 201,
           "scale": 1.19,
           "flipX": false,
           "shadowDepth": 65,
@@ -9692,8 +9706,8 @@
         }
       },
       "doorPlacement": {
-        "offsetX": -22,
-        "offsetY": 193,
+        "offsetX": -23,
+        "offsetY": 201,
         "scale": 1.19,
         "flipX": false,
         "shadowDepth": 65,
@@ -10117,9 +10131,9 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -48,
-          "offsetY": 237,
-          "scale": 1.22,
+          "offsetX": -38,
+          "offsetY": 280,
+          "scale": 1.25,
           "flipX": false,
           "shadowDepth": 65
         },
@@ -10174,17 +10188,17 @@
           "customBgHint": ""
         },
         "b2_door_35_1796713903095": {
-          "offsetX": -48,
-          "offsetY": 237,
-          "scale": 1.22,
+          "offsetX": -38,
+          "offsetY": 280,
+          "scale": 1.25,
           "flipX": false,
           "shadowDepth": 65
         }
       },
       "doorPlacement": {
-        "offsetX": -48,
-        "offsetY": 237,
-        "scale": 1.22,
+        "offsetX": -38,
+        "offsetY": 280,
+        "scale": 1.25,
         "flipX": false,
         "shadowDepth": 65
       },
@@ -10606,8 +10620,8 @@
           "customBgHint": "события/глазок 2.jpg"
         },
         "door_peek": {
-          "offsetX": -24,
-          "offsetY": 237,
+          "offsetX": -31,
+          "offsetY": 255,
           "scale": 1.31,
           "flipX": false,
           "shadowDepth": 65
@@ -10639,8 +10653,8 @@
           "customBgHint": ""
         },
         "b2_door_33_1796713467230": {
-          "offsetX": -24,
-          "offsetY": 237,
+          "offsetX": -31,
+          "offsetY": 255,
           "scale": 1.31,
           "flipX": false,
           "shadowDepth": 65
@@ -10668,8 +10682,8 @@
         }
       },
       "doorPlacement": {
-        "offsetX": -24,
-        "offsetY": 237,
+        "offsetX": -31,
+        "offsetY": 255,
         "scale": 1.31,
         "flipX": false,
         "shadowDepth": 65
@@ -11097,9 +11111,9 @@
       "hingeSide": "right",
       "assignedSlotId": "b2_slot_1796699096616",
       "doorPlacement": {
-        "offsetX": -17,
-        "offsetY": 353,
-        "scale": 1.61,
+        "offsetX": -15,
+        "offsetY": 424,
+        "scale": 1.64,
         "flipX": false,
         "shadowDepth": 65
       }
@@ -11120,11 +11134,12 @@
       "hingeSide": "right",
       "assignedSlotId": "b2_slot_1796694883890",
       "doorPlacement": {
-        "offsetX": -42,
-        "offsetY": 280,
-        "scale": 1.34,
-        "flipX": false,
-        "shadowDepth": 65
+        "offsetX": -11,
+        "offsetY": 320,
+        "scale": 1.37,
+        "flipX": true,
+        "shadowDepth": 65,
+        "customBgHint": ""
       }
     },
     {
@@ -11166,8 +11181,8 @@
       "hingeSide": "right",
       "assignedSlotId": "b2_slot_1796695471463",
       "doorPlacement": {
-        "offsetX": -2,
-        "offsetY": 310,
+        "offsetX": -1,
+        "offsetY": 346,
         "scale": 1.55,
         "flipX": false,
         "shadowDepth": 65
@@ -11189,8 +11204,8 @@
       "hingeSide": "right",
       "assignedSlotId": "b2_slot_1796695697008",
       "doorPlacement": {
-        "offsetX": -46,
-        "offsetY": 417,
+        "offsetX": -38,
+        "offsetY": 502,
         "scale": 1.7,
         "flipX": false,
         "shadowDepth": 65
@@ -11212,9 +11227,9 @@
       "hingeSide": "left",
       "assignedSlotId": "b2_slot_1796695926743",
       "doorPlacement": {
-        "offsetX": -19,
-        "offsetY": 319,
-        "scale": 1.52,
+        "offsetX": -26,
+        "offsetY": 402,
+        "scale": 1.58,
         "flipX": false,
         "shadowDepth": 65
       }
@@ -11259,11 +11274,12 @@
       "hingeSide": "right",
       "assignedSlotId": "b2_slot_1796696617790",
       "doorPlacement": {
-        "offsetX": 1,
-        "offsetY": 306,
-        "scale": 1.49,
-        "flipX": false,
-        "shadowDepth": 65
+        "offsetX": 20,
+        "offsetY": 293,
+        "scale": 1.43,
+        "flipX": true,
+        "shadowDepth": 65,
+        "customBgHint": ""
       }
     },
     {
@@ -11282,9 +11298,9 @@
       "hingeSide": "right",
       "assignedSlotId": "b2_slot_1796698016073",
       "doorPlacement": {
-        "offsetX": 38,
-        "offsetY": 209,
-        "scale": 1.4,
+        "offsetX": 42,
+        "offsetY": 255,
+        "scale": 1.43,
         "flipX": true,
         "shadowDepth": 65,
         "customBgHint": ""
@@ -11306,9 +11322,9 @@
       "hingeSide": "left",
       "assignedSlotId": "b2_slot_1796698485558",
       "doorPlacement": {
-        "offsetX": -28,
-        "offsetY": 227,
-        "scale": 1.37,
+        "offsetX": -16,
+        "offsetY": 283,
+        "scale": 1.4,
         "flipX": false,
         "shadowDepth": 65
       }
@@ -11329,9 +11345,9 @@
       "hingeSide": "right",
       "assignedSlotId": "b2_slot_1796709458711",
       "doorPlacement": {
-        "offsetX": -21,
-        "offsetY": 278,
-        "scale": 1.34,
+        "offsetX": -25,
+        "offsetY": 354,
+        "scale": 1.37,
         "flipX": false,
         "shadowDepth": 65
       }
@@ -11352,8 +11368,8 @@
       "hingeSide": "right",
       "assignedSlotId": "b2_slot_1796710084121",
       "doorPlacement": {
-        "offsetX": -22,
-        "offsetY": 193,
+        "offsetX": -23,
+        "offsetY": 201,
         "scale": 1.19,
         "flipX": false,
         "shadowDepth": 65,
@@ -11376,9 +11392,9 @@
       "hingeSide": "left",
       "assignedSlotId": "b2_slot_1796697099278",
       "doorPlacement": {
-        "offsetX": -9,
-        "offsetY": 276,
-        "scale": 1.37,
+        "offsetX": -31,
+        "offsetY": 255,
+        "scale": 1.31,
         "flipX": false,
         "shadowDepth": 65
       }
@@ -11399,9 +11415,9 @@
       "hingeSide": "right",
       "assignedSlotId": "b2_slot_1796710574871",
       "doorPlacement": {
-        "offsetX": -48,
-        "offsetY": 237,
-        "scale": 1.22,
+        "offsetX": -38,
+        "offsetY": 280,
+        "scale": 1.25,
         "flipX": false,
         "shadowDepth": 65
       }
