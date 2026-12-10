@@ -3,6 +3,7 @@
  * Полностью автономный модуль FMV-видеопереходов:
  *   - Таблицы видеопереходов (STAIR_AFTER, STREET_REPLACE, PATH_AFTER)
  *   - Один переиспользуемый <video id="fmv-transition-video"> внутри #stage-16x9
+ *   - Настройки таймингов до/после видео (localStorage + окно «Настройки»)
  *   - Оптимизация под iOS Safari, Android, Telegram Mini App и слабые ПК:
  *     нулевая предзагрузка при старте, тихий HTTP-prefetch, мгновенное
  *     освобождение декодера и RAM после каждого ролика, защита от гонок
@@ -14,10 +15,61 @@
   window.__KOLA_FMV_MODULE_LOADED__ = true;
 
   /* --------------------------------------------------------------------------
-   * 1. ТАБЛИЦЫ ВИДЕОПЕРЕХОДОВ (папка видеоассеты/, расширение .mp4)
+   * 1. ТАБЛИЦЫ ВИДЕОПЕРЕХОДОВ И НАСТРОЙКИ ТАЙМИНГОВ
    * ------------------------------------------------------------------------ */
   const VIDEO_DIR = "видеоассеты/";
   const VIDEO_EXT = ".mp4";
+
+  const FMV_STORAGE_KEY = "kola_fmv_settings_v1";
+  const VALID_PRE_VIDEO_MS = [250, 430, 600, 860];
+  const VALID_POST_VIDEO_MS = [0, 250, 450, 700];
+  const DEFAULT_FMV_SETTINGS = {
+    preVideoMs: 430,
+    postVideoMs: 250
+  };
+
+  const PRE_VIDEO_OPTIONS = [
+    { value: 250, label: "0.25 с" },
+    { value: 430, label: "0.43 с" },
+    { value: 600, label: "0.60 с" },
+    { value: 860, label: "0.86 с" }
+  ];
+
+  const POST_VIDEO_OPTIONS = [
+    { value: 0, label: "0 с" },
+    { value: 250, label: "0.25 с" },
+    { value: 450, label: "0.45 с" },
+    { value: 700, label: "0.70 с" }
+  ];
+
+  function loadFmvSettings() {
+    const out = { ...DEFAULT_FMV_SETTINGS };
+    try {
+      const raw = window.localStorage && window.localStorage.getItem(FMV_STORAGE_KEY);
+      if (!raw) return out;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        const pre = Number(parsed.preVideoMs);
+        if (VALID_PRE_VIDEO_MS.includes(pre)) out.preVideoMs = pre;
+        const post = Number(parsed.postVideoMs);
+        if (VALID_POST_VIDEO_MS.includes(post)) out.postVideoMs = post;
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function saveFmvSettings(cfg) {
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(FMV_STORAGE_KEY, JSON.stringify({
+          preVideoMs: cfg.preVideoMs,
+          postVideoMs: cfg.postVideoMs
+        }));
+      }
+    } catch (_) {}
+  }
+
+  const fmvSettings = loadFmvSettings();
 
   const STAIR_AFTER = Object.freeze({
     "p2_3->p2_4": "пять вверх 1",
@@ -82,6 +134,7 @@
   let fadeTimer = null;
   let fadeRafId = null;
   let activeResolve = null;
+  let settingsObserver = null;
 
   const prefetchedSet = new Set();
 
@@ -105,6 +158,20 @@
         display: none;
         transition: opacity 0.22s ease;
         background: #000;
+      }
+
+      #settings-modal .sd-settings-card {
+        max-height: 94%;
+        display: flex;
+        flex-direction: column;
+      }
+      #settings-modal .sd-settings-body {
+        overflow-y: auto;
+      }
+      .fmv-settings-seg .sd-seg-btn {
+        padding: 8px 6px;
+        font-size: 11.5px;
+        white-space: nowrap;
       }
     `;
     (document.head || document.documentElement).appendChild(style);
@@ -155,7 +222,121 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 4. УТИЛИТЫ ОЧИСТКИ ТАЙМЕРОВ, ОБРАБОТЧИКОВ И ОСВОБОЖДЕНИЯ ДЕКОДЕРА
+   * 4. ИНТЕГРАЦИЯ НАСТРОЕК В ОКНО «НАСТРОЙКИ» (#settings-modal)
+   * ------------------------------------------------------------------------ */
+  function syncFmvSettingsButtons() {
+    const modal = document.getElementById("settings-modal");
+    if (!modal) return;
+    modal.querySelectorAll("[data-fmv-setting]").forEach((btn) => {
+      const key = btn.getAttribute("data-fmv-setting");
+      const val = Number(btn.getAttribute("data-fmv-value"));
+      let active = false;
+      if (key === "preVideoMs") active = fmvSettings.preVideoMs === val;
+      else if (key === "postVideoMs") active = fmvSettings.postVideoMs === val;
+      btn.classList.toggle("active", active);
+    });
+  }
+
+  function getPreVideoMs() {
+    return fmvSettings.preVideoMs;
+  }
+
+  function getPostVideoMs() {
+    return fmvSettings.postVideoMs;
+  }
+
+  function getSettings() {
+    return {
+      preVideoMs: fmvSettings.preVideoMs,
+      postVideoMs: fmvSettings.postVideoMs
+    };
+  }
+
+  function setSettings(partial) {
+    if (partial && typeof partial === "object") {
+      let changed = false;
+      if (partial.preVideoMs !== undefined) {
+        const pre = Number(partial.preVideoMs);
+        if (VALID_PRE_VIDEO_MS.includes(pre) && fmvSettings.preVideoMs !== pre) {
+          fmvSettings.preVideoMs = pre;
+          changed = true;
+        }
+      }
+      if (partial.postVideoMs !== undefined) {
+        const post = Number(partial.postVideoMs);
+        if (VALID_POST_VIDEO_MS.includes(post) && fmvSettings.postVideoMs !== post) {
+          fmvSettings.postVideoMs = post;
+          changed = true;
+        }
+      }
+      if (changed) {
+        saveFmvSettings(fmvSettings);
+      }
+    }
+    syncFmvSettingsButtons();
+    return getSettings();
+  }
+
+  function buildTimingSettingRow(labelText, settingKey, options) {
+    const row = document.createElement("div");
+    row.className = "sd-setting-row fmv-injected-setting";
+
+    const label = document.createElement("div");
+    label.className = "sd-setting-label";
+    label.textContent = labelText;
+
+    const group = document.createElement("div");
+    group.className = "sd-seg-group fmv-settings-seg";
+
+    options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sd-seg-btn";
+      btn.textContent = opt.label;
+      btn.setAttribute("data-fmv-setting", settingKey);
+      btn.setAttribute("data-fmv-value", String(opt.value));
+      btn.addEventListener("click", () => {
+        setSettings({ [settingKey]: opt.value });
+      });
+      group.appendChild(btn);
+    });
+
+    row.appendChild(label);
+    row.appendChild(group);
+    return row;
+  }
+
+  function tryInjectFmvSettingsControls() {
+    const bodyEl = document.querySelector("#settings-modal .sd-settings-body");
+    if (!bodyEl) return false;
+    if (bodyEl.querySelector(".fmv-injected-setting")) {
+      syncFmvSettingsButtons();
+      return true;
+    }
+
+    bodyEl.appendChild(buildTimingSettingRow("Кадр до видео", "preVideoMs", PRE_VIDEO_OPTIONS));
+    bodyEl.appendChild(buildTimingSettingRow("Кадр после видео", "postVideoMs", POST_VIDEO_OPTIONS));
+    syncFmvSettingsButtons();
+    return true;
+  }
+
+  function mountSettingsIntegration() {
+    if (tryInjectFmvSettingsControls()) return;
+    if (settingsObserver || typeof MutationObserver !== "function") return;
+    const host = document.getElementById("stage-16x9") || document.body;
+    if (!host) return;
+
+    settingsObserver = new MutationObserver(() => {
+      if (tryInjectFmvSettingsControls()) {
+        settingsObserver.disconnect();
+        settingsObserver = null;
+      }
+    });
+    settingsObserver.observe(host, { childList: true, subtree: true });
+  }
+
+  /* --------------------------------------------------------------------------
+   * 5. УТИЛИТЫ ОЧИСТКИ ТАЙМЕРОВ, ОБРАБОТЧИКОВ И ОСВОБОЖДЕНИЯ ДЕКОДЕРА
    * ------------------------------------------------------------------------ */
   function clearTimers() {
     if (startTimer !== null) {
@@ -197,7 +378,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 5. ПУБЛИЧНЫЕ МЕТОДЫ: stop(), isPlaying(), prefetch(), play()
+   * 6. ПУБЛИЧНЫЕ МЕТОДЫ: stop(), isPlaying(), prefetch(), play()
    * ------------------------------------------------------------------------ */
   function stop() {
     playToken++;
@@ -226,8 +407,16 @@
     if (typeof window.fetch !== "function") return;
     try {
       window.fetch(buildVideoUrl(fileNameNoExt))
-        .then((res) => (res && res.ok ? res.arrayBuffer() : null))
-        .catch(() => { prefetchedSet.delete(fileNameNoExt); });
+        .then((res) => {
+          if (!res || !res.ok) {
+            prefetchedSet.delete(fileNameNoExt);
+            return null;
+          }
+          return res.arrayBuffer();
+        })
+        .catch(() => {
+          prefetchedSet.delete(fileNameNoExt);
+        });
     } catch (_) {
       prefetchedSet.delete(fileNameNoExt);
     }
@@ -424,7 +613,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 6. ЭКСПОРТ API И ИНИЦИАЛИЗАЦИЯ
+   * 7. ЭКСПОРТ API И ИНИЦИАЛИЗАЦИЯ
    * ------------------------------------------------------------------------ */
   window.FmvModule = {
     STAIR_AFTER,
@@ -434,6 +623,10 @@
     getPathAfterVideo,
     getReplaceVideo,
     isReplacedScene,
+    getPreVideoMs,
+    getPostVideoMs,
+    getSettings,
+    setSettings,
     play,
     stop,
     isPlaying,
@@ -442,6 +635,7 @@
 
   function init() {
     ensureMounted();
+    mountSettingsIntegration();
   }
 
   if (document.readyState === "loading") {

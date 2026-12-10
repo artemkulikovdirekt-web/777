@@ -825,6 +825,7 @@
     let isOchkoModalOpen = false;
     let pausedLightByMenu = false;
     let pausedKnockBeforeMenu = false;
+    let pausedBlizzardBeforeMenu = false;
     let pausedNpcContextBeforeMenu = null;
     let neighborArrivalDueAt = 0;
     let neighborArrivalRemainingMs = 0;
@@ -1129,6 +1130,9 @@
 
       pausedKnockBeforeMenu = state.isKnocking;
       if (state.isKnocking) stopDoorKnockLoop();
+      pausedBlizzardBeforeMenu = isBlizzardLoopActive();
+      stopSnowStepsLoop();
+      stopBlizzardLoop(0);
 
       stopNpcSpeech();
       pausedNpcContextBeforeMenu = activeNpcContext ? { ...activeNpcContext } : null;
@@ -1172,6 +1176,10 @@
       if (pausedKnockBeforeMenu) {
         pausedKnockBeforeMenu = false;
         startDoorKnockLoop();
+      }
+      if (pausedBlizzardBeforeMenu || state.logicalRoom === "street_hub") {
+        pausedBlizzardBeforeMenu = false;
+        startBlizzardLoop();
       }
 
       if (neighborArrivalRemainingMs > 0 && !state.neighborVisited && !state.wentOutside) {
@@ -1221,7 +1229,10 @@
       neighborReturnRemainingMs = 0;
       pausedLightByMenu = false;
       pausedKnockBeforeMenu = false;
+      pausedBlizzardBeforeMenu = false;
       pausedNpcContextBeforeMenu = null;
+      stopSnowStepsLoop();
+      stopBlizzardLoop(0);
       Object.keys(b2DoorRotationIndex).forEach((k) => delete b2DoorRotationIndex[k]);
       sceneBeforeBrochure = null;
 
@@ -1675,6 +1686,202 @@
 
     const playSnd1 = (n, v = 0.85, onAudio = null) => playAudioSmart(["АУДИО", "АУДИО 2"], n, v, onAudio);
     const playSnd2 = (n, v = 0.85, onAudio = null) => playAudioSmart(["АУДИО 2", "АУДИО"], n, v, onAudio);
+
+    function buildAudioQueueSmart(folders, names) {
+      const fList = Array.isArray(folders) ? folders : [folders];
+      const nList = Array.isArray(names) ? names : [names];
+      const cacheKey = `${fList.join("|")}::${nList.join("|")}`;
+      if (resolvedAudioCache.has(cacheKey)) {
+        const cached = resolvedAudioCache.get(cacheKey);
+        return { cacheKey, queue: cached ? [cached] : [] };
+      }
+      const queue = [];
+      for (const f of fList) {
+        for (const n of nList) {
+          const cap = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+          [n, n.toUpperCase(), n.toLowerCase(), cap].forEach((variant) => {
+            const path = encodeURI(`${f}/${variant}.mp3`);
+            if (!queue.includes(path)) queue.push(path);
+          });
+        }
+      }
+      return { cacheKey, queue };
+    }
+
+    let blizzardAudio = null;
+    let blizzardFadeTimer = null;
+    let blizzardWanted = false;
+    let blizzardSessionToken = 0;
+
+    function isBlizzardLoopActive() {
+      return Boolean(blizzardWanted);
+    }
+
+    function clearBlizzardFadeTimer() {
+      if (blizzardFadeTimer !== null) {
+        clearInterval(blizzardFadeTimer);
+        blizzardFadeTimer = null;
+      }
+    }
+
+    function startBlizzardLoop() {
+      blizzardWanted = true;
+      clearBlizzardFadeTimer();
+      const targetVol = 0.85;
+      if (blizzardAudio) {
+        blizzardAudio.volume = targetVol;
+        if (blizzardAudio.paused) blizzardAudio.play().catch(() => {});
+        return;
+      }
+      const myToken = ++blizzardSessionToken;
+      const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО 2", "АУДИО"], "СИЛЬНАЯ МЕТЕЛЬ");
+      if (!queue.length) return;
+      let idx = 0;
+      function tryNext() {
+        if (!blizzardWanted || myToken !== blizzardSessionToken) return;
+        if (idx >= queue.length) {
+          resolvedAudioCache.set(cacheKey, null);
+          return;
+        }
+        const path = queue[idx++];
+        const a = new window.Audio(path);
+        a.loop = true;
+        a.volume = 0;
+        let failed = false;
+        const onFail = () => {
+          if (failed) return;
+          failed = true;
+          a.onerror = null;
+          tryNext();
+        };
+        a.onerror = onFail;
+        a.play().then(() => {
+          resolvedAudioCache.set(cacheKey, path);
+          if (!blizzardWanted || myToken !== blizzardSessionToken || (blizzardAudio && blizzardAudio !== a)) {
+            a.onerror = null;
+            try { a.pause(); a.currentTime = 0; } catch (e) {}
+            return;
+          }
+          blizzardAudio = a;
+          clearBlizzardFadeTimer();
+          let step = 0;
+          const steps = 10;
+          blizzardFadeTimer = setInterval(() => {
+            if (!blizzardAudio || blizzardAudio !== a || !blizzardWanted || myToken !== blizzardSessionToken) {
+              clearBlizzardFadeTimer();
+              return;
+            }
+            step++;
+            a.volume = Math.min(targetVol, (targetVol * step) / steps);
+            if (step >= steps) {
+              a.volume = targetVol;
+              clearBlizzardFadeTimer();
+            }
+          }, 30);
+        }).catch(onFail);
+      }
+      tryNext();
+    }
+
+    function stopBlizzardLoop(fadeMs = 380) {
+      blizzardWanted = false;
+      blizzardSessionToken++;
+      clearBlizzardFadeTimer();
+      const a = blizzardAudio;
+      if (!a) return;
+      if (!fadeMs || fadeMs <= 0) {
+        a.onerror = null;
+        try { a.pause(); a.currentTime = 0; } catch (e) {}
+        blizzardAudio = null;
+        return;
+      }
+      const startVol = a.volume;
+      const steps = Math.max(1, Math.round(fadeMs / 30));
+      let step = 0;
+      blizzardFadeTimer = setInterval(() => {
+        if (blizzardWanted || blizzardAudio !== a) {
+          clearBlizzardFadeTimer();
+          return;
+        }
+        step++;
+        a.volume = Math.max(0, startVol * (1 - step / steps));
+        if (step >= steps) {
+          clearBlizzardFadeTimer();
+          a.onerror = null;
+          try { a.pause(); a.currentTime = 0; } catch (e) {}
+          if (blizzardAudio === a) blizzardAudio = null;
+        }
+      }, 30);
+    }
+
+    let snowStepsToken = 0;
+    let snowStepsWanted = false;
+    let snowStepsAudio = null;
+    let snowStepsToggle = 0;
+
+    function playNextSnowStep(myToken) {
+      if (!snowStepsWanted || myToken !== snowStepsToken) return;
+      const trackName = (snowStepsToggle++ % 2 === 0) ? "ШАГИ СНЕГ" : "ШАГИ СНЕГ 2";
+      const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО 2", "АУДИО"], trackName);
+      if (!queue.length) return;
+      let idx = 0;
+      function tryNext() {
+        if (!snowStepsWanted || myToken !== snowStepsToken) return;
+        if (idx >= queue.length) {
+          resolvedAudioCache.set(cacheKey, null);
+          return;
+        }
+        const path = queue[idx++];
+        const a = new window.Audio(path);
+        a.volume = 0.88;
+        let failed = false;
+        const onFail = () => {
+          if (failed) return;
+          failed = true;
+          a.onended = null;
+          a.onerror = null;
+          if (snowStepsWanted && myToken === snowStepsToken) tryNext();
+        };
+        a.onended = () => {
+          if (snowStepsWanted && myToken === snowStepsToken) playNextSnowStep(myToken);
+        };
+        a.onerror = onFail;
+        if (snowStepsAudio && snowStepsAudio !== a) {
+          snowStepsAudio.onended = null;
+          snowStepsAudio.onerror = null;
+          try { snowStepsAudio.pause(); } catch (e) {}
+        }
+        snowStepsAudio = a;
+        a.play().then(() => {
+          resolvedAudioCache.set(cacheKey, path);
+          if (!snowStepsWanted || myToken !== snowStepsToken || snowStepsAudio !== a) {
+            a.onended = null;
+            a.onerror = null;
+            try { a.pause(); a.currentTime = 0; } catch (e) {}
+            return;
+          }
+        }).catch(onFail);
+      }
+      tryNext();
+    }
+
+    function startSnowStepsLoop() {
+      if (snowStepsWanted && snowStepsAudio && !snowStepsAudio.paused) return;
+      snowStepsWanted = true;
+      const myToken = ++snowStepsToken;
+      playNextSnowStep(myToken);
+    }
+
+    function stopSnowStepsLoop() {
+      snowStepsWanted = false;
+      snowStepsToken++;
+      if (snowStepsAudio) {
+        snowStepsAudio.onended = null;
+        snowStepsAudio.onerror = null;
+        try { snowStepsAudio.pause(); snowStepsAudio.currentTime = 0; } catch (e) {}
+        snowStepsAudio = null;
+      }
+    }
 
     function playFootstepSound() {
       if (state.logicalRoom === "landing") playSnd2(stepShoesToggle++ % 2 === 0 ? "ШАГИ ПОДЪЕЗД" : "ШАГИ ПОДЪЕЗД 2");
@@ -3271,6 +3478,8 @@
       hideNpc();
 
       if (target === "street_hub_return") {
+        stopSnowStepsLoop();
+        stopBlizzardLoop();
         state.activeBuilding = 1;
         state.logicalRoom = "landing";
         state.landingFloor = 1;
@@ -3343,8 +3552,17 @@
       syncFlameIntervalState();
     }
 
-    function crossfadeToScene(sceneKey, playStep = true) {
+    function getPreVideoDurationMs() {
+      return window.FmvModule?.getPreVideoMs ? window.FmvModule.getPreVideoMs() : 430;
+    }
+
+    function getPostVideoHoldMs() {
+      return window.FmvModule?.getPostVideoMs ? window.FmvModule.getPostVideoMs() : 250;
+    }
+
+    function crossfadeToScene(sceneKey, playStep = true, durationMs = 860) {
       clearAutoReturn();
+      const dur = Math.max(80, Number(durationMs) || 860);
       return new Promise((resolve) => {
         const inc = state.activeSlot === "a" ? slotB : slotA;
         const out = state.activeSlot === "a" ? slotA : slotB;
@@ -3356,6 +3574,10 @@
           requestAnimationFrame(() => {
             inc.className = "scene-slot current transitioning";
             out.className = "scene-slot outgoing transitioning";
+            if (dur !== 860) {
+              inc.style.transitionDuration = `${dur}ms`;
+              out.style.transitionDuration = `${dur}ms`;
+            }
             state.activeSlot = state.activeSlot === "a" ? "b" : "a";
             state.currentScene = sceneKey;
             updateVignetteFullbright(sceneKey);
@@ -3364,10 +3586,14 @@
             syncFlameIntervalState();
             if (playStep) playFootstepSound();
             setTimeout(() => {
+              if (dur !== 860) {
+                inc.style.transitionDuration = "";
+                out.style.transitionDuration = "";
+              }
               inc.classList.remove("transitioning");
               out.classList.remove("transitioning");
               resolve();
-            }, 860);
+            }, dur === 860 ? 860 : dur + 10);
           });
         });
       });
@@ -3447,8 +3673,13 @@
 
         if (alreadySwapped) {
           alreadySwapped = false;
+          if (i + 1 < frames.length) {
+            const hold = getPostVideoHoldMs();
+            if (hold > 0) await new Promise((r) => setTimeout(r, hold));
+          }
         } else {
-          await crossfadeToScene(frames[i], true);
+          const hasNextFmv = Boolean(i + 1 < frames.length && window.FmvModule?.getStairVideo?.(frames[i], frames[i + 1]));
+          await crossfadeToScene(frames[i], true, hasNextFmv ? getPreVideoDurationMs() : 860);
         }
 
         if (frames[i] === "b2_p1_30") {
@@ -3626,7 +3857,8 @@
               pauseLightForView();
               state.logicalRoom = "street_hub";
               renderUI(false);
-              playSnd2("ШАГИ СНЕГ", 0.9); playSnd2("СИЛЬНАЯ МЕТЕЛЬ", 0.85);
+              startBlizzardLoop();
+              startSnowStepsLoop();
               setEventText("");
               window.FmvModule?.prefetch("походка");
               let alreadySwapped = false;
@@ -3635,7 +3867,6 @@
                 if (p + 1 <= 20) ahead.push(`b2_path_${p + 1}`);
                 if (p + 2 <= 20) ahead.push(`b2_path_${p + 2}`);
                 if (ahead.length) preloadSceneKeysLazy(ahead);
-                if (p === 16) playSnd2("ШАГИ СНЕГ 2", 0.85);
                 const fmvName = (window.FmvModule && typeof window.FmvModule.getReplaceVideo === "function")
                   ? window.FmvModule.getReplaceVideo(`b2_path_${p}`)
                   : null;
@@ -3646,8 +3877,13 @@
                   alreadySwapped = (p + 1 <= 20);
                 } else if (alreadySwapped) {
                   alreadySwapped = false;
+                  if (p < 20) {
+                    const hold = getPostVideoHoldMs();
+                    if (hold > 0) await new Promise((r) => setTimeout(r, hold));
+                  }
                 } else {
-                  await crossfadeToScene(`b2_path_${p}`, false);
+                  const hasNextFmv = Boolean(p + 1 <= 20 && window.FmvModule?.getReplaceVideo?.(`b2_path_${p + 1}`));
+                  await crossfadeToScene(`b2_path_${p}`, false, hasNextFmv ? getPreVideoDurationMs() : 860);
                 }
               }
               document.body.classList.remove("is-walking");
@@ -3656,7 +3892,9 @@
               state.landingFloor = 1;
               state.landingDir = "up";
               await crossfadeToScene("street_1", false);
+              stopSnowStepsLoop();
             } finally {
+              stopSnowStepsLoop();
               document.body.classList.remove("is-walking");
               state.isWalking = false;
             }
@@ -3715,6 +3953,7 @@
             pauseLightForView();
             state.activeBuilding = 1;
             state.logicalRoom = "street_hub";
+            startBlizzardLoop();
             await crossfadeToScene("street_1", false);
           } finally {
             document.body.classList.remove("is-walking");
@@ -4355,7 +4594,8 @@
           state.isWalking = true;
           document.body.classList.add("is-walking");
           renderUI(false);
-          playSnd2("ШАГИ СНЕГ", 0.9); playSnd2("СИЛЬНАЯ МЕТЕЛЬ", 0.85);
+          startBlizzardLoop();
+          startSnowStepsLoop();
           setEventText("");
 
           try {
@@ -4366,8 +4606,8 @@
               if (u + 1 <= 16) ahead.push(`street_${u + 1}`);
               if (u + 2 <= 16) ahead.push(`street_${u + 2}`);
               if (ahead.length) preloadSceneKeysLazy(ahead);
-              if (u === 8) playSnd2("колонка", 0.9);
-              if (u === 12) playSnd2("ШАГИ СНЕГ 2", 0.85);
+              if (u === 8) { stopSnowStepsLoop(); playSnd2("колонка", 0.9); }
+              if (u === 9) startSnowStepsLoop();
               const fmvName = (window.FmvModule && typeof window.FmvModule.getReplaceVideo === "function")
                 ? window.FmvModule.getReplaceVideo("street_" + u)
                 : null;
@@ -4378,8 +4618,13 @@
                 alreadySwapped = (u + 1 <= 16);
               } else if (alreadySwapped) {
                 alreadySwapped = false;
+                if (u < 16) {
+                  const hold = getPostVideoHoldMs();
+                  if (hold > 0) await new Promise((r) => setTimeout(r, hold));
+                }
               } else {
-                await crossfadeToScene(`street_${u}`, false);
+                const hasNextFmv = Boolean(u + 1 <= 16 && window.FmvModule?.getReplaceVideo?.("street_" + (u + 1)));
+                await crossfadeToScene(`street_${u}`, false, hasNextFmv ? getPreVideoDurationMs() : 860);
               }
             }
             const firstTrip = !state.wentOutside;
@@ -4387,6 +4632,8 @@
             if (state.hasGrannyCans) state.grannyCansFilled = true;
             updateBackpackBadge();
 
+            stopSnowStepsLoop();
+            stopBlizzardLoop();
             state.activeBuilding = 1;
             state.logicalRoom = "landing";
             state.landingFloor = 1;
@@ -4404,6 +4651,7 @@
               setEventText("");
             }
           } finally {
+            stopSnowStepsLoop();
             document.body.classList.remove("is-walking");
             state.isWalking = false;
           }
@@ -4418,7 +4666,8 @@
           state.isWalking = true;
           document.body.classList.add("is-walking");
           renderUI(false);
-          playSnd2("ШАГИ СНЕГ", 0.9); playSnd2("СИЛЬНАЯ МЕТЕЛЬ", 0.85);
+          startBlizzardLoop();
+          startSnowStepsLoop();
           setEventText("");
 
           try {
@@ -4431,8 +4680,13 @@
               if (ahead.length) preloadSceneKeysLazy(ahead);
               if (alreadySwapped) {
                 alreadySwapped = false;
+                if (p < 10) {
+                  const hold = getPostVideoHoldMs();
+                  if (hold > 0) await new Promise((r) => setTimeout(r, hold));
+                }
               } else {
-                await crossfadeToScene(`b2_path_${p}`, false);
+                const hasNextFmv = Boolean(p + 1 <= 10 && window.FmvModule?.getPathAfterVideo?.(`b2_path_${p}`, `b2_path_${p + 1}`));
+                await crossfadeToScene(`b2_path_${p}`, false, hasNextFmv ? getPreVideoDurationMs() : 860);
               }
               if (p + 1 <= 10 && window.FmvModule && typeof window.FmvModule.getPathAfterVideo === "function") {
                 const fmvName = window.FmvModule.getPathAfterVideo(`b2_path_${p}`, `b2_path_${p + 1}`);
@@ -4443,6 +4697,8 @@
               }
             }
             preloadSceneKeysLazy(["b2_p2_1", "b2_p2_2"]);
+            stopSnowStepsLoop();
+            stopBlizzardLoop();
             state.activeBuilding = 2;
             state.logicalRoom = "landing";
             state.landingFloor = 1;
@@ -4452,6 +4708,7 @@
             document.body.classList.remove("is-walking");
             resumeLightFromView();
           } finally {
+            stopSnowStepsLoop();
             document.body.classList.remove("is-walking");
             state.isWalking = false;
           }
