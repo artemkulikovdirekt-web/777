@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>KOLA PATHOGEN — Холодная Осень</title>
+  <title>KOLA PATHOGEN</title>
   <style>
     * {
       box-sizing: border-box; user-select: none; margin: 0; padding: 0; -webkit-user-drag: none;
@@ -757,7 +757,7 @@
     <div id="vignette"></div>
 
     <div id="top-event-box">
-      <div id="narrative-text">Вы проснулись среди ночи со странным ощущением. Пересохло в горле — хочется пить и нужно в туалет.</div>
+      <div id="narrative-text">Просыпаешься посреди ночи. В квартире странно холодно, пересохло в горле — хочется пить и нужно в туалет.</div>
     </div>
 
     <div id="bottom-hud">
@@ -781,6 +781,7 @@
   <script src="cards_3d.js"></script>
   <script src="diary_module.js"></script>
   <script src="hands_module.js"></script>
+  <script src="fmv_module.js"></script>
   <script>
     /* 0. СБРОС ПРОГРЕССА КОСТЕЙ */
     const DEFAULT_OWNED_COUNTS = [6, 0, 0, 0, 0, 0, 0, 0];
@@ -1119,6 +1120,7 @@
       pausedLightByMenu = !state.lightPaused;
       pauseLightForView();
       if (window.HandsModule && typeof window.HandsModule.stopKnock === "function") window.HandsModule.stopKnock();
+      if (window.FmvModule && typeof window.FmvModule.stop === "function") window.FmvModule.stop();
       stopFlameInterval();
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
@@ -1255,7 +1257,7 @@
         neighborReturnTimer: null, neighborArrivalTimerId: null,
         inPeepholeDialog: false, neighborInsideForDice: false, returnToNeighborAfterStew: false,
         needsFoodForDice: false, needsStewOnlyForDice: false, activeBetType: "stew",
-        candlesCount: 0, candleFound: false, firstCandleLit: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
+        candlesCount: 0, candleFound: false, candleHintShown: false, firstCandleLit: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
         hasBrochure2: false, hasTape: false, hasEmptyCan: false,
         hasGrannyCans: false, grannyCansFilled: false, grannyHelped: false,
         hasBricks: false, readBrochure1: false, readBrochure2: false,
@@ -1274,10 +1276,11 @@
       if (window.SceneCamera && typeof window.SceneCamera.reset === "function") window.SceneCamera.reset();
       if (window.DiaryModule && typeof window.DiaryModule.reset === "function") window.DiaryModule.reset();
       if (window.HandsModule && typeof window.HandsModule.reset === "function") window.HandsModule.reset();
+      if (window.FmvModule && typeof window.FmvModule.stop === "function") window.FmvModule.stop();
       slotA.className = "scene-slot current";
       slotB.className = "scene-slot outgoing";
       applyBackgroundToSlot(slotA, "bedroom", true);
-      setEventText("Вы проснулись среди ночи со странным ощущением. Пересохло в горле — хочется пить и нужно в туалет.");
+      setEventText("Просыпаешься посреди ночи. В квартире странно холодно, пересохло в горле — хочется пить и нужно в туалет.");
 
       if (leftCardsEl) leftCardsEl._deckSig = "";
       if (rightCardsEl) rightCardsEl._deckSig = "";
@@ -1398,6 +1401,7 @@
     function preloadSceneKeysLazy(keys) {
       if (!Array.isArray(keys)) return;
       for (const key of keys) {
+        if (window.FmvModule && typeof window.FmvModule.isReplacedScene === "function" && window.FmvModule.isReplacedScene(key)) continue;
         const rawPath = SCENE_IMAGES[key];
         if (!rawPath || lazyPreloadMap.has(rawPath)) continue;
         const img = new Image();
@@ -1446,6 +1450,12 @@
           if (f > 1) toPreload.push(`p1_${{ 5: 2, 4: 6, 3: 10, 2: 14 }[f]}`);
           if (f < 5) toPreload.push(`p2_${{ 1: 3, 2: 6, 3: 9, 4: 12 }[f]}`);
           if (f === 1) toPreload.push("p1_18", "street_1", "street_2");
+          if (window.FmvModule && typeof window.FmvModule.prefetch === "function") {
+            const upFmv = { 1: "пять вверх 1", 2: "пять вверх 2", 3: "пять вверх 2", 4: "пять вверх 2" }[f];
+            const downFmv = { 5: "пять вниз 3", 4: "пять вниз 3", 3: "пять вниз 2", 2: "пять вниз 1" }[f];
+            if (upFmv) window.FmvModule.prefetch(upFmv);
+            if (downFmv) window.FmvModule.prefetch(downFmv);
+          }
         }
         preloadSceneKeysLazy(toPreload);
       }
@@ -1485,7 +1495,7 @@
       const urlsToPreload = [
         ...Object.values(ICON_SHEETS),
         ...CRITICAL_START_SCENES.map((k) => SCENE_IMAGES[k]).filter(Boolean),
-        "тушенка.png", "картошка.png", "сосед.png", "соседка.png"
+        "тушенка.png", "картошка.png", "сосед.png"
       ];
       const uniqueUrls = [...new Set(urlsToPreload)];
       let loadedCount = 0;
@@ -1710,7 +1720,7 @@
     }
 
     /* 4. СПРАЙТЫ И РИГ-ПЛЕЕР NPC */
-    const NPC_FILES = { neighbor: "сосед.png", woman: "соседка.png" };
+    const NPC_FILES = { neighbor: "сосед.png" };
     const INHABITED_DOOR_APTS = new Set([16, 17, 18, 19, 20, 21, 23, 25, 26, 27, 28]);
     let npcTalkInterval = null;
     let activeNpcContext = null;
@@ -1893,15 +1903,7 @@
       if (!chars) return null;
       const charIds = Object.keys(chars);
       if (charIds.length === 0) return null;
-
-      if (ctx.npcKey === "woman") {
-        const womanId = charIds.find((id) => {
-          const c = chars[id];
-          const nm = `${(c && c.name) || ""} ${(c && c.fileHint) || ""}`.toLowerCase();
-          return nm.includes("соседк") || nm.includes("женщ") || nm.includes("woman");
-        });
-        return womanId ? { npcId: womanId, door: null, useNpcAssignedDoor: false } : null;
-      }
+      if (ctx.npcId && chars[ctx.npcId]) return { npcId: ctx.npcId, door: null, useNpcAssignedDoor: false };
 
       if (ctx.type === "door" && ctx.b2Pair) {
         return resolveRigSelectionForB2Pair(db, chars, charIds, String(ctx.b2Pair), ctx.selectedNpcId || null);
@@ -2236,7 +2238,7 @@
             updateBackpackBadge();
             renderCabinetItems(false);
             syncCabinetBackButtonLabel();
-            setEventText(`Вы взяли банку тушёнки в вещмешок (в вещмешке: ${state.invStew} шт.).`);
+            setEventText("");
             renderUI(false);
           }, 240);
         };
@@ -2270,7 +2272,7 @@
             updateBackpackBadge();
             renderCabinetItems(state.potatoStage > 0);
             syncCabinetBackButtonLabel();
-            setEventText(`Вы взяли порцию картошки в вещмешок (в вещмешке: ${state.invPotato} порц.).`);
+            setEventText("");
             renderUI(false);
           }, 240);
         };
@@ -2280,8 +2282,8 @@
 
     /* 6. ПАМЯТКИ ГО И ИНСТРУКЦИЯ */
     const BROCHURE_TEXTS = {
-      1: `<p>В случае падения температуры ниже +12°C жильцам надлежит незамедлительно приступить к герметизации дверных и оконных проемов ветошью и малярным скотчем.</p><div class="brochure-section-title">РАЗДЕЛ I. Защита от сквозняков и таганок</div><p>Первым делом плотно подоткните щель под входной дверью. В стенках пустой консервной емкости пробиваются вентиляционные отверстия, внутрь ставится свеча («таганок»).</p>`,
-      2: `<div class="brochure-section-title">РАЗДЕЛ II. Обогрев помещения и теплоаккумулятор</div><p>Оклейте стыки оконных рам малярным скотчем. Над зоной горения свечи обязательно устанавливается керамический элемент (строительный кирпич) как теплоаккумулятор.</p>`,
+      1: `<p>При аварии теплосети и падении температуры в квартире ниже +12°C жильцам необходимо немедленно утеплить жилое помещение и устранить все сквозняки.</p><div class="brochure-section-title">РАЗДЕЛ I. Утепление помещения</div><p>1. Проклейте щели в оконных рамах малярным скотчем или полосками бумаги.<br>2. Плотно подоткните щель под входной дверью ветошью или свёрнутой тканью.<br>3. Завесьте окна плотными одеялами, а наружные стены комнаты — коврами, чтобы удержать тепло внутри.</p>`,
+      2: `<div class="brochure-section-title">РАЗДЕЛ II. Простейшая печка для обогрева</div><p>1. Сложите негорючее основание из строительных кирпичей.<br>2. Сделайте горелку из пустой консервной банки: залейте внутрь масло и установите фитиль из плотно скрученной бумаги или книжных страниц.<br>3. Установите сверху кирпичи как теплоаккумулятор — прогреваясь от пламени, они долго отдают мягкое тепло. В утеплённой комнате такая печка заметно поднимает температуру.</p>`,
       dice: `<div class="brochure-section-title">ПРАВИЛА ИГРЫ «КОСТЯНОЕ ОЧКО» (21)</div><p>1. У каждого игрока в наборе ровно 6 костей. В начале кона проводится жеребьёвка первого хода броском по 2 кости.</p><p>2. Игроки ходят по очереди, бросая по 1 или по 2 кости на доску. Очки всех выброшенных граней суммируются.</p><p>3. Цель — набрать сумму как можно ближе к 21 очку. Перебор (больше 21) означает немедленное поражение в коне. Партия идёт до 3 побед.</p>`
     };
 
@@ -2303,6 +2305,7 @@
           state.readBrochure1 = true;
           removeStoryCard("read_brochure_1");
           if (!state.doorSealed) addStoryCard("seal_door", true);
+          syncTapeWindowsCard();
         }
         if (part === 2) state.readBrochure2 = true;
 
@@ -2361,8 +2364,8 @@
       1: { name: "Сосед из кв. 20", maxGames: 2, acceptsPotato: true },
       2: { name: "Жилец из кв. 18", maxGames: 2, acceptsPotato: true },
       3: { name: "Моряк из кв. 23", maxGames: 1, acceptsPotato: true },
-      4: { name: "Финальный игрок", maxGames: 2, acceptsPotato: false },
-      5: { name: "Соперник V", maxGames: 2, acceptsPotato: false }
+      4: { name: "Жилец из кв. 28", maxGames: 2, acceptsPotato: false },
+      5: { name: "Жилец из кв. 26", maxGames: 2, acceptsPotato: false }
     };
 
     const state = {
@@ -2378,7 +2381,7 @@
       neighborReturnTimer: null, neighborArrivalTimerId: null,
       inPeepholeDialog: false, neighborInsideForDice: false, returnToNeighborAfterStew: false,
       needsFoodForDice: false, needsStewOnlyForDice: false, activeBetType: "stew",
-      candlesCount: 0, candleFound: false, firstCandleLit: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
+      candlesCount: 0, candleFound: false, candleHintShown: false, firstCandleLit: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
       hasBrochure2: false, hasTape: false, hasEmptyCan: false,
       hasGrannyCans: false, grannyCansFilled: false, grannyHelped: false,
       hasBricks: false, readBrochure1: false, readBrochure2: false,
@@ -2405,7 +2408,7 @@
       }
       state.neighborPendingArrival = false;
       startDoorKnockLoop();
-      setEventText("В тишине квартиры раздался настойчивый стук во входную дверь! Подойдите к выходу и посмотрите в глазок.");
+      setEventText("Во входную дверь настойчиво стучат.");
       renderUI(true);
     }
 
@@ -2432,13 +2435,26 @@
     }
 
     const setEventText = (t, opts) => {
+      const raw = typeof t === "string" ? t : (t && t.text ? String(t.text) : "");
+      const hasPages = Boolean(opts && Array.isArray(opts.pages) && opts.pages.length > 0);
+      if (!raw.trim() && !hasPages) {
+        const el = document.getElementById("narrative-text");
+        if (el) el.textContent = "";
+        if (window.DialogUI && typeof window.DialogUI.clear === "function") window.DialogUI.clear();
+        return;
+      }
       if (opts && window.DialogUI && typeof window.DialogUI.show === "function") {
-        window.DialogUI.show(t, opts);
+        window.DialogUI.show(raw, opts);
         return;
       }
       const el = document.getElementById("narrative-text");
-      if (el) el.textContent = typeof t === "string" ? t : (t && t.text ? t.text : "");
+      if (el) el.textContent = raw;
     };
+    function syncTapeWindowsCard() {
+      if (state.readBrochure1 && state.hasTape && !state.windowsTaped) {
+        addStoryCard("tape_windows", true);
+      }
+    }
     function addStoryCard(id, front = false) {
       if (state.storyCardIds.includes(id)) return;
       front ? state.storyCardIds.unshift(id) : state.storyCardIds.push(id);
@@ -2889,7 +2905,7 @@
       state.logicalRoom = "entrance";
       await crossfadeToScene("entrance", false);
       await showNpcForContext({ type: "apartment", npcKey: "neighbor", apt: null, pose: 1 });
-      setEventText("Вы впустили соседа из кв. 20 в прихожую и разложили кости для партии в «Костяное Очко».");
+      setEventText("");
       renderUI(false);
       openOchkoMatch(1);
     }
@@ -3261,7 +3277,7 @@
         state.landingDir = "up";
         await playStairwellSequence(["p2_1", "p2_2"], false);
         resumeLightFromView();
-        setEventText("Вы вернулись в подъезд своего дома (1-й этаж).");
+        setEventText("");
         renderUI(true);
         return;
       }
@@ -3313,6 +3329,18 @@
         updateVignetteFullbright(key);
         if (typeof syncStaticLightingState === "function") syncStaticLightingState();
       }
+    }
+
+    function instantSwapScene(sceneKey) {
+      clearAutoReturn();
+      document.getElementById("cabinet-items-layer").classList.remove("visible");
+      const curSlot = state.activeSlot === "a" ? slotA : slotB;
+      applyBackgroundToSlot(curSlot, sceneKey, false);
+      state.currentScene = sceneKey;
+      updateVignetteFullbright(sceneKey);
+      updateFlameVisibility();
+      syncStaticLightingState();
+      syncFlameIntervalState();
     }
 
     function crossfadeToScene(sceneKey, playStep = true) {
@@ -3403,6 +3431,45 @@
       if (renderAfter) renderUI(true);
     }
 
+    async function runStairwellFrames(frames) {
+      let alreadySwapped = false;
+      for (let i = 0; i < frames.length; i++) {
+        const ahead = [];
+        if (i + 1 < frames.length) ahead.push(frames[i + 1]);
+        if (i + 2 < frames.length) ahead.push(frames[i + 2]);
+        if (ahead.length) preloadSceneKeysLazy(ahead);
+        if (window.FmvModule && typeof window.FmvModule.getStairVideo === "function" && typeof window.FmvModule.prefetch === "function") {
+          for (let k = i; k <= i + 2 && k + 1 < frames.length; k++) {
+            const pFmv = window.FmvModule.getStairVideo(frames[k], frames[k + 1]);
+            if (pFmv) window.FmvModule.prefetch(pFmv);
+          }
+        }
+
+        if (alreadySwapped) {
+          alreadySwapped = false;
+        } else {
+          await crossfadeToScene(frames[i], true);
+        }
+
+        if (frames[i] === "b2_p1_30") {
+          const hadWalk = document.body.classList.contains("is-walking");
+          document.body.classList.remove("is-walking");
+          await showNpcForContext({ type: "hallway", npcId: "b2_slot_1796699405509" });
+          await new Promise((r) => setTimeout(r, 2200));
+          hideNpc();
+          if (hadWalk) document.body.classList.add("is-walking");
+        }
+
+        if (i + 1 < frames.length && window.FmvModule && typeof window.FmvModule.getStairVideo === "function") {
+          const fmvName = window.FmvModule.getStairVideo(frames[i], frames[i + 1]);
+          if (fmvName) {
+            await window.FmvModule.play(fmvName, { onBeforeFadeOut: () => instantSwapScene(frames[i + 1]) });
+            alreadySwapped = true;
+          }
+        }
+      }
+    }
+
     async function playStairwellSequence(frames, renderAfter = true) {
       clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
       state.activeDoorApt = null; state.inPeepholeDialog = false;
@@ -3411,13 +3478,7 @@
       document.body.classList.add("is-walking");
       renderUI(false);
       try {
-        for (let i = 0; i < frames.length; i++) {
-          const ahead = [];
-          if (i + 1 < frames.length) ahead.push(frames[i + 1]);
-          if (i + 2 < frames.length) ahead.push(frames[i + 2]);
-          if (ahead.length) preloadSceneKeysLazy(ahead);
-          await crossfadeToScene(frames[i], true);
-        }
+        await runStairwellFrames(frames);
       } finally {
         document.body.classList.remove("is-walking");
         state.isWalking = false;
@@ -3463,7 +3524,7 @@
           state.isWalking = false;
         }
         renderCabinetItems();
-        setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
+        setEventText("");
         checkInitialStepsProgress();
         renderUI(true);
         return;
@@ -3472,12 +3533,10 @@
       await walkToRoom(targetRoom, false);
 
       if (targetRoom === "toilet") {
-        setEventText("Вы в туалете. Вода в бачке пустая.");
-      } else if (targetRoom === "bath") setEventText("Вы заглянули в ванную комнату. Здесь сыро и холодно.");
-      else if (targetRoom === "kitchen") setEventText("Вы на кухне.");
-      else if (targetRoom === "bedroom") setEventText("Вы в спальне.");
-      else if (targetRoom === "junkroom") setEventText("Вы в комнате с хламом. Поройтесь в коробках, чтобы найти свечку.");
-      else if (targetRoom === "entrance") setEventText("Вы у входной двери в прихожей.");
+        setEventText("Бачок пустой — воды нет.");
+      } else {
+        setEventText("");
+      }
       renderUI(true);
     }
 
@@ -3534,7 +3593,7 @@
               const seq = buildStairwellFrames(state.landingFloor, nextF, 2);
               state.landingFloor = nextF;
               await playStairwellSequence(seq);
-              setEventText(`Вы поднялись на ${state.landingFloor}-й этаж девятиэтажного дома.`);
+              setEventText("");
             }
           });
         }
@@ -3547,7 +3606,7 @@
               const seq = buildStairwellFrames(state.landingFloor, nextF, 2);
               state.landingFloor = nextF;
               await playStairwellSequence(seq);
-              setEventText(`Вы спустились на ${state.landingFloor}-й этаж девятиэтажного дома.`);
+              setEventText("");
             }
           });
         }
@@ -3563,25 +3622,33 @@
             renderUI(false);
 
             try {
-              for (let i = 0; i < stairSeq.length; i++) {
-                const ahead = [];
-                if (i + 1 < stairSeq.length) ahead.push(stairSeq[i + 1]);
-                if (i + 2 < stairSeq.length) ahead.push(stairSeq[i + 2]);
-                if (ahead.length) preloadSceneKeysLazy(ahead);
-                await crossfadeToScene(stairSeq[i], true);
-              }
+              await runStairwellFrames(stairSeq);
               pauseLightForView();
               state.logicalRoom = "street_hub";
               renderUI(false);
               playSnd2("ШАГИ СНЕГ", 0.9); playSnd2("СИЛЬНАЯ МЕТЕЛЬ", 0.85);
-              setEventText("Вы выходите из девятиэтажки в метель и возвращаетесь по заснеженному двору к своему дому...");
+              setEventText("");
+              window.FmvModule?.prefetch("походка");
+              let alreadySwapped = false;
               for (let p = 11; p <= 20; p++) {
                 const ahead = [];
                 if (p + 1 <= 20) ahead.push(`b2_path_${p + 1}`);
                 if (p + 2 <= 20) ahead.push(`b2_path_${p + 2}`);
                 if (ahead.length) preloadSceneKeysLazy(ahead);
                 if (p === 16) playSnd2("ШАГИ СНЕГ 2", 0.85);
-                await crossfadeToScene(`b2_path_${p}`, false);
+                const fmvName = (window.FmvModule && typeof window.FmvModule.getReplaceVideo === "function")
+                  ? window.FmvModule.getReplaceVideo(`b2_path_${p}`)
+                  : null;
+                if (fmvName) {
+                  await window.FmvModule.play(fmvName, {
+                    onBeforeFadeOut: () => { if (p + 1 <= 20) instantSwapScene(`b2_path_${p + 1}`); }
+                  });
+                  alreadySwapped = (p + 1 <= 20);
+                } else if (alreadySwapped) {
+                  alreadySwapped = false;
+                } else {
+                  await crossfadeToScene(`b2_path_${p}`, false);
+                }
               }
               document.body.classList.remove("is-walking");
               state.activeBuilding = 1;
@@ -3595,7 +3662,9 @@
             }
 
             preloadSceneKeysLazy(["street_2", "b2_path_1", "p2_1", "p2_2"]);
-            setEventText("Вы вернулись ко входу в свой подъезд. Куда пойдёте дальше?");
+            window.FmvModule?.prefetch("походка");
+            window.FmvModule?.prefetch("девятина");
+            setEventText("");
             setBackButtonTarget("street_hub_return", "Вернуться в подъезд");
             renderUI(true);
           }
@@ -3612,7 +3681,7 @@
             const seq = buildStairwellFrames(state.landingFloor, nextF, 1);
             state.landingFloor = nextF;
             await playStairwellSequence(seq);
-            setEventText(`Вы поднялись на ${state.landingFloor}-й этаж подъезда.`);
+            setEventText("");
           }
         });
       }
@@ -3625,7 +3694,7 @@
             const seq = buildStairwellFrames(state.landingFloor, nextF, 1);
             state.landingFloor = nextF;
             await playStairwellSequence(seq);
-            setEventText(`Вы спустились на ${state.landingFloor}-й этаж подъезда.`);
+            setEventText("");
           }
         });
       }
@@ -3641,13 +3710,7 @@
           renderUI(false);
 
           try {
-            for (let i = 0; i < seq.length; i++) {
-              const ahead = [];
-              if (i + 1 < seq.length) ahead.push(seq[i + 1]);
-              if (i + 2 < seq.length) ahead.push(seq[i + 2]);
-              if (ahead.length) preloadSceneKeysLazy(ahead);
-              await crossfadeToScene(seq[i], true);
-            }
+            await runStairwellFrames(seq);
             document.body.classList.remove("is-walking");
             pauseLightForView();
             state.activeBuilding = 1;
@@ -3659,7 +3722,9 @@
           }
 
           preloadSceneKeysLazy(["street_2", "b2_path_1", "b2_path_2", "p2_1", "p2_2"]);
-          setEventText("Вы вышли на заснеженную улицу у своего подъезда. Куда направитесь?");
+          window.FmvModule?.prefetch("походка");
+          window.FmvModule?.prefetch("девятина");
+          setEventText("");
           setBackButtonTarget("street_hub_return", "Вернуться в подъезд");
           renderUI(true);
         }
@@ -3696,7 +3761,7 @@
         action: async () => {
           removeStoryCard("check_switch"); playSnd1("ВЫКЛЮЧАТЕЛЬ", 0.9);
           await showActionCloseup("ev_switch", false, true);
-          setEventText("Вы щёлкаете выключателем — электричества нет. Нужно зажечь спичку.");
+          setEventText("Свет не загорается — похоже, в посёлке отключили электричество. Сосед с площадки ещё вчера предупреждал, что перебои здесь не редкость.");
           addStoryCard("light_match", true); renderUI(true);
         }
       },
@@ -3714,14 +3779,8 @@
             addStoryCard("water");
             addStoryCard("room_search_junk");
             addStoryCard("go_toilet");
-            setEventText("В квартире жутко холодно — нужно срочно что-то надеть.");
-          } else if (!state.robeDone) {
-            setEventText("В квартире жутко холодно — нужно срочно что-то надеть.");
-          } else if (!state.toiletUsed) {
-            setEventText("Как же сильно хочется в туалет! Терпеть уже нет сил");
-          } else if (!state.candleFound) {
-            setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
           }
+          setEventText("");
           renderUI(true);
         }
       },
@@ -3735,12 +3794,8 @@
           state.robeDone = true;
           if (!state.toiletUsed) {
             addStoryCard("go_toilet", true);
-            setEventText("Как же сильно хочется в туалет! Терпеть уже нет сил");
-          } else if (!state.candleFound) {
-            setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
-          } else {
-            setEventText("Вы надели тёплый махровый халат.");
           }
+          setEventText("");
           checkInitialStepsProgress();
           renderUI(true);
         }
@@ -3753,10 +3808,7 @@
           playSnd1("СТАКАН С ВОДОЙ", 0.9);
           await showActionCloseup("ev_glass", false, true);
           state.waterDone = true;
-          if (!state.robeDone) setEventText("В квартире жутко холодно — нужно срочно что-то надеть.");
-          else if (!state.toiletUsed) setEventText("Как же сильно хочется в туалет! Терпеть уже нет сил");
-          else if (!state.candleFound) setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
-          else setEventText("Вы выпили стакан ледяной воды на кухне.");
+          setEventText("");
           checkInitialStepsProgress();
           renderUI(true);
         }
@@ -3778,7 +3830,7 @@
             document.body.classList.remove("is-walking");
             state.isWalking = false;
           }
-          setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
+          setEventText("");
           checkInitialStepsProgress();
           renderUI(true);
         }
@@ -3790,8 +3842,7 @@
           state.radiatorTouched = true;
           playFootstepSound();
           checkInitialStepsProgress();
-          if (!state.candleFound) setEventText("Ничего не видно, со спичками так долго не протянешь — нужно срочно порыться в хламе и найти свечку");
-          else setEventText("Батарея абсолютно ледяная — отопление отключили! Теперь в квартире доступны все комнаты и действия.");
+          setEventText("Батарея ледяная — отопление тоже отключили. При таком морозе дом быстро промёрзнет.");
           renderUI(true);
         }
       },
@@ -3810,24 +3861,24 @@
             addStoryCard("light_candle", true);
             checkInitialStepsProgress();
             showLootModal("Вы нашли в коробках с хламом:", [
-              { sheet: 1, icon: 7, caption: "Восковые свечи (2 шт.)", desc: "Две длинные восковые свечи. Когда закончатся — придётся снова жечь спички!" },
+              { sheet: 1, icon: 7, caption: "Восковые свечи (2 шт.)", desc: "Две длинные восковые свечи." },
               { sheet: 2, icon: 11, caption: "Набор 6 кубиков", desc: "Шесть карболитовых кубиков для игры в «Костяное Очко»." },
-              { sheet: 3, icon: 4, caption: "Памятка ГО (Ч. I)", desc: "Первая часть брошюры Гражданской Обороны. Прочитайте её!" },
+              { sheet: 3, icon: 4, caption: "Памятка ГО (Ч. I)", desc: "Первая часть брошюры Гражданской обороны." },
               { sheet: 3, icon: 4, caption: "Инструкция к кубикам", desc: "Правила игры в «Костяное Очко» (доступны в вещмешке)." }
             ]);
-            setEventText("Вы нашли восковую свечу и полезные вещи! Срочно зажгите свечу.");
+            setEventText("");
           } else if (state.junkSearches === 2) {
             state.hasBrochure2 = true; state.hasTape = true; state.hasEmptyCan = true;
-            addStoryCard("tape_windows", true);
+            syncTapeWindowsCard();
             showLootModal("При повторном поиске в хламе вы нашли:", [
               { sheet: 3, icon: 4, caption: "Памятка ГО (Ч. II)", desc: "Вторая часть памятки ГО о сборке печки с кирпичом." },
-              { sheet: 3, icon: 5, caption: "Малярный скотч", desc: "Плотный рулон скотча — теперь можно заклеить окна на кухне!" },
-              { sheet: 3, icon: 9, caption: "Пустая банка", desc: "Пустая консервная банка для изготовления таганка/печки." }
+              { sheet: 3, icon: 5, caption: "Малярный скотч", desc: "Плотный рулон малярного скотча." },
+              { sheet: 3, icon: 9, caption: "Пустая банка", desc: "Пустая консервная банка для изготовления печки." }
             ]);
-            setEventText("Вы нашли вторую памятку ГО, малярный скотч и пустую консервную банку! Теперь можно заклеить окно скотчем.");
+            setEventText("");
           } else {
             await showActionCloseup("ev_search_junk", false, true);
-            setEventText("Вы ещё раз перебрали полки с хламом, но больше ничего полезного не осталось.");
+            setEventText("Больше ничего полезного нет.");
             renderUI(false);
           }
         }
@@ -3840,10 +3891,8 @@
           if (!igniteCandle(true)) return;
           if (!state.radiatorTouched) {
             addStoryCard("touch_radiator", true);
-            setEventText("Вы зажгли восковую свечу! В комнате стоит ледяной холод — потрогайте батарею.");
-          } else {
-            setEventText("Вы зажгли восковую свечу! Зажимайте её мышью и водите по экрану для освещения.");
           }
+          setEventText("");
           renderUI(true);
         }
       },
@@ -3876,13 +3925,7 @@
                 state.landingDir = state.landingFloor < 3 ? "up" : "down";
                 const seq = buildStairwellFrames(state.landingFloor, 3, 1);
                 state.landingFloor = 3;
-                for (let i = 0; i < seq.length; i++) {
-                  const ahead = [];
-                  if (i + 1 < seq.length) ahead.push(seq[i + 1]);
-                  if (i + 2 < seq.length) ahead.push(seq[i + 2]);
-                  if (ahead.length) preloadSceneKeysLazy(ahead);
-                  await crossfadeToScene(seq[i], true);
-                }
+                await runStairwellFrames(seq);
                 document.body.classList.remove("is-walking");
               }
               playSnd1("ВХОДНАЯ ДВЕРЬ", 0.9);
@@ -3917,14 +3960,14 @@
           state.isWalking = true; renderUI(false);
 
           await crossfadeToScene("ev_window_2", false);
-          setEventText("Сквозь замёрзшее стекло ничего не разглядеть — вы подставляете табуретку к окну...");
+          setEventText("");
           await Promise.race([
             playAudioSmart(["АУДИО", "АУДИО 2"], ["ТАБУРЕТКА", "табуретка"], 0.95),
             new Promise((r) => setTimeout(r, 1700))
           ]);
 
           await crossfadeToScene("ev_window_climb", false);
-          setEventText("Вы открываете примерзшую форточку и высовываетесь наружу...");
+          setEventText("");
           await Promise.race([
             playAudioSmart(["АУДИО", "АУДИО 2"], ["ФОРТОЧКА", "форточка"], 0.95),
             new Promise((r) => setTimeout(r, 1700))
@@ -3971,7 +4014,7 @@
           await walkToRoom("bedroom");
           playSnd2("одежда", 0.7);
           await showActionCloseup("ev_bed", true, true);
-          setEventText("Вы прилегли на кровать под одеяло, пытаясь согреться собственным дыханием.");
+          setEventText("");
           renderUI(false);
         }
       },
@@ -3980,7 +4023,7 @@
         action: async () => {
           playFootstepSound();
           await showActionCloseup("ev_dumbbells", false, true);
-          setEventText("Вы делаете несколько подходов с тяжёлыми гантелями — кровь разгоняется, становится теплее!");
+          setEventText("");
           renderUI(false);
         }
       },
@@ -3988,7 +4031,7 @@
         sheet: 3, icon: 4, caption: "Прочитать памятку ГО",
         action: async () => {
           await openBrochure(1);
-          setEventText("Вы изучаете памятку Гражданской Обороны. Теперь можно плотно подоткнуть входную дверь от сквозняка!");
+          setEventText("");
           renderUI(true);
         }
       },
@@ -3999,7 +4042,7 @@
           state.doorSealed = true;
           await walkToRoom("entrance");
           playDoorCreakSound();
-          setEventText("Вы плотно подоткнули щель под входной дверью ветошью, как указано в памятке ГО.");
+          setEventText("");
           renderUI(true);
         }
       },
@@ -4012,7 +4055,7 @@
           await walkToRoom("kitchen");
           playSnd1("СКОТЧ", 0.95);
           await showActionCloseup("ev_window_2", false, true);
-          setEventText("Вы намертво заклеили стыки кухонного окна найденным малярным скотчем.");
+          setEventText("");
           renderUI(true);
         }
       },
@@ -4048,7 +4091,7 @@
             renderUI(true);
             await playNpcSpeech("neighbor", "голос мужской");
           } else {
-            setEventText("Вы посмотрели в дверной глазок — на лестничной площадке тихо.");
+            setEventText("На площадке пусто.");
             setBackButtonTarget("entrance", "Отойти от глазка");
           }
         }
@@ -4088,7 +4131,7 @@
           removeStoryCard("check_tap");
           await walkToRoom("kitchen");
           await showActionCloseup("ev_tap", true, true);
-          setEventText("В кране сухо и глухо гудят замёрзшие трубы — воды действительно нет.");
+          setEventText("Из крана ни капли — трубы пустые.");
           renderUI(true);
         }
       },
@@ -4100,7 +4143,7 @@
           playSnd2("одежда", 0.9);
           await showActionCloseup("ev_dress", false, true);
           state.hasCoat = true;
-          setEventText("Вы надели тёплую зимнюю куртку и шапку.");
+          setEventText("");
           renderUI(true);
         }
       },
@@ -4114,10 +4157,8 @@
           state.hasShoes = true;
           if (!state.hasCoat) {
             addStoryCard("put_coat", true);
-            setEventText("Вы обули зимние ботинки. Теперь нужно надеть зимнюю куртку, чтобы выйти в подъезд.");
-          } else {
-            setEventText("Вы обули зимние ботинки. Теперь на Выходе можно выйти в подъезд.");
           }
+          setEventText("");
           renderUI(true);
         }
       },
@@ -4140,7 +4181,7 @@
           state.actOffset = 0; state.movOffset = 0;
           preloadNextStepForRoom("landing");
           await crossfadeToScene("p1_9", true);
-          setEventText("Вы на площадке 3-го этажа (кв. 22, 23, 24). Справа — переход между этажами (с 1 по 5 этаж) и выход на улицу.");
+          setEventText("");
           renderUI(true);
         }
       },
@@ -4160,13 +4201,7 @@
               state.landingDir = state.landingFloor < 3 ? "up" : "down";
               const seq = buildStairwellFrames(state.landingFloor, 3);
               state.landingFloor = 3;
-              for (let i = 0; i < seq.length; i++) {
-                const ahead = [];
-                if (i + 1 < seq.length) ahead.push(seq[i + 1]);
-                if (i + 2 < seq.length) ahead.push(seq[i + 2]);
-                if (ahead.length) preloadSceneKeysLazy(ahead);
-                await crossfadeToScene(seq[i], true);
-              }
+              await runStairwellFrames(seq);
               document.body.classList.remove("is-walking");
             }
             preloadSceneKeysLazy(["door_22", "door_22_open", "entrance"]);
@@ -4183,7 +4218,7 @@
           }
 
           preloadNextStepForRoom("entrance");
-          setEventText("Вы вернулись в свою квартиру №22.");
+          setEventText("");
           renderUI(true);
 
           if (state.neighborPendingArrival && !state.neighborVisited && !state.wentOutside) {
@@ -4209,11 +4244,7 @@
           removeStoryCard("take_granny_cans"); removeStoryCard("give_granny_water");
           if (state.needsFoodForDice) addStoryCard("go_take_stew", true);
           await crossfadeToScene(resolveRoomSceneKey("landing"), false);
-          setEventText(
-            state.activeBuilding === 2
-              ? `Вы на лестничной площадке ${state.landingFloor}-го этажа девятиэтажного дома.`
-              : `Вы на лестничной площадке ${state.landingFloor}-го этажа.`
-          );
+          setEventText("");
           renderUI(true);
         }
       },
@@ -4235,7 +4266,7 @@
         action: async () => {
           hideNpc();
           removeStoryCard("give_granny_water"); removeStoryCard("leave_door_view");
-          state.activeDoorApt = null; state.hasGrannyCans = false; state.grannyHelped = true; state.invStew++;
+          state.activeDoorApt = null; state.hasGrannyCans = false; state.grannyCansFilled = false; state.grannyHelped = true; state.invStew++;
           updateBackpackBadge();
           await crossfadeToScene("ev_granny_cans", false);
           setEventText("Бабушка из кв. 17 со слезами благодарит вас за принесённую воду и даёт вам из запасов банку тушёнки!");
@@ -4252,7 +4283,7 @@
           await showActionCloseup("ev_carpets_roll", false, true);
           state.carpetsTaken = true;
           addStoryCard("hang_carpets", true);
-          setEventText("Ковры скатаны! Теперь завесьте ими ледяные стены в спальне.");
+          setEventText("");
           renderUI(true);
         }
       },
@@ -4268,7 +4299,7 @@
           state.carpetsHung = true;
           await showActionCloseup("ev_all_covered", false, false);
           addStoryCard("find_bricks", true);
-          setEventText("Спальня утеплена коврами! Осталось найти кирпичи в подъезде и собрать печку.");
+          setEventText("");
           renderUI(true);
         }
       },
@@ -4283,19 +4314,38 @@
             if (state.logicalRoom !== "landing") {
               resumeLightFromView();
               await walkApartmentRouteInternal("entrance");
+              playSnd1("ВХОДНАЯ ДВЕРЬ", 0.9);
               state.activeBuilding = 1;
               state.logicalRoom = "landing"; state.landingFloor = 3; state.landingDir = "down";
               await crossfadeToScene("p1_9", true);
             }
+            document.body.classList.add("is-walking");
+            const seq = buildStairwellFrames(state.landingFloor, "street", 1);
+            await runStairwellFrames(seq);
+            document.body.classList.remove("is-walking");
+            pauseLightForView();
+            playSnd2("кирпичи", 0.95);
+            state.hasBricks = true;
+            updateBackpackBadge();
+            addStoryCard("build_stove", true);
+            await crossfadeToScene("ev_bricks", false);
+            await new Promise((r) => setTimeout(r, 1800));
+            state.activeBuilding = 1;
+            state.logicalRoom = "landing";
+            state.landingFloor = 1;
+            state.landingDir = "up";
+            document.body.classList.add("is-walking");
+            await runStairwellFrames(["p2_1", "p2_2"]);
+            document.body.classList.remove("is-walking");
+            resumeLightFromView();
           } finally {
             document.body.classList.remove("is-walking");
             state.isWalking = false;
           }
-          setEventText("В подъезде замёрзшая соседка просит помочь едой...");
-          addStoryCard("take_bricks", true);
-          if (totalStewAvailable() > 0) addStoryCard("help_woman", true);
+          state.actOffset = 0; state.movOffset = 0;
+          setEventText("");
+          preloadNextStepForRoom("landing");
           renderUI(true);
-          await playNpcSpeech("woman", "женщина голос");
         }
       },
       street_go_water: {
@@ -4306,23 +4356,31 @@
           document.body.classList.add("is-walking");
           renderUI(false);
           playSnd2("ШАГИ СНЕГ", 0.9); playSnd2("СИЛЬНАЯ МЕТЕЛЬ", 0.85);
-          setEventText("Вы идёте сквозь слепящую метель и сугробы к уличной колонке...");
+          setEventText("");
 
           try {
+            window.FmvModule?.prefetch("походка");
+            let alreadySwapped = false;
             for (let u = 2; u <= 16; u++) {
               const ahead = [];
               if (u + 1 <= 16) ahead.push(`street_${u + 1}`);
               if (u + 2 <= 16) ahead.push(`street_${u + 2}`);
               if (ahead.length) preloadSceneKeysLazy(ahead);
-              if (u === 8) {
-                playSnd2("колонка", 0.9);
-                setEventText("Вы качаете обледеневший рычаг колонки и набираете ледяную воду...");
+              if (u === 8) playSnd2("колонка", 0.9);
+              if (u === 12) playSnd2("ШАГИ СНЕГ 2", 0.85);
+              const fmvName = (window.FmvModule && typeof window.FmvModule.getReplaceVideo === "function")
+                ? window.FmvModule.getReplaceVideo("street_" + u)
+                : null;
+              if (fmvName) {
+                await window.FmvModule.play(fmvName, {
+                  onBeforeFadeOut: () => { if (u + 1 <= 16) instantSwapScene("street_" + (u + 1)); }
+                });
+                alreadySwapped = (u + 1 <= 16);
+              } else if (alreadySwapped) {
+                alreadySwapped = false;
+              } else {
+                await crossfadeToScene(`street_${u}`, false);
               }
-              if (u === 12) {
-                playSnd2("ШАГИ СНЕГ 2", 0.85);
-                setEventText("С полными ёмкостями воды вы спешите обратно к спасительному подъезду...");
-              }
-              await crossfadeToScene(`street_${u}`, false);
             }
             const firstTrip = !state.wentOutside;
             state.wentOutside = true;
@@ -4333,20 +4391,17 @@
             state.logicalRoom = "landing";
             state.landingFloor = 1;
             state.landingDir = "up";
-            await crossfadeToScene("p2_1", true);
-            await crossfadeToScene("p2_2", true);
+            await runStairwellFrames(["p2_1", "p2_2"]);
             document.body.classList.remove("is-walking");
             resumeLightFromView();
 
             if (firstTrip) {
               addStoryCard("collect_carpets", true);
-              setEventText(
-                state.grannyCansFilled
-                  ? "Вы вернулись с улицы на 1-й этаж с водой и полными бидонами бабушки! Занесите воду в кв. 17 или поднимитесь на 3-й этаж домой."
-                  : "Вы набрали воды на улице и вернулись в подъезд (1-й этаж). Поднимитесь на 3-й этаж домой!"
-              );
+            }
+            if (state.hasGrannyCans && state.grannyCansFilled) {
+              setEventText("Бидоны наполнены — можно занести воду в кв. 17.");
             } else {
-              setEventText("Вы вернулись с морозной улицы на 1-й этаж подъезда.");
+              setEventText("");
             }
           } finally {
             document.body.classList.remove("is-walking");
@@ -4364,15 +4419,28 @@
           document.body.classList.add("is-walking");
           renderUI(false);
           playSnd2("ШАГИ СНЕГ", 0.9); playSnd2("СИЛЬНАЯ МЕТЕЛЬ", 0.85);
-          setEventText("Вы пробираетесь через метель по двору к соседней девятиэтажке...");
+          setEventText("");
 
           try {
+            let alreadySwapped = false;
             for (let p = 1; p <= 10; p++) {
+              if (p === 1) window.FmvModule?.prefetch("девятина");
               const ahead = [];
               if (p + 1 <= 10) ahead.push(`b2_path_${p + 1}`);
               if (p + 2 <= 10) ahead.push(`b2_path_${p + 2}`);
               if (ahead.length) preloadSceneKeysLazy(ahead);
-              await crossfadeToScene(`b2_path_${p}`, false);
+              if (alreadySwapped) {
+                alreadySwapped = false;
+              } else {
+                await crossfadeToScene(`b2_path_${p}`, false);
+              }
+              if (p + 1 <= 10 && window.FmvModule && typeof window.FmvModule.getPathAfterVideo === "function") {
+                const fmvName = window.FmvModule.getPathAfterVideo(`b2_path_${p}`, `b2_path_${p + 1}`);
+                if (fmvName) {
+                  await window.FmvModule.play(fmvName, { onBeforeFadeOut: () => instantSwapScene(`b2_path_${p + 1}`) });
+                  alreadySwapped = true;
+                }
+              }
             }
             preloadSceneKeysLazy(["b2_p2_1", "b2_p2_2"]);
             state.activeBuilding = 2;
@@ -4380,8 +4448,7 @@
             state.landingFloor = 1;
             state.landingDir = "up";
             state.actOffset = 0; state.movOffset = 0;
-            await crossfadeToScene("b2_p2_1", true);
-            await crossfadeToScene("b2_p2_2", true);
+            await runStairwellFrames(["b2_p2_1", "b2_p2_2"]);
             document.body.classList.remove("is-walking");
             resumeLightFromView();
           } finally {
@@ -4390,41 +4457,7 @@
           }
 
           preloadNextStepForRoom("landing");
-          setEventText("Вы зашли в подъезд девятиэтажного дома (1-й этаж).");
-          renderUI(true);
-        }
-      },
-      help_woman: {
-        sheet: 1, icon: 13, caption: "Дать банку",
-        action: async () => {
-          removeStoryCard("help_woman");
-          spendOneStew();
-          setEventText("Соседка горячо благодарит вас и показывает, где сложены целые огнеупорные кирпичи.");
-          renderUI(true);
-          await playNpcSpeech("woman", "женщина голос");
-        }
-      },
-      take_bricks: {
-        sheet: 3, icon: 9, caption: "Взять кирпичи",
-        action: async () => {
-          state.isWalking = true;
-          removeStoryCard("take_bricks");
-          const skippedHelp = state.storyCardIds.includes("help_woman");
-          if (skippedHelp) removeStoryCard("help_woman");
-          renderUI(false);
-          try {
-            if (skippedHelp) {
-              await playNpcSpeech("woman", "женщина недовольный голос");
-            }
-            hideNpc(); playSnd2("кирпичи", 0.95);
-            state.hasBricks = true;
-            updateBackpackBadge();
-            await showActionCloseup("ev_bricks", false, true);
-            addStoryCard("build_stove", true);
-            setEventText("Кирпичи у вас! Вернитесь в квартиру (кв. 22) в спальню и соберите печку.");
-          } finally {
-            state.isWalking = false;
-          }
+          setEventText("");
           renderUI(true);
         }
       },
@@ -4446,7 +4479,7 @@
           syncFlameIntervalState();
           await showActionCloseup("ev_stove", false, false);
           if (totalStewAvailable() > 0) addStoryCard("heat_stew", true);
-          setEventText("Печка из консервной банки, свечи и кирпичей собрана! В спальне наконец-то стало тепло.");
+          setEventText("От прогретых кирпичей пошло первое живое тепло.");
           renderUI(true);
         }
       },
@@ -4456,7 +4489,7 @@
           removeStoryCard("heat_stew");
           spendOneStew();
           playSnd1("ОТКРЫВАЕТ КОНСЕРВУ", 0.95);
-          setEventText("Вы разогрели ароматную тушёнку на раскалённых кирпичах самодельной печки.");
+          setEventText("");
           renderUI(true);
         }
       }
@@ -4464,20 +4497,20 @@
 
     /* 12. ДВЕРИ КВАРТИР 16–30 (12 ОТКРЫТЫХ ВКЛЮЧАЯ КВ. 22, 3 ЗАКРЫТЫХ: 24, 29, 30) */
     const APT_DESCRIPTIONS = {
-      16: { inhabited: true, type: "neighbor", text: "Дверь кв. 16 приоткрывается на цепочку — уставший жилец щурится в темноту: «Света нет с ночи, трубы звенят. Если пойдёшь на колонку — бери перчатки, ветер с ног сбивает.»" },
-      17: { inhabited: true, type: "granny", text: "Дверь кв. 17 приоткрылась. Старенькая бабушка слабым голосом говорит: «Сынок, мне по гололёду до колонки не дойти... Возьми мои бидоны, принеси водички Христа ради!»" },
-      18: { inhabited: true, type: "dice", oppId: 2, acceptsPotato: true, text: "Дверь кв. 18 открывается — жилец перебирает кости: «Азартный человек? Заходи за стол, перекинемся в „Костяное Очко“ — готов сыграть и на банку тушёнки, и на картошку!»" },
-      19: { inhabited: true, type: "neighbor", text: "Дверь кв. 19 нехотя открывается — сосед кутается в фуфайку: «Опять авария на ТЭЦ. Заделывай окна, иначе к утру в квартире иней ляжет.»" },
-      20: { inhabited: true, type: "dice", oppId: 1, acceptsPotato: true, text: "Дверь кв. 20 открывает ваш знакомый сосед с фонарём: «Зашёл перекинуться в костяшки? Ставь тушёнку или картошку на кон!»" },
-      21: { inhabited: true, type: "neighbor", text: "Дверь кв. 21 со скрипом приоткрывается — жилец держит свечу у порога: «Говорят, вода есть только у старой колонки во дворе. Держись, сосед.»" },
-      23: { inhabited: true, type: "dice", oppId: 3, acceptsPotato: true, text: "Дверь кв. 23 открывается — на пороге хмурый моряк с резными костями: «В очко сыграть хочешь? Партия одна, но серьёзная — сгодится и банка тушёнки, и картошка!»" },
-      24: { inhabited: false, type: "creepy", text: "Вы постучали в дверь кв. 24. За обшивкой раздались странные тяжёлые хрипы и глухое шарканье, но замок так и не повернулся..." },
-      25: { inhabited: true, type: "neighbor", text: "Дверь кв. 25 приоткрывается — на пороге мрачный сосед в шапке-ушанке: «На четвёртом этаже сквозняк жуткий. Если есть ковры — вешай на стены, реально спасает.»" },
-      26: { inhabited: true, type: "dice", oppId: 5, acceptsPotato: false, text: "Дверь кв. 26 приоткрывается — пятый соперник хмыкает в темноте: «Редкие кости просто так не отдаю. Если есть банка тушёнки, заходи — раскинем партию!»" },
-      27: { inhabited: true, type: "neighbor", text: "Дверь кв. 27 чуть приоткрывается — жилец тревожно оглядывает площадку: «Слыхал, наверху в 28-й серьёзный игрок живёт? К нему без тушёнки лучше не соваться.»" },
-      28: { inhabited: true, type: "dice_4", oppId: 4, acceptsPotato: false, text: "Дверь кв. 28 на 5-м этаже приоткрывается — финальный игрок пристально смотрит на вас: «На мелочь не размениваюсь. Готов сыграть в „Костяное Очко“ только на банку тушёнки!»" },
-      29: { inhabited: false, type: "silent", text: "Дверь кв. 29 плотно заперта изнутри на засов. Сквозь щель тянет сырым холодом, и на ваш стук никто не отзывается." },
-      30: { inhabited: false, type: "silent", text: "На двери кв. 30 висит замёрзший навесной замок — внутри мёртвая тишина." }
+      16: { inhabited: true, type: "neighbor", text: "«Света нет с ночи, трубы звенят. Если пойдёшь на колонку — бери перчатки, ветер с ног сбивает.»" },
+      17: { inhabited: true, type: "granny", text: "«Сынок, мне по гололёду до колонки не дойти... Возьми мои бидоны, принеси водички Христа ради!»" },
+      18: { inhabited: true, type: "dice", oppId: 2, acceptsPotato: true, text: "«Азартный человек? Заходи за стол, перекинемся в „Костяное Очко“ — готов сыграть и на банку тушёнки, и на картошку!»" },
+      19: { inhabited: true, type: "neighbor", text: "«Опять авария на ТЭЦ. Заделывай окна, иначе к утру в квартире иней ляжет.»" },
+      20: { inhabited: true, type: "dice", oppId: 1, acceptsPotato: true, text: "«Зашёл перекинуться в костяшки? Ставь тушёнку или картошку на кон!»" },
+      21: { inhabited: true, type: "neighbor", text: "«Говорят, вода есть только у старой колонки во дворе. Держись, сосед.»" },
+      23: { inhabited: true, type: "dice", oppId: 3, acceptsPotato: true, text: "«В очко сыграть хочешь? Партия одна, но серьёзная — сгодится и банка тушёнки, и картошка!»" },
+      24: { inhabited: false, type: "creepy", text: "За обшивкой раздаются тяжёлые хрипы и глухое шарканье, но замок так и не поворачивается." },
+      25: { inhabited: true, type: "neighbor", text: "«На четвёртом этаже сквозняк жуткий. Если есть ковры — вешай на стены, реально спасает.»" },
+      26: { inhabited: true, type: "dice", oppId: 5, acceptsPotato: false, text: "«Редкие кости просто так не отдаю. Если есть банка тушёнки, заходи — раскинем партию!»" },
+      27: { inhabited: true, type: "neighbor", text: "«Слыхал, наверху в 28-й серьёзный игрок живёт? К нему без тушёнки лучше не соваться.»" },
+      28: { inhabited: true, type: "dice_4", oppId: 4, acceptsPotato: false, text: "«На мелочь не размениваюсь. Готов сыграть в „Костяное Очко“ только на банку тушёнки!»" },
+      29: { inhabited: false, type: "silent", text: "Из-под двери тянет сырым холодом — внутри тишина." },
+      30: { inhabited: false, type: "silent", text: "Снаружи промёрзший навесной замок — за дверью мёртвая тишина." }
     };
 
     [16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30].forEach((apt) => {
@@ -4515,7 +4548,7 @@
             if (!state.hasGrannyCans && !state.grannyHelped) addStoryCard("take_granny_cans", true);
             else if (state.hasGrannyCans && state.grannyCansFilled && !state.grannyHelped) {
               addStoryCard("give_granny_water", true);
-              setEventText("Бабушка из кв. 17 радостно всплеснула руками: «Принёс водички! Дай Бог тебе здоровья, передавай бидоны!»");
+              setEventText("«Принёс водички! Дай Бог тебе здоровья, передавай бидоны!»");
             }
             state.actOffset = 0; renderUI(true);
           } else if (info.type === "dice" || info.type === "dice_4") {
@@ -4538,24 +4571,24 @@
     /* 12.0. ДВЕРИ 9-ЭТАЖНОГО ДОМА (18 ДВЕРЕЙ: ЗАКРЫТЫ 13-14 И 21-22, ОСТАЛЬНЫЕ 16 ОТКРЫТЫ) */
     const B2_CLOSED_PAIRS = new Set(["13-14", "21-22"]);
     const B2_DOOR_TEXTS = {
-      "1-2": "Дверь тамбура кв. 1-2 приоткрылась — жилец в тёплом платке хрипло шепчет: «На первом этаже дует из подвала, мы уже все щели тряпками забили.»",
-      "3-4": "Из-за приоткрытой двери кв. 3-4 выглядывает настороженный сосед со свечой: «В вашем доме тоже света нет? Говорят, вся ветка встала.»",
-      "5-6": "Дверь кв. 5-6 со скрипом отворяется — жилец кутается в пальто: «Воды нет с полуночи, держимся на старых запасах.»",
-      "7-8": "В проёме кв. 7-8 мелькает тусклый огонёк: «Если увидишь ремонтников во дворе — крикни, мы тут совсем замерзаем.»",
-      "9-10": "Сосед из кв. 9-10 приоткрывает дверь: «Лифт встал ещё вечером, хорошо хоть на третьем этаже живём, а не под крышей.»",
-      "11-12": "Дверь кв. 11-12 открывается на пару ладоней — усталый голос: «Тише, дети только уснули под тремя одеялами.»",
-      "13-14": "Вы постучали в дверь кв. 13-14. Из-за обивки доносится только глухое завывание сквозняка — никто не открывает.",
-      "15-16": "Из кв. 15-16 выглядывает сосед с фонарём: «На четвёртом этаже соседнюю дверь заклинило, кажется, там никого нет с осени.»",
-      "17-18": "Дверь кв. 17-18 приоткрывается — жилец щурится в темноту площадки: «Холод пробирает до костей, без свечки и шагу не ступить.»",
-      "19-20": "В проёме кв. 19-20 стоит мрачный жилец: «Слухи ходят, что аварию быстро не починят. Береги еду и спички.»",
-      "21-22": "Вы долго стучите в обледеневшую дверь кв. 21-22, но замок мёртво заперт изнутри и за дверью стоит пугающая тишина.",
-      "23-24": "Дверь кв. 23-24 со скрипом открывается: «На шестом этаже уже иней на перилах. Зачем ты в такую стужу по этажам ходишь?»",
-      "25-26": "Жилец из кв. 25-26 приоткрывает дверь: «С седьмого этажа видно весь двор — ни одного живого окна вокруг, темнота сплошная.»",
-      "27-28": "Из-за двери кв. 27-28 доносится хриплый голос: «Мы печку из консервной банки смастерили, хоть руки погреть можно.»",
-      "29-30": "Дверь кв. 29-30 приоткрылась — сосед в шапке-ушанке кивает вам: «На восьмом ветрище гудит в вентиляции, как в трубе.»",
-      "31-32": "В проёме кв. 31-32 тускло блестят глаза жильца: «Если найдёшь где-то керосин или свечи — держи при себе, на вес золота стали.»",
-      "33-34": "Дверь кв. 33-34 открывается на последнем этаже: «Под самой крышей холоднее всего, потолок буквально ледяной.»",
-      "35-36": "Жилец из кв. 35-36 приоткрывает дверь с тусклым огоньком: «Добрался аж до девятого? Спускайся лучше вниз, пока свеча не прогорела.»"
+      "1-2": "«На первом этаже дует из подвала, мы уже все щели тряпками забили.»",
+      "3-4": "«В вашем доме тоже света нет? Говорят, вся ветка встала.»",
+      "5-6": "«Воды нет с полуночи, держимся на старых запасах.»",
+      "7-8": "«Если увидишь ремонтников во дворе — крикни, мы тут совсем замерзаем.»",
+      "9-10": "«Лифт встал ещё вечером, хорошо хоть на третьем этаже живём, а не под крышей.»",
+      "11-12": "«Тише, дети только уснули под тремя одеялами.»",
+      "13-14": "Из-за обивки доносится только глухое завывание сквозняка — никто не открывает.",
+      "15-16": "«На четвёртом этаже соседнюю дверь заклинило, кажется, там никого нет с осени.»",
+      "17-18": "«Холод пробирает до костей, без свечки и шагу не ступить.»",
+      "19-20": "«Слухи ходят, что аварию быстро не починят. Береги еду и спички.»",
+      "21-22": "За обледеневшей дверью стоит пугающая тишина — замок намертво заперт изнутри.",
+      "23-24": "«На шестом этаже уже иней на перилах. Зачем ты в такую стужу по этажам ходишь?»",
+      "25-26": "«С седьмого этажа видно весь двор — ни одного живого окна вокруг, темнота сплошная.»",
+      "27-28": "«Мы печку из консервной банки смастерили, хоть руки погреть можно.»",
+      "29-30": "«На восьмом ветрище гудит в вентиляции, как в трубе.»",
+      "31-32": "«Если найдёшь где-то керосин или свечи — держи при себе, на вес золота стали.»",
+      "33-34": "«Под самой крышей холоднее всего, потолок буквально ледяной.»",
+      "35-36": "«Добрался аж до девятого? Спускайся лучше вниз, пока свеча не прогорела.»"
     };
 
     B2_DOOR_PAIRS.forEach((pair, idx) => {
@@ -4583,7 +4616,7 @@
           } finally {
             state.isWalking = false;
           }
-          setEventText(B2_DOOR_TEXTS[pair] || `Вы подошли к двери кв. ${pair}.`);
+          setEventText(B2_DOOR_TEXTS[pair] || "");
           if (!isClosed) {
             state.activeDoorApt = `b2_${pair}`;
             removeStoryCard("play_dice_door"); removeStoryCard("take_granny_cans"); removeStoryCard("give_granny_water");
@@ -4646,7 +4679,7 @@
     }
 
     const LANDING_ALLOWED_STORY_CARDS = new Set([
-      "light_candle", "light_match", "go_take_stew", "find_bricks", "help_woman", "take_bricks"
+      "light_candle", "light_match", "go_take_stew", "find_bricks"
     ]);
 
     function getPriorityCardId() {
@@ -4724,8 +4757,7 @@
       } else {
         const apartmentExcluded = new Set([
           "play_dice_neighbor", "refuse_trade",
-          "play_dice_door", "take_granny_cans", "give_granny_water", "leave_door_view",
-          "help_woman", "take_bricks"
+          "play_dice_door", "take_granny_cans", "give_granny_water", "leave_door_view"
         ]);
         state.storyCardIds.forEach((id) => {
           if (!apartmentExcluded.has(id) && isCardAllowedInApartmentRoom(id, r) && !ids.includes(id)) {
@@ -5314,6 +5346,10 @@
           syncFlameIntervalState();
           addStoryCard("light_match", true);
           if (state.candlesCount > 0) addStoryCard("light_candle", !state.firstCandleLit);
+          if (!state.candleFound && !state.candleHintShown) {
+            state.candleHintShown = true;
+            setEventText("Со спичками долго не протянешь — надо поискать свечу в комнате с хламом.");
+          }
           state.actOffset = 0;
           renderUI(true);
           return;

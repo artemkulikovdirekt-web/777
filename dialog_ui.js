@@ -904,7 +904,7 @@
     25: "СОСЕД • КВ. 25",
     26: "ИГРОК • КВ. 26",
     27: "ЖИЛЕЦ • КВ. 27",
-    28: "ФИНАЛЬНЫЙ ИГРОК • КВ. 28"
+    28: "ЖИЛЕЦ • КВ. 28"
   };
 
   const INHABITED_APTS_SET = new Set([16, 17, 18, 19, 20, 21, 23, 25, 26, 27, 28]);
@@ -966,11 +966,6 @@
     // 4) Глазок с соседом
     if (/(?:^|\/)глазок 2\.jpg$/i.test(bg)) {
       return { speaker: "СОСЕД • КВ. 20", kind: "npc" };
-    }
-
-    // 5) Соседка
-    if (/соседк/i.test(txt)) {
-      return { speaker: "СОСЕДКА", kind: "npc" };
     }
 
     // 6) Сосед из кв. 20 (по тексту или вход.jpg при видимом #npc-layer)
@@ -1639,9 +1634,27 @@
     skipTyping() {
       if (isTyping) finishTypingCurrentPage();
     },
+    clear() {
+      stopTyping();
+      lastShownRawText = "";
+      pendingNarrativeText = null;
+      currentPages = [""];
+      currentPageIdx = 0;
+      currentOnDone = null;
+      userCollapsedPanel = false;
+      if (bodyEl) bodyEl.textContent = "";
+      renderPageDots();
+      updateActionButtonContent(false);
+      if (panelEl) panelEl.classList.add("sd-hidden");
+      if (reopenTabEl) reopenTabEl.classList.remove("visible");
+      updateAnimPausedState();
+    },
     show(text, opts = {}) {
       const clean = String(text || "").trim();
-      if (!clean && (!Array.isArray(opts.pages) || opts.pages.length === 0)) return;
+      if (!clean && (!Array.isArray(opts.pages) || opts.pages.length === 0)) {
+        DialogUI.clear();
+        return;
+      }
 
       lastShownRawText = clean || (Array.isArray(opts.pages) ? opts.pages.join(" ") : "");
 
@@ -2040,6 +2053,8 @@
       setPanelVisible(false);
     } else if (lastShownRawText) {
       DialogUI.reopen();
+    } else {
+      setPanelVisible(false);
     }
 
     updateAnimPausedState();
@@ -2064,7 +2079,10 @@
     if (narrativeEl) {
       const narrObserver = new MutationObserver(() => {
         const nextText = (narrativeEl.textContent || "").trim();
-        if (!nextText) return;
+        if (!nextText) {
+          DialogUI.clear();
+          return;
+        }
         DialogUI.show(nextText);
       });
       narrObserver.observe(narrativeEl, {
