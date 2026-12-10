@@ -826,6 +826,8 @@
     let pausedLightByMenu = false;
     let pausedKnockBeforeMenu = false;
     let pausedBlizzardBeforeMenu = false;
+    let windowFmvActive = false;
+    let pausedWindowFmvBeforeMenu = false;
     let pausedNpcContextBeforeMenu = null;
     let neighborArrivalDueAt = 0;
     let neighborArrivalRemainingMs = 0;
@@ -1121,6 +1123,7 @@
       pausedLightByMenu = !state.lightPaused;
       pauseLightForView();
       if (window.HandsModule && typeof window.HandsModule.stopKnock === "function") window.HandsModule.stopKnock();
+      pausedWindowFmvBeforeMenu = Boolean(windowFmvActive);
       if (window.FmvModule && typeof window.FmvModule.stop === "function") window.FmvModule.stop();
       stopFlameInterval();
       if (rafId !== null) {
@@ -1181,6 +1184,15 @@
         pausedBlizzardBeforeMenu = false;
         startBlizzardLoop();
       }
+      if (pausedWindowFmvBeforeMenu && state.currentScene === "ev_yard_window") {
+        pausedWindowFmvBeforeMenu = false;
+        windowFmvActive = true;
+        if (window.FmvModule && typeof window.FmvModule.playLoop === "function") {
+          window.FmvModule.playLoop("окно пусто");
+        }
+      } else {
+        pausedWindowFmvBeforeMenu = false;
+      }
 
       if (neighborArrivalRemainingMs > 0 && !state.neighborVisited && !state.wentOutside) {
         const rem = neighborArrivalRemainingMs;
@@ -1230,6 +1242,8 @@
       pausedLightByMenu = false;
       pausedKnockBeforeMenu = false;
       pausedBlizzardBeforeMenu = false;
+      windowFmvActive = false;
+      pausedWindowFmvBeforeMenu = false;
       pausedNpcContextBeforeMenu = null;
       stopSnowStepsLoop();
       stopBlizzardLoop(0);
@@ -1359,7 +1373,15 @@
       ev_carpets_roll: "события/ковры скатаны.jpg", ev_carpets_wall: "события/только ковры.jpg",
       ev_all_covered: "события/всё завешано.jpg", ev_bricks: "события/кирпичи.jpg",
       ev_stove: "события/печка.jpg", ev_dumbbells: "события/гантели.jpg",
-      ev_bed: "события/кровать.jpg", ev_granny_cans: "события/бидоны.jpg"
+      ev_bed: "события/кровать.jpg", ev_granny_cans: "события/бидоны.jpg",
+      ev_stool_1: "события/Табуретка 1.jpg",
+      ev_stool_2: "события/Табуретка 2.jpg",
+      ev_window_climb_2: "события/вылазит в окно 2.jpg",
+      ev_window_climb_3: "события/вылазит в окно 3.jpg",
+      ev_in_window_1: "события/В окне 1.png",
+      ev_in_window_2: "события/В окне 2.png",
+      ev_mirror_1: "события/зеркало 1.jpeg",
+      ev_mirror_2: "события/зеркало 2.jpeg"
     };
 
     for (let i = 1; i <= 18; i++) SCENE_IMAGES[`p1_${i}`] = `события/подъезд 1/${i}.jpg`;
@@ -1390,7 +1412,7 @@
     const B2_UP_MAP = { 1: 2, 2: 6, 3: 10, 4: 14, 5: 18, 6: 22, 7: 26, 8: 30, 9: 34 };
 
     const FULL_BRIGHT_SCENES = new Set([
-      "ev_yard_window", "ev_bricks", "ev_peephole_lit_2", "ev_peephole_empty_2"
+      "ev_yard_window", "ev_in_window_1", "ev_in_window_2", "ev_bricks", "ev_peephole_lit_2", "ev_peephole_empty_2"
     ]);
     for (let u = 1; u <= 16; u++) FULL_BRIGHT_SCENES.add(`street_${u}`);
     for (let i = 1; i <= 20; i++) FULL_BRIGHT_SCENES.add(`b2_path_${i}`);
@@ -1434,7 +1456,15 @@
       if (roomKey === "entrance") {
         preloadSceneKeysLazy(["p1_9", "ev_peephole_empty_1", "ev_peephole_lit_1", "ev_dress", "ev_shoes"]);
       } else if (roomKey === "kitchen") {
-        preloadSceneKeysLazy(["ev_window_2", "ev_tap", "radio"]);
+        const stoolKey = state.hasCoat ? "ev_stool_2" : "ev_stool_1";
+        const climbKey = state.hasCoat ? "ev_window_climb_3" : (state.hasShoes ? "ev_window_climb_2" : "ev_window_climb");
+        const inWinKey = "ev_in_window_" + (state.hasCoat ? "2" : "1");
+        preloadSceneKeysLazy(["ev_window_2", stoolKey, climbKey, inWinKey, "ev_tap", "radio"]);
+        if (window.FmvModule && typeof window.FmvModule.prefetch === "function") {
+          window.FmvModule.prefetch("окно пусто");
+        }
+      } else if (roomKey === "bath") {
+        preloadSceneKeysLazy(state.hasCoat ? ["ev_mirror_2"] : ["ev_mirror_1"]);
       } else if (roomKey === "junkroom") {
         preloadSceneKeysLazy(["ev_search_junk", "junkroom_rev", "junkroom_empty"]);
       } else if (roomKey === "bedroom") {
@@ -1708,10 +1738,119 @@
       return { cacheKey, queue };
     }
 
+    const decodedLoopBuffers = new Map();
+    const pendingDecodedLoopBuffers = new Map();
+    const MAX_DECODED_LOOP_BUFFERS = 3;
+
+    function ensureLoopAudioCtx() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx && audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function decodeAudioDataCompat(ctx, arrBuf) {
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        const ok = (buf) => { if (!settled) { settled = true; resolve(buf); } };
+        const fail = (err) => { if (!settled) { settled = true; reject(err); } };
+        try {
+          const maybePromise = ctx.decodeAudioData(arrBuf, ok, fail);
+          if (maybePromise && typeof maybePromise.then === "function") {
+            maybePromise.then(ok, fail);
+          }
+        } catch (err) {
+          fail(err);
+        }
+      });
+    }
+
+    function trimAudioBufferSilence(buffer, threshold = 0.008) {
+      const numCh = buffer.numberOfChannels || 1;
+      const len = buffer.length || 0;
+      const sr = buffer.sampleRate || 44100;
+      let firstIdx = len;
+      let lastIdx = -1;
+
+      for (let ch = 0; ch < numCh; ch++) {
+        const data = buffer.getChannelData(ch);
+        for (let i = 0; i < len && i < firstIdx; i++) {
+          if (Math.abs(data[i]) >= threshold) {
+            firstIdx = i;
+            break;
+          }
+        }
+        for (let i = len - 1; i >= 0 && i > lastIdx; i--) {
+          if (Math.abs(data[i]) >= threshold) {
+            lastIdx = i;
+            break;
+          }
+        }
+      }
+
+      if (firstIdx >= len || lastIdx <= firstIdx) {
+        return { buffer, startSec: 0, endSec: buffer.duration };
+      }
+      const startSec = firstIdx / sr;
+      const endSec = Math.min(buffer.duration, (lastIdx + 1) / sr);
+      if (endSec - startSec < 0.05) {
+        return { buffer, startSec: 0, endSec: buffer.duration };
+      }
+      return { buffer, startSec, endSec };
+    }
+
+    async function loadDecodedLoopBuffer(folders, name) {
+      const { cacheKey, queue } = buildAudioQueueSmart(folders, name);
+      if (decodedLoopBuffers.has(cacheKey)) return decodedLoopBuffers.get(cacheKey);
+      if (pendingDecodedLoopBuffers.has(cacheKey)) return pendingDecodedLoopBuffers.get(cacheKey);
+      if (!queue.length || typeof window.fetch !== "function") return null;
+
+      const ctx = ensureLoopAudioCtx();
+      if (!ctx) return null;
+
+      const task = (async () => {
+        for (let i = 0; i < queue.length; i++) {
+          const url = queue[i];
+          try {
+            const res = await window.fetch(url);
+            if (!res || !res.ok) continue;
+            const arrBuf = await res.arrayBuffer();
+            if (!arrBuf || arrBuf.byteLength === 0) continue;
+            const decoded = await decodeAudioDataCompat(ctx, arrBuf);
+            if (!decoded || !Number.isFinite(decoded.duration) || decoded.duration <= 0) continue;
+            resolvedAudioCache.set(cacheKey, url);
+            const entry = trimAudioBufferSilence(decoded, 0.008);
+            if (decodedLoopBuffers.size >= MAX_DECODED_LOOP_BUFFERS && !decodedLoopBuffers.has(cacheKey)) {
+              const oldestKey = decodedLoopBuffers.keys().next().value;
+              if (oldestKey !== undefined) decodedLoopBuffers.delete(oldestKey);
+            }
+            decodedLoopBuffers.set(cacheKey, entry);
+            return entry;
+          } catch (e) {}
+        }
+        return null;
+      })();
+
+      pendingDecodedLoopBuffers.set(cacheKey, task);
+      try {
+        return await task;
+      } finally {
+        pendingDecodedLoopBuffers.delete(cacheKey);
+      }
+    }
+
     let blizzardAudio = null;
     let blizzardFadeTimer = null;
     let blizzardWanted = false;
     let blizzardSessionToken = 0;
+    let blizzardMasterGain = null;
+    let blizzardScheduleTimer = null;
+    const blizzardActiveSources = new Set();
 
     function isBlizzardLoopActive() {
       return Boolean(blizzardWanted);
@@ -1724,16 +1863,49 @@
       }
     }
 
-    function startBlizzardLoop() {
-      blizzardWanted = true;
+    function clearBlizzardScheduleTimer() {
+      if (blizzardScheduleTimer !== null) {
+        clearTimeout(blizzardScheduleTimer);
+        blizzardScheduleTimer = null;
+      }
+    }
+
+    function stopBlizzardFallbackAudio(fadeMs) {
       clearBlizzardFadeTimer();
+      const a = blizzardAudio;
+      if (!a) return;
+      if (!fadeMs || fadeMs <= 0) {
+        a.onerror = null;
+        try { a.pause(); a.currentTime = 0; } catch (e) {}
+        blizzardAudio = null;
+        return;
+      }
+      const startVol = a.volume;
+      const steps = Math.max(1, Math.round(fadeMs / 30));
+      let step = 0;
+      blizzardFadeTimer = setInterval(() => {
+        if (blizzardWanted || blizzardAudio !== a) {
+          clearBlizzardFadeTimer();
+          return;
+        }
+        step++;
+        a.volume = Math.max(0, startVol * (1 - step / steps));
+        if (step >= steps) {
+          clearBlizzardFadeTimer();
+          a.onerror = null;
+          try { a.pause(); a.currentTime = 0; } catch (e) {}
+          if (blizzardAudio === a) blizzardAudio = null;
+        }
+      }, 30);
+    }
+
+    function startBlizzardFallbackAudio(myToken) {
       const targetVol = 0.85;
       if (blizzardAudio) {
         blizzardAudio.volume = targetVol;
         if (blizzardAudio.paused) blizzardAudio.play().catch(() => {});
         return;
       }
-      const myToken = ++blizzardSessionToken;
       const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО 2", "АУДИО"], "СИЛЬНАЯ МЕТЕЛЬ");
       if (!queue.length) return;
       let idx = 0;
@@ -1783,43 +1955,151 @@
       tryNext();
     }
 
+    function startBlizzardLoop() {
+      const wasActiveWeb = Boolean(blizzardWanted && blizzardMasterGain && blizzardActiveSources.size > 0);
+      const wasActiveFallback = Boolean(blizzardWanted && blizzardAudio && !blizzardAudio.paused);
+      if (wasActiveWeb || wasActiveFallback) return;
+
+      blizzardWanted = true;
+      clearBlizzardFadeTimer();
+      clearBlizzardScheduleTimer();
+      const myToken = ++blizzardSessionToken;
+      const ctx = ensureLoopAudioCtx();
+
+      if (!ctx) {
+        startBlizzardFallbackAudio(myToken);
+        return;
+      }
+
+      loadDecodedLoopBuffer(["АУДИО 2", "АУДИО"], "СИЛЬНАЯ МЕТЕЛЬ").then((entry) => {
+        if (!blizzardWanted || myToken !== blizzardSessionToken) return;
+        if (!entry || !entry.buffer || !audioCtx) {
+          startBlizzardFallbackAudio(myToken);
+          return;
+        }
+
+        const c = audioCtx;
+        if (c.state === "suspended" && typeof c.resume === "function") {
+          c.resume().catch(() => {});
+        }
+
+        const overlapSec = 0.18;
+        const startSec = entry.startSec;
+        const endSec = entry.endSec;
+        const sliceDur = Math.max(0.25, endSec - startSec);
+        const fadeSec = Math.min(overlapSec, sliceDur * 0.4);
+
+        const masterGain = c.createGain();
+        const now = c.currentTime;
+        masterGain.gain.setValueAtTime(0, now);
+        masterGain.gain.linearRampToValueAtTime(0.85, now + 0.25);
+        masterGain.connect(c.destination);
+        blizzardMasterGain = masterGain;
+
+        function scheduleBlizzardSlice(when) {
+          if (!blizzardWanted || myToken !== blizzardSessionToken || blizzardMasterGain !== masterGain) return;
+          const startAt = Math.max(c.currentTime + 0.015, when);
+          const src = c.createBufferSource();
+          src.buffer = entry.buffer;
+          const sliceGain = c.createGain();
+          sliceGain.gain.setValueAtTime(0, startAt);
+          sliceGain.gain.linearRampToValueAtTime(1, startAt + fadeSec);
+          sliceGain.gain.setValueAtTime(1, Math.max(startAt + fadeSec, startAt + sliceDur - fadeSec));
+          sliceGain.gain.linearRampToValueAtTime(0, startAt + sliceDur);
+
+          src.connect(sliceGain);
+          sliceGain.connect(masterGain);
+          blizzardActiveSources.add(src);
+          src.onended = () => {
+            blizzardActiveSources.delete(src);
+            try { src.disconnect(); } catch (e) {}
+            try { sliceGain.disconnect(); } catch (e) {}
+          };
+
+          try {
+            src.start(startAt, startSec, sliceDur);
+          } catch (e) {
+            blizzardActiveSources.delete(src);
+            return;
+          }
+
+          const nextStartAt = startAt + sliceDur - fadeSec;
+          const waitMs = Math.max(20, Math.round((nextStartAt - c.currentTime - 0.12) * 1000));
+          clearBlizzardScheduleTimer();
+          blizzardScheduleTimer = setTimeout(() => {
+            blizzardScheduleTimer = null;
+            scheduleBlizzardSlice(nextStartAt);
+          }, waitMs);
+        }
+
+        scheduleBlizzardSlice(now + 0.02);
+      });
+    }
+
     function stopBlizzardLoop(fadeMs = 380) {
       blizzardWanted = false;
       blizzardSessionToken++;
-      clearBlizzardFadeTimer();
-      const a = blizzardAudio;
-      if (!a) return;
-      if (!fadeMs || fadeMs <= 0) {
-        a.onerror = null;
-        try { a.pause(); a.currentTime = 0; } catch (e) {}
-        blizzardAudio = null;
-        return;
+      clearBlizzardScheduleTimer();
+
+      const masterGain = blizzardMasterGain;
+      blizzardMasterGain = null;
+      const sourcesToStop = Array.from(blizzardActiveSources);
+      blizzardActiveSources.clear();
+
+      if (masterGain && audioCtx) {
+        const c = audioCtx;
+        const now = c.currentTime;
+        const stopAllWeb = () => {
+          sourcesToStop.forEach((src) => {
+            src.onended = null;
+            try { src.stop(0); } catch (e) {}
+            try { src.disconnect(); } catch (e) {}
+          });
+          try { masterGain.disconnect(); } catch (e) {}
+        };
+
+        if (!fadeMs || fadeMs <= 0) {
+          try {
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(0, now);
+          } catch (e) {}
+          stopAllWeb();
+        } else {
+          const fadeSec = fadeMs / 1000;
+          try {
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(Math.max(0, masterGain.gain.value), now);
+            masterGain.gain.linearRampToValueAtTime(0, now + fadeSec);
+          } catch (e) {}
+          setTimeout(stopAllWeb, fadeMs + 35);
+        }
+      } else if (sourcesToStop.length > 0) {
+        sourcesToStop.forEach((src) => {
+          src.onended = null;
+          try { src.stop(0); } catch (e) {}
+          try { src.disconnect(); } catch (e) {}
+        });
       }
-      const startVol = a.volume;
-      const steps = Math.max(1, Math.round(fadeMs / 30));
-      let step = 0;
-      blizzardFadeTimer = setInterval(() => {
-        if (blizzardWanted || blizzardAudio !== a) {
-          clearBlizzardFadeTimer();
-          return;
-        }
-        step++;
-        a.volume = Math.max(0, startVol * (1 - step / steps));
-        if (step >= steps) {
-          clearBlizzardFadeTimer();
-          a.onerror = null;
-          try { a.pause(); a.currentTime = 0; } catch (e) {}
-          if (blizzardAudio === a) blizzardAudio = null;
-        }
-      }, 30);
+
+      stopBlizzardFallbackAudio(fadeMs);
     }
 
     let snowStepsToken = 0;
     let snowStepsWanted = false;
     let snowStepsAudio = null;
     let snowStepsToggle = 0;
+    let snowStepsMasterGain = null;
+    let snowStepsScheduleTimer = null;
+    const snowStepsActiveSources = new Set();
 
-    function playNextSnowStep(myToken) {
+    function clearSnowStepsScheduleTimer() {
+      if (snowStepsScheduleTimer !== null) {
+        clearTimeout(snowStepsScheduleTimer);
+        snowStepsScheduleTimer = null;
+      }
+    }
+
+    function playNextSnowStepFallback(myToken) {
       if (!snowStepsWanted || myToken !== snowStepsToken) return;
       const trackName = (snowStepsToggle++ % 2 === 0) ? "ШАГИ СНЕГ" : "ШАГИ СНЕГ 2";
       const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО 2", "АУДИО"], trackName);
@@ -1843,7 +2123,7 @@
           if (snowStepsWanted && myToken === snowStepsToken) tryNext();
         };
         a.onended = () => {
-          if (snowStepsWanted && myToken === snowStepsToken) playNextSnowStep(myToken);
+          if (snowStepsWanted && myToken === snowStepsToken) playNextSnowStepFallback(myToken);
         };
         a.onerror = onFail;
         if (snowStepsAudio && snowStepsAudio !== a) {
@@ -1866,15 +2146,104 @@
     }
 
     function startSnowStepsLoop() {
-      if (snowStepsWanted && snowStepsAudio && !snowStepsAudio.paused) return;
+      const wasActiveWeb = Boolean(snowStepsWanted && snowStepsMasterGain && snowStepsActiveSources.size > 0);
+      const wasActiveFallback = Boolean(snowStepsWanted && snowStepsAudio && !snowStepsAudio.paused);
+      if (wasActiveWeb || wasActiveFallback) return;
+
       snowStepsWanted = true;
+      clearSnowStepsScheduleTimer();
       const myToken = ++snowStepsToken;
-      playNextSnowStep(myToken);
+      const ctx = ensureLoopAudioCtx();
+
+      if (!ctx) {
+        playNextSnowStepFallback(myToken);
+        return;
+      }
+
+      Promise.all([
+        loadDecodedLoopBuffer(["АУДИО 2", "АУДИО"], "ШАГИ СНЕГ"),
+        loadDecodedLoopBuffer(["АУДИО 2", "АУДИО"], "ШАГИ СНЕГ 2")
+      ]).then((entries) => {
+        if (!snowStepsWanted || myToken !== snowStepsToken) return;
+        const valid = entries.filter((e) => e && e.buffer);
+        if (valid.length === 0 || !audioCtx) {
+          playNextSnowStepFallback(myToken);
+          return;
+        }
+
+        const c = audioCtx;
+        if (c.state === "suspended" && typeof c.resume === "function") {
+          c.resume().catch(() => {});
+        }
+
+        const masterGain = c.createGain();
+        masterGain.gain.setValueAtTime(0.88, c.currentTime);
+        masterGain.connect(c.destination);
+        snowStepsMasterGain = masterGain;
+
+        const overlapSec = 0.08;
+
+        function scheduleSnowSlice(when) {
+          if (!snowStepsWanted || myToken !== snowStepsToken || snowStepsMasterGain !== masterGain) return;
+          const entry = valid[snowStepsToggle++ % valid.length];
+          const sliceDur = Math.max(0.12, entry.endSec - entry.startSec);
+          const fadeSec = Math.min(overlapSec, sliceDur * 0.35);
+          const startAt = Math.max(c.currentTime + 0.015, when);
+
+          const src = c.createBufferSource();
+          src.buffer = entry.buffer;
+          const sliceGain = c.createGain();
+          sliceGain.gain.setValueAtTime(0, startAt);
+          sliceGain.gain.linearRampToValueAtTime(1, startAt + fadeSec);
+          sliceGain.gain.setValueAtTime(1, Math.max(startAt + fadeSec, startAt + sliceDur - fadeSec));
+          sliceGain.gain.linearRampToValueAtTime(0, startAt + sliceDur);
+
+          src.connect(sliceGain);
+          sliceGain.connect(masterGain);
+          snowStepsActiveSources.add(src);
+          src.onended = () => {
+            snowStepsActiveSources.delete(src);
+            try { src.disconnect(); } catch (e) {}
+            try { sliceGain.disconnect(); } catch (e) {}
+          };
+
+          try {
+            src.start(startAt, entry.startSec, sliceDur);
+          } catch (e) {
+            snowStepsActiveSources.delete(src);
+            return;
+          }
+
+          const nextStartAt = startAt + sliceDur - fadeSec;
+          const waitMs = Math.max(20, Math.round((nextStartAt - c.currentTime - 0.1) * 1000));
+          clearSnowStepsScheduleTimer();
+          snowStepsScheduleTimer = setTimeout(() => {
+            snowStepsScheduleTimer = null;
+            scheduleSnowSlice(nextStartAt);
+          }, waitMs);
+        }
+
+        scheduleSnowSlice(c.currentTime + 0.02);
+      });
     }
 
     function stopSnowStepsLoop() {
       snowStepsWanted = false;
       snowStepsToken++;
+      clearSnowStepsScheduleTimer();
+
+      snowStepsActiveSources.forEach((src) => {
+        src.onended = null;
+        try { src.stop(0); } catch (e) {}
+        try { src.disconnect(); } catch (e) {}
+      });
+      snowStepsActiveSources.clear();
+
+      if (snowStepsMasterGain) {
+        try { snowStepsMasterGain.disconnect(); } catch (e) {}
+        snowStepsMasterGain = null;
+      }
+
       if (snowStepsAudio) {
         snowStepsAudio.onended = null;
         snowStepsAudio.onerror = null;
@@ -3408,6 +3777,8 @@
       return (
         sceneKey.startsWith("ev_peephole_") ||
         sceneKey.startsWith("ev_window_") ||
+        sceneKey.startsWith("ev_stool_") ||
+        sceneKey.startsWith("ev_in_window_") ||
         sceneKey === "ev_yard_window" ||
         sceneKey.startsWith("street_") ||
         sceneKey.startsWith("b2_path_")
@@ -3466,9 +3837,17 @@
     async function handleSceneBackBtn() {
       if (!state.backBtnTarget || isUiBusy()) return;
       const target = state.backBtnTarget;
+      const leavingWindow = windowFmvActive || state.currentScene === "ev_yard_window";
+      const leavingMirror = state.currentScene === "ev_mirror_1" || state.currentScene === "ev_mirror_2";
       const returningToNeighbor = state.returnToNeighborAfterStew && (state.invStew > 0 || state.invPotato > 0);
       const abandonedNeighborFetch = state.returnToNeighborAfterStew && !returningToNeighbor;
       state.returnToNeighborAfterStew = false;
+
+      if (leavingWindow) {
+        windowFmvActive = false;
+        if (window.FmvModule && typeof window.FmvModule.stop === "function") window.FmvModule.stop();
+        stopBlizzardLoop();
+      }
 
       state.activeDoorApt = null;
       state.inPeepholeDialog = false;
@@ -3504,6 +3883,9 @@
       await crossfadeToScene(target, false);
       resumeLightFromView();
       renderCabinetItems();
+      if ((leavingWindow && target === "kitchen") || (leavingMirror && target === "bath")) {
+        setEventText("");
+      }
       renderUI(true);
     }
 
@@ -4196,27 +4578,54 @@
           if (state.logicalRoom !== "kitchen") await walkToRoom("kitchen", false);
           clearAutoReturn();
           pauseLightForView();
-          state.isWalking = true; renderUI(false);
-
-          await crossfadeToScene("ev_window_2", false);
+          state.isWalking = true;
+          renderUI(false);
           setEventText("");
-          await Promise.race([
-            playAudioSmart(["АУДИО", "АУДИО 2"], ["ТАБУРЕТКА", "табуретка"], 0.95),
-            new Promise((r) => setTimeout(r, 1700))
-          ]);
 
-          await crossfadeToScene("ev_window_climb", false);
-          setEventText("");
-          await Promise.race([
-            playAudioSmart(["АУДИО", "АУДИО 2"], ["ФОРТОЧКА", "форточка"], 0.95),
-            new Promise((r) => setTimeout(r, 1700))
-          ]);
+          try {
+            await crossfadeToScene("ev_window_2", false, 860);
 
-          await crossfadeToScene("ev_yard_window", false);
-          playAudioSmart(["АУДИО 2", "АУДИО"], ["МЕТЕЛЬ", "метель"], 0.85);
-          state.isWalking = false;
+            const stoolKey = state.hasCoat ? "ev_stool_2" : "ev_stool_1";
+            const stoolAudio = playAudioSmart(["АУДИО", "АУДИО 2"], ["ТАБУРЕТКА", "табуретка"], 0.95);
+            await crossfadeToScene(stoolKey, false, 860);
+            await Promise.race([stoolAudio, new Promise((r) => setTimeout(r, 2400))]);
+
+            const climbKey = state.hasCoat ? "ev_window_climb_3" : (state.hasShoes ? "ev_window_climb_2" : "ev_window_climb");
+            const ventAudio = playAudioSmart(["АУДИО", "АУДИО 2"], ["ФОРТОЧКА", "форточка"], 0.95);
+            await crossfadeToScene(climbKey, false, 860);
+            await Promise.race([ventAudio, new Promise((r) => setTimeout(r, 2400))]);
+
+            const inWinKey = state.hasCoat ? "ev_in_window_2" : "ev_in_window_1";
+            startBlizzardLoop();
+            await crossfadeToScene(inWinKey, false, 860);
+            await new Promise((r) => setTimeout(r, 550));
+
+            windowFmvActive = true;
+            if (window.FmvModule && typeof window.FmvModule.playLoop === "function") {
+              await window.FmvModule.playLoop("окно пусто", {
+                onPlaying: () => instantSwapScene("ev_yard_window"),
+                onFallback: () => { windowFmvActive = false; instantSwapScene("ev_yard_window"); }
+              });
+            } else {
+              windowFmvActive = false;
+              await crossfadeToScene("ev_yard_window", false, 860);
+            }
+          } finally {
+            state.isWalking = false;
+          }
+
           setEventText("За окном бушует ледяная метель. Весь двор занесён снегом, ни в одном окне нет света.");
           setBackButtonTarget("kitchen", "Назад на кухню");
+        }
+      },
+      room_mirror: {
+        sheet: 3, icon: 15, caption: "Посмотреть в зеркало",
+        action: async () => {
+          if (state.logicalRoom !== "bath") await walkToRoom("bath", false);
+          const mirrorKey = state.hasCoat ? "ev_mirror_2" : "ev_mirror_1";
+          await showActionCloseup(mirrorKey, false, false);
+          setEventText("");
+          setBackButtonTarget("bath", "Отойти от зеркала");
         }
       },
       room_supplies: {
@@ -4913,6 +5322,8 @@
       hang_carpets: ["bedroom"],
       build_stove: ["bedroom"],
       heat_stew: ["bedroom"],
+      // Только в Ванной (bath)
+      room_mirror: ["bath"],
       // Туалет (с сюжетным исключением для спальни сразу после халата)
       go_toilet: ["toilet"]
     };
@@ -5030,13 +5441,20 @@
           ids.unshift("touch_radiator");
         }
         if (state.roomNavUnlocked) {
-          if (r === "kitchen") ["room_supplies", "room_look_window", "room_radio"].forEach((k) => { if (!ids.includes(k)) ids.push(k); });
-          else if (r === "bedroom") ["room_thermometer", "room_bed"].forEach((k) => { if (!ids.includes(k)) ids.push(k); });
+          if (r === "kitchen") {
+            ["room_supplies", "room_radio"].forEach((k) => { if (!ids.includes(k)) ids.push(k); });
+            if (state.robeDone && !ids.includes("room_look_window")) {
+              const radIdx = ids.indexOf("room_radio");
+              if (radIdx >= 0) ids.splice(radIdx, 0, "room_look_window");
+              else ids.push("room_look_window");
+            }
+          } else if (r === "bedroom") ["room_thermometer", "room_bed"].forEach((k) => { if (!ids.includes(k)) ids.push(k); });
           else if (r === "junkroom") {
             if (!ids.includes("room_search_junk")) ids.push("room_search_junk");
             if (state.wentOutside && !ids.includes("room_dumbbells")) ids.push("room_dumbbells");
           } else if (r === "entrance") ["room_peephole", "room_exit_door"].forEach((k) => { if (!ids.includes(k)) ids.push(k); });
         }
+        if (r === "bath" && state.robeDone && !ids.includes("room_mirror")) ids.push("room_mirror");
       }
 
       if (!state.storyCardIds.includes("check_switch") && state.lightMode !== "match" && state.lightMode !== "kerosene") {

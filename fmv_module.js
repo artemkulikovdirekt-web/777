@@ -3,6 +3,7 @@
  * Полностью автономный модуль FMV-видеопереходов:
  *   - Таблицы видеопереходов (STAIR_AFTER, STREET_REPLACE, PATH_AFTER)
  *   - Один переиспользуемый <video id="fmv-transition-video"> внутри #stage-16x9
+ *   - Одноразовые видеопереходы (play) и бесконечные зацикленные сцены (playLoop)
  *   - Настройки таймингов до/после видео (localStorage + окно «Настройки»)
  *   - Оптимизация под iOS Safari, Android, Telegram Mini App и слабые ПК:
  *     нулевая предзагрузка при старте, тихий HTTP-prefetch, мгновенное
@@ -129,6 +130,7 @@
   let videoEl = null;
   let playToken = 0;
   let playing = false;
+  let looping = false;
   let startTimer = null;
   let playTimer = null;
   let fadeTimer = null;
@@ -366,6 +368,8 @@
 
   function releaseVideoElement(video) {
     if (!video) return;
+    video.loop = false;
+    video.removeAttribute("loop");
     video.style.opacity = "0";
     try {
       video.pause();
@@ -378,16 +382,19 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 6. ПУБЛИЧНЫЕ МЕТОДЫ: stop(), isPlaying(), prefetch(), play()
+   * 6. ПУБЛИЧНЫЕ МЕТОДЫ: stop(), isPlaying(), isLooping(), prefetch(), play(), playLoop()
    * ------------------------------------------------------------------------ */
   function stop() {
     playToken++;
     clearTimers();
     if (videoEl) {
+      videoEl.loop = false;
+      videoEl.removeAttribute("loop");
       detachHandlers(videoEl);
       releaseVideoElement(videoEl);
     }
     playing = false;
+    looping = false;
     if (typeof activeResolve === "function") {
       const resolvePrev = activeResolve;
       activeResolve = null;
@@ -397,6 +404,10 @@
 
   function isPlaying() {
     return Boolean(playing);
+  }
+
+  function isLooping() {
+    return Boolean(looping);
   }
 
   function prefetch(fileNameNoExt) {
@@ -451,6 +462,7 @@
 
     const myToken = ++playToken;
     playing = true;
+    looping = false;
 
     return new Promise((resolve) => {
       activeResolve = resolve;
@@ -482,6 +494,7 @@
         settled = true;
         if (myToken === playToken) {
           playing = false;
+          looping = false;
           if (activeResolve === resolve) {
             activeResolve = null;
           }
@@ -503,6 +516,8 @@
       // Настройка мобильных свойств и сброс предыдущего состояния (без video.currentTime = 0 до метаданных)
       detachHandlers(video);
       applyMobileVideoAttrs(video);
+      video.loop = false;
+      video.removeAttribute("loop");
       try {
         video.pause();
       } catch (_) {}
@@ -612,6 +627,130 @@
     });
   }
 
+  function playLoop(fileNameNoExt, opts = {}) {
+    const options = opts && typeof opts === "object" ? opts : {};
+    const onPlaying = typeof options.onPlaying === "function"
+      ? options.onPlaying
+      : null;
+    const onFallback = typeof options.onFallback === "function"
+      ? options.onFallback
+      : null;
+    const startTimeoutMs =
+      typeof options.startTimeoutMs === "number" && Number.isFinite(options.startTimeoutMs) && options.startTimeoutMs > 0
+        ? options.startTimeoutMs
+        : 4000;
+
+    // Чисто останавливаем предыдущий запуск и резолвим его промис без гонок
+    stop();
+
+    const video = ensureMounted();
+    if (!video || !fileNameNoExt || typeof fileNameNoExt !== "string") {
+      if (onFallback) {
+        try {
+          onFallback();
+        } catch (_) {}
+      }
+      return Promise.resolve();
+    }
+
+    const myToken = ++playToken;
+    playing = true;
+    looping = true;
+
+    return new Promise((resolve) => {
+      activeResolve = resolve;
+
+      let resolved = false;
+      let startedPlaying = false;
+      let failed = false;
+
+      function resolveOnce() {
+        if (resolved) return;
+        resolved = true;
+        if (myToken === playToken && activeResolve === resolve) {
+          activeResolve = null;
+        }
+        resolve();
+      }
+
+      function handleFail() {
+        if (myToken !== playToken || failed) return;
+        failed = true;
+        // Снимаем обработчики ДО очистки src, чтобы removeAttribute("src") + load() не вызвали повторный error
+        detachHandlers(video);
+        clearTimers();
+        releaseVideoElement(video);
+        playing = false;
+        looping = false;
+        if (onFallback) {
+          try {
+            onFallback();
+          } catch (_) {}
+        }
+        resolveOnce();
+      }
+
+      // Настройка мобильных свойств и бесконечного цикла (без playTimer и без video.currentTime = 0 до метаданных)
+      detachHandlers(video);
+      applyMobileVideoAttrs(video);
+      video.loop = true;
+      video.setAttribute("loop", "");
+      try {
+        video.pause();
+      } catch (_) {}
+      video.removeAttribute("src");
+
+      video.style.display = "block";
+      video.style.opacity = "0";
+
+      video.onplaying = () => {
+        if (myToken !== playToken || failed) return;
+
+        if (startTimer !== null) {
+          clearTimeout(startTimer);
+          startTimer = null;
+        }
+
+        if (startedPlaying) return;
+        startedPlaying = true;
+
+        video.style.opacity = "1";
+
+        if (onPlaying) {
+          try {
+            onPlaying();
+          } catch (_) {}
+        }
+        resolveOnce();
+      };
+
+      video.onerror = () => {
+        if (myToken !== playToken || failed) return;
+        handleFail();
+      };
+
+      video.src = buildVideoUrl(fileNameNoExt);
+
+      startTimer = setTimeout(() => {
+        startTimer = null;
+        if (myToken !== playToken) return;
+        handleFail();
+      }, startTimeoutMs);
+
+      try {
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {
+            if (myToken !== playToken) return;
+            handleFail();
+          });
+        }
+      } catch (_) {
+        handleFail();
+      }
+    });
+  }
+
   /* --------------------------------------------------------------------------
    * 7. ЭКСПОРТ API И ИНИЦИАЛИЗАЦИЯ
    * ------------------------------------------------------------------------ */
@@ -628,8 +767,10 @@
     getSettings,
     setSettings,
     play,
+    playLoop,
     stop,
     isPlaying,
+    isLooping,
     prefetch
   };
 
