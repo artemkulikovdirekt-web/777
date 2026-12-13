@@ -781,6 +781,7 @@
   <script src="cards_3d.js"></script>
   <script src="diary_module.js"></script>
   <script src="hands_module.js"></script>
+  <script src="timings_config.js"></script>
   <script src="fmv_module.js"></script>
   <script>
     /* 0. СБРОС ПРОГРЕССА КОСТЕЙ */
@@ -3780,6 +3781,7 @@
         sceneKey.startsWith("ev_stool_") ||
         sceneKey.startsWith("ev_in_window_") ||
         sceneKey === "ev_yard_window" ||
+        sceneKey === "ev_bricks" ||
         sceneKey.startsWith("street_") ||
         sceneKey.startsWith("b2_path_")
       );
@@ -3863,8 +3865,8 @@
         state.logicalRoom = "landing";
         state.landingFloor = 1;
         state.landingDir = "up";
-        await playStairwellSequence(["p2_1", "p2_2"], false);
         resumeLightFromView();
+        await playStairwellSequence(["p2_1", "p2_2"], false);
         setEventText("");
         renderUI(true);
         return;
@@ -3880,8 +3882,8 @@
         finishPeepholeNeighborDialog();
       }
       if (state.needsFoodForDice) addStoryCard("go_take_stew", true);
-      await crossfadeToScene(target, false);
       resumeLightFromView();
+      await crossfadeToScene(target, false);
       renderCabinetItems();
       if ((leavingWindow && target === "kitchen") || (leavingMirror && target === "bath")) {
         setEventText("");
@@ -3942,9 +3944,48 @@
       return window.FmvModule?.getPostVideoMs ? window.FmvModule.getPostVideoMs() : 250;
     }
 
+    function getDefaultStepSec(kind) {
+      const sec = window.KOLA_TIMINGS && window.KOLA_TIMINGS.defaults && window.KOLA_TIMINGS.defaults[kind];
+      const num = (sec !== null && sec !== undefined && sec !== "") ? Number(sec) : 0.86;
+      return Number.isFinite(num) && num >= 0 ? num : 0.86;
+    }
+
+    function getSceneTiming(sceneKey, fallbackSec, fallbackHoldSec = 0) {
+      if (window.KolaTimings && typeof window.KolaTimings.getSceneTimingMs === "function") {
+        return window.KolaTimings.getSceneTimingMs(sceneKey, fallbackSec, fallbackHoldSec);
+      }
+      const fSec = Number(fallbackSec);
+      const hSec = Number(fallbackHoldSec);
+      return {
+        fadeMs: Math.max(0, Math.round((Number.isFinite(fSec) ? fSec : 0.86) * 1000)),
+        holdMs: Math.max(0, Math.round((Number.isFinite(hSec) ? hSec : 0) * 1000))
+      };
+    }
+
+    function hasPerSceneFadeOverride(sceneKey) {
+      const ps = window.KOLA_TIMINGS && window.KOLA_TIMINGS.perScene;
+      return Boolean(
+        sceneKey &&
+        ps &&
+        Object.prototype.hasOwnProperty.call(ps, sceneKey) &&
+        ps[sceneKey] &&
+        ps[sceneKey].fadeSec !== undefined &&
+        ps[sceneKey].fadeSec !== null &&
+        ps[sceneKey].fadeSec !== ""
+      );
+    }
+
+    function getWindowStepTiming(stepName, fallbackFadeMs = 450, fallbackHoldMs = 0) {
+      if (window.KolaTimings && typeof window.KolaTimings.getWindowStepMs === "function") {
+        return window.KolaTimings.getWindowStepMs(stepName);
+      }
+      return { fadeMs: fallbackFadeMs, holdMs: fallbackHoldMs, waitAudio: false, audioMaxWaitMs: 2000 };
+    }
+
     function crossfadeToScene(sceneKey, playStep = true, durationMs = 860) {
       clearAutoReturn();
-      const dur = Math.max(80, Number(durationMs) || 860);
+      const rawDur = Number(durationMs);
+      const dur = Math.max(80, Number.isFinite(rawDur) ? rawDur : 860);
       return new Promise((resolve) => {
         const inc = state.activeSlot === "a" ? slotB : slotA;
         const out = state.activeSlot === "a" ? slotA : slotB;
@@ -3964,6 +4005,7 @@
             state.currentScene = sceneKey;
             updateVignetteFullbright(sceneKey);
             updateFlameVisibility();
+            if (isFlameVisibleNow()) renderCenterMatchAndCandle(performance.now());
             syncStaticLightingState();
             syncFlameIntervalState();
             if (playStep) playFootstepSound();
@@ -3983,7 +4025,8 @@
 
     async function showActionCloseup(sceneKey, playStep = false, holdReturn = true) {
       clearAutoReturn();
-      if (state.currentScene !== sceneKey) await crossfadeToScene(sceneKey, playStep);
+      const { fadeMs } = getSceneTiming(sceneKey, getDefaultStepSec("closeupSec"));
+      if (state.currentScene !== sceneKey) await crossfadeToScene(sceneKey, playStep, fadeMs);
       else if (playStep) playFootstepSound();
 
       const baseScene = resolveRoomSceneKey(state.logicalRoom);
@@ -4006,7 +4049,11 @@
       document.body.classList.add("is-walking");
       try {
         if (ROOMS_WITH_DOORS.has(fromRoom)) playDoorCreakSound();
-        for (const frameKey of frames) await crossfadeToScene(frameKey, true);
+        for (const frameKey of frames) {
+          const { fadeMs, holdMs } = getSceneTiming(frameKey, getDefaultStepSec("apartmentStepSec"));
+          await crossfadeToScene(frameKey, true, fadeMs);
+          if (holdMs > 0) await new Promise((r) => setTimeout(r, holdMs));
+        }
         if (ROOMS_WITH_DOORS.has(targetRoom)) playDoorCreakSound();
       } finally {
         document.body.classList.remove("is-walking");
@@ -4042,6 +4089,7 @@
     async function runStairwellFrames(frames) {
       let alreadySwapped = false;
       for (let i = 0; i < frames.length; i++) {
+        const curKey = frames[i];
         const ahead = [];
         if (i + 1 < frames.length) ahead.push(frames[i + 1]);
         if (i + 2 < frames.length) ahead.push(frames[i + 2]);
@@ -4053,32 +4101,42 @@
           }
         }
 
+        const nextFmv = i + 1 < frames.length ? (window.FmvModule?.getStairVideo?.(curKey, frames[i + 1]) || null) : null;
+        const timing = getSceneTiming(curKey, getDefaultStepSec("stairStepSec"));
+
         if (alreadySwapped) {
           alreadySwapped = false;
+          if (nextFmv) window.FmvModule?.warmup?.(nextFmv);
           if (i + 1 < frames.length) {
             const hold = getPostVideoHoldMs();
             if (hold > 0) await new Promise((r) => setTimeout(r, hold));
           }
         } else {
-          const hasNextFmv = Boolean(i + 1 < frames.length && window.FmvModule?.getStairVideo?.(frames[i], frames[i + 1]));
-          await crossfadeToScene(frames[i], true, hasNextFmv ? getPreVideoDurationMs() : 860);
+          if (nextFmv) {
+            window.FmvModule?.warmup?.(nextFmv);
+            const preDurMs = hasPerSceneFadeOverride(curKey) ? timing.fadeMs : getPreVideoDurationMs();
+            await crossfadeToScene(curKey, true, preDurMs);
+          } else {
+            await crossfadeToScene(curKey, true, timing.fadeMs);
+          }
+          if (curKey !== "b2_p1_30" && timing.holdMs > 0) {
+            await new Promise((r) => setTimeout(r, timing.holdMs));
+          }
         }
 
-        if (frames[i] === "b2_p1_30") {
+        if (curKey === "b2_p1_30") {
           const hadWalk = document.body.classList.contains("is-walking");
           document.body.classList.remove("is-walking");
+          const b2HoldMs = getSceneTiming("b2_p1_30", getDefaultStepSec("stairStepSec"), 2.2).holdMs;
           await showNpcForContext({ type: "hallway", npcId: "b2_slot_1796699405509" });
-          await new Promise((r) => setTimeout(r, 2200));
+          if (b2HoldMs > 0) await new Promise((r) => setTimeout(r, b2HoldMs));
           hideNpc();
           if (hadWalk) document.body.classList.add("is-walking");
         }
 
-        if (i + 1 < frames.length && window.FmvModule && typeof window.FmvModule.getStairVideo === "function") {
-          const fmvName = window.FmvModule.getStairVideo(frames[i], frames[i + 1]);
-          if (fmvName) {
-            await window.FmvModule.play(fmvName, { onBeforeFadeOut: () => instantSwapScene(frames[i + 1]) });
-            alreadySwapped = true;
-          }
+        if (nextFmv && window.FmvModule && typeof window.FmvModule.play === "function") {
+          await window.FmvModule.play(nextFmv, { onBeforeFadeOut: () => instantSwapScene(frames[i + 1]) });
+          alreadySwapped = true;
         }
       }
     }
@@ -4245,12 +4303,16 @@
               window.FmvModule?.prefetch("походка");
               let alreadySwapped = false;
               for (let p = 11; p <= 20; p++) {
+                const sceneKey = `b2_path_${p}`;
                 const ahead = [];
                 if (p + 1 <= 20) ahead.push(`b2_path_${p + 1}`);
                 if (p + 2 <= 20) ahead.push(`b2_path_${p + 2}`);
                 if (ahead.length) preloadSceneKeysLazy(ahead);
                 const fmvName = (window.FmvModule && typeof window.FmvModule.getReplaceVideo === "function")
-                  ? window.FmvModule.getReplaceVideo(`b2_path_${p}`)
+                  ? window.FmvModule.getReplaceVideo(sceneKey)
+                  : null;
+                const nextFmvName = (p + 1 <= 20)
+                  ? (window.FmvModule?.getReplaceVideo?.(`b2_path_${p + 1}`) || null)
                   : null;
                 if (fmvName) {
                   await window.FmvModule.play(fmvName, {
@@ -4259,13 +4321,21 @@
                   alreadySwapped = (p + 1 <= 20);
                 } else if (alreadySwapped) {
                   alreadySwapped = false;
+                  if (nextFmvName) window.FmvModule?.warmup?.(nextFmvName);
                   if (p < 20) {
                     const hold = getPostVideoHoldMs();
                     if (hold > 0) await new Promise((r) => setTimeout(r, hold));
                   }
                 } else {
-                  const hasNextFmv = Boolean(p + 1 <= 20 && window.FmvModule?.getReplaceVideo?.(`b2_path_${p + 1}`));
-                  await crossfadeToScene(`b2_path_${p}`, false, hasNextFmv ? getPreVideoDurationMs() : 860);
+                  const timing = getSceneTiming(sceneKey, getDefaultStepSec("streetStepSec"));
+                  if (nextFmvName) {
+                    window.FmvModule?.warmup?.(nextFmvName);
+                    const preDurMs = hasPerSceneFadeOverride(sceneKey) ? timing.fadeMs : getPreVideoDurationMs();
+                    await crossfadeToScene(sceneKey, false, preDurMs);
+                  } else {
+                    await crossfadeToScene(sceneKey, false, timing.fadeMs);
+                  }
+                  if (timing.holdMs > 0) await new Promise((r) => setTimeout(r, timing.holdMs));
                 }
               }
               document.body.classList.remove("is-walking");
@@ -4273,7 +4343,7 @@
               state.logicalRoom = "street_hub";
               state.landingFloor = 1;
               state.landingDir = "up";
-              await crossfadeToScene("street_1", false);
+              await crossfadeToScene("street_1", false, getSceneTiming("street_1", getDefaultStepSec("streetStepSec")).fadeMs);
               stopSnowStepsLoop();
             } finally {
               stopSnowStepsLoop();
@@ -4336,7 +4406,7 @@
             state.activeBuilding = 1;
             state.logicalRoom = "street_hub";
             startBlizzardLoop();
-            await crossfadeToScene("street_1", false);
+            await crossfadeToScene("street_1", false, getSceneTiming("street_1", getDefaultStepSec("streetStepSec")).fadeMs);
           } finally {
             document.body.classList.remove("is-walking");
             state.isWalking = false;
@@ -4583,22 +4653,36 @@
           setEventText("");
 
           try {
-            await crossfadeToScene("ev_window_2", false, 860);
+            const stWin2 = getWindowStepTiming("window2", 450, 0);
+            await crossfadeToScene("ev_window_2", false, stWin2.fadeMs);
+            if (stWin2.holdMs > 0) await new Promise((r) => setTimeout(r, stWin2.holdMs));
 
+            const stStool = getWindowStepTiming("stool", 450, 350);
             const stoolKey = state.hasCoat ? "ev_stool_2" : "ev_stool_1";
             const stoolAudio = playAudioSmart(["АУДИО", "АУДИО 2"], ["ТАБУРЕТКА", "табуретка"], 0.95);
-            await crossfadeToScene(stoolKey, false, 860);
-            await Promise.race([stoolAudio, new Promise((r) => setTimeout(r, 2400))]);
+            await crossfadeToScene(stoolKey, false, stStool.fadeMs);
+            if (stStool.waitAudio) {
+              await Promise.race([stoolAudio, new Promise((r) => setTimeout(r, stStool.audioMaxWaitMs))]);
+            } else if (stStool.holdMs > 0) {
+              await new Promise((r) => setTimeout(r, stStool.holdMs));
+            }
 
+            const stClimb = getWindowStepTiming("climb", 450, 350);
             const climbKey = state.hasCoat ? "ev_window_climb_3" : (state.hasShoes ? "ev_window_climb_2" : "ev_window_climb");
             const ventAudio = playAudioSmart(["АУДИО", "АУДИО 2"], ["ФОРТОЧКА", "форточка"], 0.95);
-            await crossfadeToScene(climbKey, false, 860);
-            await Promise.race([ventAudio, new Promise((r) => setTimeout(r, 2400))]);
+            await crossfadeToScene(climbKey, false, stClimb.fadeMs);
+            if (stClimb.waitAudio) {
+              await Promise.race([ventAudio, new Promise((r) => setTimeout(r, stClimb.audioMaxWaitMs))]);
+            } else if (stClimb.holdMs > 0) {
+              await new Promise((r) => setTimeout(r, stClimb.holdMs));
+            }
 
+            const stInWin = getWindowStepTiming("inWindow", 450, 450);
             const inWinKey = state.hasCoat ? "ev_in_window_2" : "ev_in_window_1";
             startBlizzardLoop();
-            await crossfadeToScene(inWinKey, false, 860);
-            await new Promise((r) => setTimeout(r, 550));
+            window.FmvModule?.warmup?.("окно пусто");
+            await crossfadeToScene(inWinKey, false, stInWin.fadeMs);
+            if (stInWin.holdMs > 0) await new Promise((r) => setTimeout(r, stInWin.holdMs));
 
             windowFmvActive = true;
             if (window.FmvModule && typeof window.FmvModule.playLoop === "function") {
@@ -4767,6 +4851,7 @@
           setEventText("Сосед вздохнул: «Ладно, можешь потом зайти ко мне в 20-ю квартиру сыграть в костяшки. Воду отключили — иди на колонку и загляни к бабушке в 17-ю!»");
           await playNpcSpeech("neighbor", "голос мужской 2", [1, 5, 4, 7, 8]);
           hideNpc();
+          resumeLightFromView();
           await crossfadeToScene("entrance", false);
           state.isWalking = false;
           finishPeepholeNeighborDialog();
@@ -4982,10 +5067,10 @@
             state.logicalRoom = "landing";
             state.landingFloor = 1;
             state.landingDir = "up";
+            resumeLightFromView();
             document.body.classList.add("is-walking");
             await runStairwellFrames(["p2_1", "p2_2"]);
             document.body.classList.remove("is-walking");
-            resumeLightFromView();
           } finally {
             document.body.classList.remove("is-walking");
             state.isWalking = false;
@@ -5011,6 +5096,7 @@
             window.FmvModule?.prefetch("походка");
             let alreadySwapped = false;
             for (let u = 2; u <= 16; u++) {
+              const sceneKey = `street_${u}`;
               const ahead = [];
               if (u + 1 <= 16) ahead.push(`street_${u + 1}`);
               if (u + 2 <= 16) ahead.push(`street_${u + 2}`);
@@ -5018,22 +5104,33 @@
               if (u === 8) { stopSnowStepsLoop(); playSnd2("колонка", 0.9); }
               if (u === 9) startSnowStepsLoop();
               const fmvName = (window.FmvModule && typeof window.FmvModule.getReplaceVideo === "function")
-                ? window.FmvModule.getReplaceVideo("street_" + u)
+                ? window.FmvModule.getReplaceVideo(sceneKey)
+                : null;
+              const nextFmvName = (u + 1 <= 16)
+                ? (window.FmvModule?.getReplaceVideo?.(`street_${u + 1}`) || null)
                 : null;
               if (fmvName) {
                 await window.FmvModule.play(fmvName, {
-                  onBeforeFadeOut: () => { if (u + 1 <= 16) instantSwapScene("street_" + (u + 1)); }
+                  onBeforeFadeOut: () => { if (u + 1 <= 16) instantSwapScene(`street_${u + 1}`); }
                 });
                 alreadySwapped = (u + 1 <= 16);
               } else if (alreadySwapped) {
                 alreadySwapped = false;
+                if (nextFmvName) window.FmvModule?.warmup?.(nextFmvName);
                 if (u < 16) {
                   const hold = getPostVideoHoldMs();
                   if (hold > 0) await new Promise((r) => setTimeout(r, hold));
                 }
               } else {
-                const hasNextFmv = Boolean(u + 1 <= 16 && window.FmvModule?.getReplaceVideo?.("street_" + (u + 1)));
-                await crossfadeToScene(`street_${u}`, false, hasNextFmv ? getPreVideoDurationMs() : 860);
+                const timing = getSceneTiming(sceneKey, getDefaultStepSec("streetStepSec"));
+                if (nextFmvName) {
+                  window.FmvModule?.warmup?.(nextFmvName);
+                  const preDurMs = hasPerSceneFadeOverride(sceneKey) ? timing.fadeMs : getPreVideoDurationMs();
+                  await crossfadeToScene(sceneKey, false, preDurMs);
+                } else {
+                  await crossfadeToScene(sceneKey, false, timing.fadeMs);
+                }
+                if (timing.holdMs > 0) await new Promise((r) => setTimeout(r, timing.holdMs));
               }
             }
             const firstTrip = !state.wentOutside;
@@ -5047,9 +5144,9 @@
             state.logicalRoom = "landing";
             state.landingFloor = 1;
             state.landingDir = "up";
+            resumeLightFromView();
             await runStairwellFrames(["p2_1", "p2_2"]);
             document.body.classList.remove("is-walking");
-            resumeLightFromView();
 
             if (firstTrip) {
               addStoryCard("collect_carpets", true);
@@ -5082,27 +5179,36 @@
           try {
             let alreadySwapped = false;
             for (let p = 1; p <= 10; p++) {
+              const sceneKey = `b2_path_${p}`;
               if (p === 1) window.FmvModule?.prefetch("девятина");
               const ahead = [];
               if (p + 1 <= 10) ahead.push(`b2_path_${p + 1}`);
               if (p + 2 <= 10) ahead.push(`b2_path_${p + 2}`);
               if (ahead.length) preloadSceneKeysLazy(ahead);
+              const nextFmvName = (p + 1 <= 10)
+                ? (window.FmvModule?.getPathAfterVideo?.(sceneKey, `b2_path_${p + 1}`) || null)
+                : null;
               if (alreadySwapped) {
                 alreadySwapped = false;
+                if (nextFmvName) window.FmvModule?.warmup?.(nextFmvName);
                 if (p < 10) {
                   const hold = getPostVideoHoldMs();
                   if (hold > 0) await new Promise((r) => setTimeout(r, hold));
                 }
               } else {
-                const hasNextFmv = Boolean(p + 1 <= 10 && window.FmvModule?.getPathAfterVideo?.(`b2_path_${p}`, `b2_path_${p + 1}`));
-                await crossfadeToScene(`b2_path_${p}`, false, hasNextFmv ? getPreVideoDurationMs() : 860);
-              }
-              if (p + 1 <= 10 && window.FmvModule && typeof window.FmvModule.getPathAfterVideo === "function") {
-                const fmvName = window.FmvModule.getPathAfterVideo(`b2_path_${p}`, `b2_path_${p + 1}`);
-                if (fmvName) {
-                  await window.FmvModule.play(fmvName, { onBeforeFadeOut: () => instantSwapScene(`b2_path_${p + 1}`) });
-                  alreadySwapped = true;
+                const timing = getSceneTiming(sceneKey, getDefaultStepSec("streetStepSec"));
+                if (nextFmvName) {
+                  window.FmvModule?.warmup?.(nextFmvName);
+                  const preDurMs = hasPerSceneFadeOverride(sceneKey) ? timing.fadeMs : getPreVideoDurationMs();
+                  await crossfadeToScene(sceneKey, false, preDurMs);
+                } else {
+                  await crossfadeToScene(sceneKey, false, timing.fadeMs);
                 }
+                if (timing.holdMs > 0) await new Promise((r) => setTimeout(r, timing.holdMs));
+              }
+              if (nextFmvName && window.FmvModule && typeof window.FmvModule.play === "function") {
+                await window.FmvModule.play(nextFmvName, { onBeforeFadeOut: () => instantSwapScene(`b2_path_${p + 1}`) });
+                alreadySwapped = true;
               }
             }
             preloadSceneKeysLazy(["b2_p2_1", "b2_p2_2"]);
@@ -5113,9 +5219,9 @@
             state.landingFloor = 1;
             state.landingDir = "up";
             state.actOffset = 0; state.movOffset = 0;
+            resumeLightFromView();
             await runStairwellFrames(["b2_p2_1", "b2_p2_2"]);
             document.body.classList.remove("is-walking");
-            resumeLightFromView();
           } finally {
             stopSnowStepsLoop();
             document.body.classList.remove("is-walking");

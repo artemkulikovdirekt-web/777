@@ -3,11 +3,11 @@
  * Полностью автономный модуль FMV-видеопереходов:
  *   - Таблицы видеопереходов (STAIR_AFTER, STREET_REPLACE, PATH_AFTER)
  *   - Один переиспользуемый <video id="fmv-transition-video"> внутри #stage-16x9
- *   - Одноразовые видеопереходы (play) и бесконечные зацикленные сцены (playLoop)
- *   - Настройки таймингов до/после видео (localStorage + окно «Настройки»)
+ *   - Одноразовые видеопереходы (play), зацикленные сцены (playLoop) и прогрев (warmup)
+ *   - Связь с window.KOLA_TIMINGS (timings_config.js) + окно «Настройки» (localStorage)
  *   - Оптимизация под iOS Safari, Android, Telegram Mini App и слабые ПК:
- *     нулевая предзагрузка при старте, тихий HTTP-prefetch, мгновенное
- *     освобождение декодера и RAM после каждого ролика, защита от гонок
+ *     нулевая предзагрузка при старте, тихий HTTP-prefetch, параллельный прогрев
+ *     декодера перед стартом, мгновенное освобождение RAM после каждого ролика
  * ========================================================================== */
 (function () {
   "use strict";
@@ -22,7 +22,7 @@
   const VIDEO_EXT = ".mp4";
 
   const FMV_STORAGE_KEY = "kola_fmv_settings_v1";
-  const VALID_PRE_VIDEO_MS = [250, 430, 600, 860];
+  const VALID_PRE_VIDEO_MS = [150, 250, 430, 600, 860];
   const VALID_POST_VIDEO_MS = [0, 250, 450, 700];
   const DEFAULT_FMV_SETTINGS = {
     preVideoMs: 430,
@@ -30,6 +30,7 @@
   };
 
   const PRE_VIDEO_OPTIONS = [
+    { value: 150, label: "0.15 с" },
     { value: 250, label: "0.25 с" },
     { value: 430, label: "0.43 с" },
     { value: 600, label: "0.60 с" },
@@ -42,6 +43,8 @@
     { value: 450, label: "0.45 с" },
     { value: 700, label: "0.70 с" }
   ];
+
+  let userChangedInSession = false;
 
   function loadFmvSettings() {
     const out = { ...DEFAULT_FMV_SETTINGS };
@@ -71,6 +74,18 @@
   }
 
   const fmvSettings = loadFmvSettings();
+
+  function getVideoFadeInMs() {
+    const sec = window.KOLA_TIMINGS && window.KOLA_TIMINGS.fmv && window.KOLA_TIMINGS.fmv.videoFadeInSec;
+    const val = (sec !== null && sec !== undefined && sec !== "") ? Number(sec) : 0.10;
+    return Math.max(40, Math.round((Number.isFinite(val) ? val : 0.10) * 1000));
+  }
+
+  function getVideoFadeOutMs() {
+    const sec = window.KOLA_TIMINGS && window.KOLA_TIMINGS.fmv && window.KOLA_TIMINGS.fmv.videoFadeOutSec;
+    const val = (sec !== null && sec !== undefined && sec !== "") ? Number(sec) : 0.16;
+    return Math.max(40, Math.round((Number.isFinite(val) ? val : 0.16) * 1000));
+  }
 
   const STAIR_AFTER = Object.freeze({
     "p2_3->p2_4": "пять вверх 1",
@@ -145,6 +160,7 @@
    * ------------------------------------------------------------------------ */
   function injectStyles() {
     if (document.getElementById("fmv-module-styles")) return;
+    const fadeInMs = getVideoFadeInMs();
     const style = document.createElement("style");
     style.id = "fmv-module-styles";
     style.textContent = `
@@ -158,7 +174,7 @@
         pointer-events: none;
         opacity: 0;
         display: none;
-        transition: opacity 0.22s ease;
+        transition: opacity ${fadeInMs}ms ease;
         background: #000;
       }
 
@@ -240,17 +256,31 @@
   }
 
   function getPreVideoMs() {
+    if (window.KOLA_TIMINGS && window.KOLA_TIMINGS.overrideSettingsMenu && !userChangedInSession) {
+      const sec = window.KOLA_TIMINGS.fmv && window.KOLA_TIMINGS.fmv.preVideoSec;
+      if (sec !== null && sec !== undefined && sec !== "") {
+        const num = Number(sec);
+        if (Number.isFinite(num)) return Math.max(0, Math.round(num * 1000));
+      }
+    }
     return fmvSettings.preVideoMs;
   }
 
   function getPostVideoMs() {
+    if (window.KOLA_TIMINGS && window.KOLA_TIMINGS.overrideSettingsMenu && !userChangedInSession) {
+      const sec = window.KOLA_TIMINGS.fmv && window.KOLA_TIMINGS.fmv.postVideoHoldSec;
+      if (sec !== null && sec !== undefined && sec !== "") {
+        const num = Number(sec);
+        if (Number.isFinite(num)) return Math.max(0, Math.round(num * 1000));
+      }
+    }
     return fmvSettings.postVideoMs;
   }
 
   function getSettings() {
     return {
-      preVideoMs: fmvSettings.preVideoMs,
-      postVideoMs: fmvSettings.postVideoMs
+      preVideoMs: getPreVideoMs(),
+      postVideoMs: getPostVideoMs()
     };
   }
 
@@ -298,6 +328,7 @@
       btn.setAttribute("data-fmv-setting", settingKey);
       btn.setAttribute("data-fmv-value", String(opt.value));
       btn.addEventListener("click", () => {
+        userChangedInSession = true;
         setSettings({ [settingKey]: opt.value });
       });
       group.appendChild(btn);
@@ -370,6 +401,8 @@
     if (!video) return;
     video.loop = false;
     video.removeAttribute("loop");
+    delete video.dataset.warmedUrl;
+    video.setAttribute("preload", "none");
     video.style.opacity = "0";
     try {
       video.pause();
@@ -378,11 +411,12 @@
     try {
       video.load();
     } catch (_) {}
+    video.style.visibility = "hidden";
     video.style.display = "none";
   }
 
   /* --------------------------------------------------------------------------
-   * 6. ПУБЛИЧНЫЕ МЕТОДЫ: stop(), isPlaying(), isLooping(), prefetch(), play(), playLoop()
+   * 6. ПУБЛИЧНЫЕ МЕТОДЫ: stop(), isPlaying(), isLooping(), prefetch(), warmup(), play(), playLoop()
    * ------------------------------------------------------------------------ */
   function stop() {
     playToken++;
@@ -390,6 +424,8 @@
     if (videoEl) {
       videoEl.loop = false;
       videoEl.removeAttribute("loop");
+      delete videoEl.dataset.warmedUrl;
+      videoEl.setAttribute("preload", "none");
       detachHandlers(videoEl);
       releaseVideoElement(videoEl);
     }
@@ -433,6 +469,31 @@
     }
   }
 
+  function warmup(fileNameNoExt) {
+    if (playing) return;
+    if (!fileNameNoExt || typeof fileNameNoExt !== "string") return;
+
+    const video = ensureMounted();
+    if (!video) return;
+
+    const url = buildVideoUrl(fileNameNoExt);
+    if (video.dataset.warmedUrl === url && !video.error && video.networkState !== 3) return;
+
+    detachHandlers(video);
+    applyMobileVideoAttrs(video);
+    video.loop = false;
+    video.removeAttribute("loop");
+    video.setAttribute("preload", "auto");
+    video.style.display = "block";
+    video.style.visibility = "hidden";
+    video.style.opacity = "0";
+    video.dataset.warmedUrl = url;
+    video.src = url;
+    try {
+      video.load();
+    } catch (_) {}
+  }
+
   function play(fileNameNoExt, opts = {}) {
     const options = opts && typeof opts === "object" ? opts : {};
     const onBeforeFadeOut = typeof options.onBeforeFadeOut === "function"
@@ -447,11 +508,33 @@
         ? options.maxPlayMs
         : 12000;
 
-    // Чисто останавливаем предыдущий запуск и резолвим его промис без гонок
-    stop();
+    const targetUrl = (fileNameNoExt && typeof fileNameNoExt === "string")
+      ? buildVideoUrl(fileNameNoExt)
+      : "";
+    const reuseWarmed = Boolean(
+      !playing &&
+      videoEl &&
+      videoEl.isConnected &&
+      targetUrl &&
+      videoEl.dataset.warmedUrl === targetUrl &&
+      !videoEl.error &&
+      videoEl.networkState !== 3
+    );
 
-    const video = ensureMounted();
-    if (!video || !fileNameNoExt || typeof fileNameNoExt !== "string") {
+    if (!reuseWarmed) {
+      // Чисто останавливаем предыдущий запуск и резолвим его промис без гонок
+      stop();
+    } else {
+      clearTimers();
+      if (typeof activeResolve === "function") {
+        const resolvePrev = activeResolve;
+        activeResolve = null;
+        resolvePrev();
+      }
+    }
+
+    const video = reuseWarmed ? videoEl : ensureMounted();
+    if (!video || !targetUrl) {
       if (onBeforeFadeOut) {
         try {
           onBeforeFadeOut();
@@ -513,17 +596,31 @@
         settle();
       }
 
-      // Настройка мобильных свойств и сброс предыдущего состояния (без video.currentTime = 0 до метаданных)
       detachHandlers(video);
-      applyMobileVideoAttrs(video);
-      video.loop = false;
-      video.removeAttribute("loop");
-      try {
-        video.pause();
-      } catch (_) {}
-      video.removeAttribute("src");
+      if (reuseWarmed) {
+        video.muted = true;
+        video.defaultMuted = true;
+        video.volume = 0;
+        video.playsInline = true;
+        video.controls = false;
+        video.loop = false;
+        video.removeAttribute("loop");
+      } else {
+        // Настройка мобильных свойств и сброс предыдущего состояния (без video.currentTime = 0 до метаданных)
+        applyMobileVideoAttrs(video);
+        delete video.dataset.warmedUrl;
+        video.loop = false;
+        video.removeAttribute("loop");
+        try {
+          video.pause();
+        } catch (_) {}
+        video.removeAttribute("src");
+      }
 
+      const fadeInMs = getVideoFadeInMs();
+      video.style.transitionDuration = `${fadeInMs}ms`;
       video.style.display = "block";
+      video.style.visibility = "visible";
       video.style.opacity = "0";
 
       video.onplaying = () => {
@@ -543,6 +640,7 @@
           document.body.classList.remove("is-walking");
         }
 
+        video.style.transitionDuration = `${getVideoFadeInMs()}ms`;
         video.style.opacity = "1";
 
         const playLimitMs = Math.min(
@@ -588,6 +686,8 @@
           fadeRafId = null;
           if (myToken !== playToken || settled) return;
 
+          const fadeOutMs = getVideoFadeOutMs();
+          video.style.transitionDuration = `${fadeOutMs}ms`;
           video.style.opacity = "0";
           fadeTimer = setTimeout(() => {
             fadeTimer = null;
@@ -596,7 +696,7 @@
             releaseVideoElement(video);
             restoreWalkingIfNeeded();
             settle();
-          }, 230);
+          }, fadeOutMs + 15);
         });
       };
 
@@ -605,7 +705,9 @@
         handleFail();
       };
 
-      video.src = buildVideoUrl(fileNameNoExt);
+      if (!reuseWarmed) {
+        video.src = targetUrl;
+      }
 
       startTimer = setTimeout(() => {
         startTimer = null;
@@ -640,11 +742,33 @@
         ? options.startTimeoutMs
         : 4000;
 
-    // Чисто останавливаем предыдущий запуск и резолвим его промис без гонок
-    stop();
+    const targetUrl = (fileNameNoExt && typeof fileNameNoExt === "string")
+      ? buildVideoUrl(fileNameNoExt)
+      : "";
+    const reuseWarmed = Boolean(
+      !playing &&
+      videoEl &&
+      videoEl.isConnected &&
+      targetUrl &&
+      videoEl.dataset.warmedUrl === targetUrl &&
+      !videoEl.error &&
+      videoEl.networkState !== 3
+    );
 
-    const video = ensureMounted();
-    if (!video || !fileNameNoExt || typeof fileNameNoExt !== "string") {
+    if (!reuseWarmed) {
+      // Чисто останавливаем предыдущий запуск и резолвим его промис без гонок
+      stop();
+    } else {
+      clearTimers();
+      if (typeof activeResolve === "function") {
+        const resolvePrev = activeResolve;
+        activeResolve = null;
+        resolvePrev();
+      }
+    }
+
+    const video = reuseWarmed ? videoEl : ensureMounted();
+    if (!video || !targetUrl) {
       if (onFallback) {
         try {
           onFallback();
@@ -690,17 +814,31 @@
         resolveOnce();
       }
 
-      // Настройка мобильных свойств и бесконечного цикла (без playTimer и без video.currentTime = 0 до метаданных)
       detachHandlers(video);
-      applyMobileVideoAttrs(video);
-      video.loop = true;
-      video.setAttribute("loop", "");
-      try {
-        video.pause();
-      } catch (_) {}
-      video.removeAttribute("src");
+      if (reuseWarmed) {
+        video.muted = true;
+        video.defaultMuted = true;
+        video.volume = 0;
+        video.playsInline = true;
+        video.controls = false;
+        video.loop = true;
+        video.setAttribute("loop", "");
+      } else {
+        // Настройка мобильных свойств и бесконечного цикла (без playTimer и без video.currentTime = 0 до метаданных)
+        applyMobileVideoAttrs(video);
+        delete video.dataset.warmedUrl;
+        video.loop = true;
+        video.setAttribute("loop", "");
+        try {
+          video.pause();
+        } catch (_) {}
+        video.removeAttribute("src");
+      }
 
+      const fadeInMs = getVideoFadeInMs();
+      video.style.transitionDuration = `${fadeInMs}ms`;
       video.style.display = "block";
+      video.style.visibility = "visible";
       video.style.opacity = "0";
 
       video.onplaying = () => {
@@ -714,6 +852,7 @@
         if (startedPlaying) return;
         startedPlaying = true;
 
+        video.style.transitionDuration = `${getVideoFadeInMs()}ms`;
         video.style.opacity = "1";
 
         if (onPlaying) {
@@ -729,7 +868,9 @@
         handleFail();
       };
 
-      video.src = buildVideoUrl(fileNameNoExt);
+      if (!reuseWarmed) {
+        video.src = targetUrl;
+      }
 
       startTimer = setTimeout(() => {
         startTimer = null;
@@ -766,6 +907,7 @@
     getPostVideoMs,
     getSettings,
     setSettings,
+    warmup,
     play,
     playLoop,
     stop,

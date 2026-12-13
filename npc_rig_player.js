@@ -12343,15 +12343,30 @@ window.NPC_DATABASE = {
 function detectBackgroundMode(imgData, w, h, userMode) {
             if (userMode && userMode !== 'auto') return userMode;
             const d = imgData.data;
-            const corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h - 1) * w + (w - 1)) * 4];
+            const midX = w >> 1;
+            const midY = h >> 1;
+            const samples = [
+                0,
+                (w - 1) * 4,
+                ((h - 1) * w) * 4,
+                ((h - 1) * w + (w - 1)) * 4,
+                midX * 4,
+                ((h - 1) * w + midX) * 4,
+                (midY * w) * 4,
+                (midY * w + (w - 1)) * 4
+            ];
             let transCount = 0, whiteCount = 0;
-            for (const idx of corners) {
+            for (const idx of samples) {
                 const r = d[idx], g = d[idx + 1], b = d[idx + 2], a = d[idx + 3];
-                if (a < 35) transCount++;
-                else if (0.299 * r + 0.587 * g + 0.114 * b > 200) whiteCount++;
+                if (a < 35) {
+                    transCount++;
+                    if (transCount >= 1) return 'none';
+                } else if (0.299 * r + 0.587 * g + 0.114 * b > 200) {
+                    whiteCount++;
+                }
             }
-            if (transCount >= 2) return 'none';
-            if (whiteCount >= 2) return 'white';
+            if (transCount >= 1) return 'none';
+            if (whiteCount >= 4) return 'white';
             return 'dark';
         }
 
@@ -12432,52 +12447,6 @@ function cleanDarkBackground(d, w, h, threshold, isHead) {
                     if (px < w - 1 && !visited[pos + 1]) queue.push(pos + 1);
                     if (py > 0 && !visited[pos - w]) queue.push(pos - w);
                     if (py < h - 1 && !visited[pos + w]) queue.push(pos + w);
-                }
-            }
-            if (isHead) cleanHeadSidePockets(d, w, h);
-        }
-
-function cleanTransparentPngFringe(d, w, h, threshold, isHead) {
-            for (let y = 1; y < h - 1; y++) {
-                for (let x = 1; x < w - 1; x++) {
-                    const pos = y * w + x, idx = pos * 4;
-                    if (d[idx + 3] === 0) continue;
-                    if (d[(pos - 1) * 4 + 3] < 25 || d[(pos + 1) * 4 + 3] < 25 || d[(pos - w) * 4 + 3] < 25 || d[(pos + w) * 4 + 3] < 25) {
-                        const r = d[idx], g = d[idx + 1], b = d[idx + 2];
-                        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-                        if (luma > 255 - threshold * 1.5 && (Math.max(r, g, b) - Math.min(r, g, b)) < 38) d[idx + 3] = 0;
-                    }
-                }
-            }
-            if (isHead) cleanHeadSidePockets(d, w, h);
-        }
-
-function cleanHeadSidePockets(d, w, h) {
-            const hasShade = new Uint8Array(w * h);
-            for (let i = 0; i < w * h; i++) {
-                const idx = i * 4;
-                if (d[idx + 3] < 30) continue;
-                const r = d[idx], g = d[idx + 1], b = d[idx + 2];
-                if ((0.299 * r + 0.587 * g + 0.114 * b) >= 26 || (Math.max(r, g, b) - Math.min(r, g, b)) >= 11) hasShade[i] = 1;
-            }
-            const keepMask = new Uint8Array(w * h);
-            for (let y = 0; y < h; y++) {
-                for (let x = 0; x < w; x++) {
-                    if (!hasShade[y * w + x]) continue;
-                    for (let dy = -2; dy <= 2; dy++) {
-                        const ny = y + dy;
-                        if (ny < 0 || ny >= h) continue;
-                        for (let dx = -2; dx <= 2; dx++) {
-                            const nx = x + dx;
-                            if (nx >= 0 && nx < w) keepMask[ny * w + nx] = 1;
-                        }
-                    }
-                }
-            }
-            for (let y = Math.floor(h * 0.45); y < h; y++) {
-                for (let x = 0; x < w; x++) {
-                    const nx = x / w, pos = y * w + x;
-                    if ((nx < 0.39 || nx > 0.61) && !keepMask[pos]) d[pos * 4 + 3] = 0;
                 }
             }
         }
@@ -12736,9 +12705,9 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
                     if (canReadPixels) {
                         try {
                             const idata = rctx.getImageData(0, 0, sW, sH);
+                            const needsBgClean = globalBgMode === 'white' || globalBgMode === 'dark';
                             if (globalBgMode === 'white') cleanWhiteBackgroundWithGlow(idata.data, sW, sH, thr);
                             else if (globalBgMode === 'dark') cleanDarkBackground(idata.data, sW, sH, thr, isHead);
-                            else cleanTransparentPngFringe(idata.data, sW, sH, thr, isHead);
 
                             let opaque = 0, minX = sW, maxX = -1, minY = sH, maxY = -1;
                             for (let py = 0; py < sH; py++) {
@@ -12751,7 +12720,9 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
                                 }
                             }
                             hasPixels = opaque > 90;
-                            rctx.putImageData(idata, 0, 0);
+                            if (needsBgClean) {
+                                rctx.putImageData(idata, 0, 0);
+                            }
                             if (isHead && hasPixels && maxX > minX + 6 && maxY > minY + 6) {
                                 srcX = Math.max(0, minX - 2); srcY = Math.max(0, minY - 2);
                                 srcW = Math.min(sW - srcX, (maxX - minX + 1) + 4);
@@ -12789,12 +12760,11 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
                     temp.width = sw; temp.height = sh;
                     const tctx = temp.getContext('2d');
                     tctx.drawImage(img, 0, 0);
-                    if (canReadPixels) {
+                    if (canReadPixels && (globalBgMode === 'white' || globalBgMode === 'dark')) {
                         try {
                             const sData = tctx.getImageData(0, 0, sw, sh);
                             if (globalBgMode === 'white') cleanWhiteBackgroundWithGlow(sData.data, sw, sh, thr);
                             else if (globalBgMode === 'dark') cleanDarkBackground(sData.data, sw, sh, thr, false);
-                            else cleanTransparentPngFringe(sData.data, sw, sh, thr, false);
                             tctx.putImageData(sData, 0, 0);
                         } catch (e) {}
                     }
