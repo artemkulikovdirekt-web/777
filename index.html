@@ -163,11 +163,6 @@
     }
     .scene-slot.transitioning { will-change: transform, opacity; }
     .scene-slot.current { opacity: 1; z-index: 2; transform: translate3d(0px, 0px, 0) scale(1.03); }
-    .scene-slot.current.peephole-zoom {
-      will-change: transform;
-      transition: transform 1.1s cubic-bezier(0.2,0.7,0.3,1) !important;
-      transform: translate3d(0,0,0) scale(1.32) !important;
-    }
     .scene-slot.outgoing { opacity: 0; z-index: 1; transform: translate3d(0px, -8px, 0) scale(1.1); }
     .scene-slot.incoming-prep { opacity: 0; z-index: 3; transform: translate3d(0,8px,0) scale(0.97); transition: none !important; }
     .layer-bg {
@@ -190,6 +185,7 @@
     #darkness-canvas {
       position: absolute; inset: 0; width: 100%; height: 100%;
       z-index: 5; pointer-events: none; display: none;
+      transition: opacity 0.24s ease;
     }
     #vignette {
       position: absolute; inset: 0; z-index: 6; pointer-events: none;
@@ -493,6 +489,7 @@
       display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; pointer-events: none;
     }
     #bottom-hud.hidden-hud .deck-group { visibility: hidden !important; pointer-events: none !important; }
+    body.cabinet-neighbor-ready #bottom-hud.hidden-hud .deck-group:first-child { visibility: visible !important; pointer-events: auto !important; }
     .deck-group {
       position: relative; z-index: 20; display: flex; align-items: center;
       gap: 5px; pointer-events: auto; flex: 0 1 auto; max-width: calc(50% - 54px);
@@ -777,6 +774,7 @@
 
   <script src="npc_rig_player.js"></script>
   <script src="npc_building2_db.js"></script>
+  <script src="monster_rig_player.js"></script>
   <script src="dialog_ui.js"></script>
   <script src="cards_3d.js"></script>
   <script src="diary_module.js"></script>
@@ -824,15 +822,24 @@
     let hasActiveGameSession = false;
     let gameStarting = false;
     let isOchkoModalOpen = false;
+    let ochkoMatchReady = false;
     let pausedLightByMenu = false;
     let pausedKnockBeforeMenu = false;
     let pausedBlizzardBeforeMenu = false;
+    let pausedZilBeforeMenu = false;
     let windowFmvActive = false;
     let pausedWindowFmvBeforeMenu = false;
     let pausedNpcContextBeforeMenu = null;
     let neighborArrivalDueAt = 0;
     let neighborArrivalRemainingMs = 0;
     let neighborReturnDueAt = 0;
+    let carsArrivalTimerId = null;
+    let carsArrivalDueAt = 0;
+    let carsArrivalRemainingMs = 0;
+    let gasMasksArrivalTimerId = null;
+    let gasMasksArrivalDueAt = 0;
+    let gasMasksArrivalRemainingMs = 0;
+    let gasMasksIdleTimerId = null;
     let neighborReturnRemainingMs = 0;
     let autoReturnDueAt = 0;
     let autoReturnSceneKey = null;
@@ -1115,6 +1122,16 @@
         clearTimeout(state.neighborReturnTimer);
         state.neighborReturnTimer = null;
       }
+      if (carsArrivalTimerId) {
+        carsArrivalRemainingMs = Math.max(0, carsArrivalDueAt - now);
+        clearTimeout(carsArrivalTimerId);
+        carsArrivalTimerId = null;
+      }
+      if (gasMasksArrivalTimerId) {
+        gasMasksArrivalRemainingMs = Math.max(0, gasMasksArrivalDueAt - now);
+        clearTimeout(gasMasksArrivalTimerId);
+        gasMasksArrivalTimerId = null;
+      }
       if (state.autoReturnTimer) {
         autoReturnRemainingMs = Math.max(0, autoReturnDueAt - now);
         clearTimeout(state.autoReturnTimer);
@@ -1135,8 +1152,10 @@
       pausedKnockBeforeMenu = state.isKnocking;
       if (state.isKnocking) stopDoorKnockLoop();
       pausedBlizzardBeforeMenu = isBlizzardLoopActive();
+      pausedZilBeforeMenu = isZilLoopActive();
       stopSnowStepsLoop();
       stopBlizzardLoop(0);
+      stopZilLoop(0);
 
       stopNpcSpeech();
       pausedNpcContextBeforeMenu = activeNpcContext ? { ...activeNpcContext } : null;
@@ -1185,11 +1204,16 @@
         pausedBlizzardBeforeMenu = false;
         startBlizzardLoop();
       }
+      if (pausedZilBeforeMenu || (state.currentScene === "ev_yard_window" && state.carsEventTriggered)) {
+        pausedZilBeforeMenu = false;
+        startZilLoop();
+      }
       if (pausedWindowFmvBeforeMenu && state.currentScene === "ev_yard_window") {
         pausedWindowFmvBeforeMenu = false;
         windowFmvActive = true;
+        const winVideoName = state.carsEventTriggered ? "окно машины" : "окно пусто";
         if (window.FmvModule && typeof window.FmvModule.playLoop === "function") {
-          window.FmvModule.playLoop("окно пусто");
+          window.FmvModule.playLoop(winVideoName);
         }
       } else {
         pausedWindowFmvBeforeMenu = false;
@@ -1204,6 +1228,16 @@
         const rem = neighborReturnRemainingMs;
         neighborReturnRemainingMs = 0;
         scheduleNeighborReturn(rem);
+      }
+      if (carsArrivalRemainingMs > 0 && !state.carsEventTriggered) {
+        const rem = carsArrivalRemainingMs;
+        carsArrivalRemainingMs = 0;
+        scheduleCarsArrival(rem);
+      }
+      if (gasMasksArrivalRemainingMs > 0 && !state.gasMasksArrived) {
+        const rem = gasMasksArrivalRemainingMs;
+        gasMasksArrivalRemainingMs = 0;
+        scheduleGasMasksArrival(rem);
       }
       if (autoReturnRemainingMs > 0 && autoReturnSceneKey && state.currentScene === autoReturnSceneKey && !state.backBtnTarget) {
         const rem = autoReturnRemainingMs;
@@ -1231,6 +1265,9 @@
 
       if (state.neighborArrivalTimerId) { clearTimeout(state.neighborArrivalTimerId); state.neighborArrivalTimerId = null; }
       if (state.neighborReturnTimer) { clearTimeout(state.neighborReturnTimer); state.neighborReturnTimer = null; }
+      if (carsArrivalTimerId) { clearTimeout(carsArrivalTimerId); carsArrivalTimerId = null; }
+      if (gasMasksArrivalTimerId) { clearTimeout(gasMasksArrivalTimerId); gasMasksArrivalTimerId = null; }
+      if (gasMasksIdleTimerId) { clearTimeout(gasMasksIdleTimerId); gasMasksIdleTimerId = null; }
       clearAutoReturn();
       stopDoorKnockLoop();
       stopFlameInterval();
@@ -1240,14 +1277,22 @@
       neighborArrivalRemainingMs = 0;
       neighborReturnDueAt = 0;
       neighborReturnRemainingMs = 0;
+      carsArrivalDueAt = 0;
+      carsArrivalRemainingMs = 0;
+      gasMasksArrivalDueAt = 0;
+      gasMasksArrivalRemainingMs = 0;
+      ochkoMatchReady = false;
+      if (typeof darkCanvas !== "undefined" && darkCanvas) darkCanvas.style.opacity = "";
       pausedLightByMenu = false;
       pausedKnockBeforeMenu = false;
       pausedBlizzardBeforeMenu = false;
+      pausedZilBeforeMenu = false;
       windowFmvActive = false;
       pausedWindowFmvBeforeMenu = false;
       pausedNpcContextBeforeMenu = null;
       stopSnowStepsLoop();
       stopBlizzardLoop(0);
+      stopZilLoop(0);
       Object.keys(b2DoorRotationIndex).forEach((k) => delete b2DoorRotationIndex[k]);
       sceneBeforeBrochure = null;
 
@@ -1262,7 +1307,7 @@
       document.getElementById("cabinet-items-layer")?.classList.remove("visible");
       hideMatchTutorialHint();
       resetTorchPosition();
-      document.body.classList.remove("is-walking");
+      document.body.classList.remove("is-walking", "cabinet-neighbor-ready");
       cardActivatingLock = false;
       activeActionCardBtn = null;
       isOpeningBrochure = false;
@@ -1282,6 +1327,10 @@
         wentOutside: false, neighborVisited: false, neighborPendingArrival: false,
         neighborReturnTimer: null, neighborArrivalTimerId: null,
         inPeepholeDialog: false, neighborInsideForDice: false, returnToNeighborAfterStew: false,
+        neighborWaitingInEntrance: false,
+        carsEventScheduled: false, carsEventTriggered: false, carsEventPending: false, carsWindowLooked: false,
+        gasMasksScheduled: false, gasMasksArrived: false, gasMasksPending: false, gasMasksVisited: false,
+        inGasMasksPeephole: false, gasMasksRefused: false, gasMasksInApartment: false,
         needsFoodForDice: false, needsStewOnlyForDice: false, activeBetType: "stew",
         candlesCount: 0, candleFound: false, candleHintShown: false, firstCandleLit: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
         hasBrochure2: false, hasTape: false, hasEmptyCan: false,
@@ -1534,6 +1583,10 @@
       const statusEl = document.getElementById("preloader-status");
       preloader.classList.add("visible");
 
+      if (window.KolaTimings && window.KolaTimings.ready) {
+        await Promise.race([window.KolaTimings.ready, new Promise((r) => setTimeout(r, 1500))]);
+      }
+
       const urlsToPreload = [
         ...Object.values(ICON_SHEETS),
         ...CRITICAL_START_SCENES.map((k) => SCENE_IMAGES[k]).filter(Boolean),
@@ -1741,7 +1794,7 @@
 
     const decodedLoopBuffers = new Map();
     const pendingDecodedLoopBuffers = new Map();
-    const MAX_DECODED_LOOP_BUFFERS = 3;
+    const MAX_DECODED_LOOP_BUFFERS = 4;
 
     function ensureLoopAudioCtx() {
       try {
@@ -2085,6 +2138,246 @@
       stopBlizzardFallbackAudio(fadeMs);
     }
 
+    let zilAudio = null;
+    let zilFadeTimer = null;
+    let zilWanted = false;
+    let zilSessionToken = 0;
+    let zilMasterGain = null;
+    let zilScheduleTimer = null;
+    const zilActiveSources = new Set();
+
+    function isZilLoopActive() {
+      return Boolean(zilWanted);
+    }
+
+    function clearZilFadeTimer() {
+      if (zilFadeTimer !== null) {
+        clearInterval(zilFadeTimer);
+        zilFadeTimer = null;
+      }
+    }
+
+    function clearZilScheduleTimer() {
+      if (zilScheduleTimer !== null) {
+        clearTimeout(zilScheduleTimer);
+        zilScheduleTimer = null;
+      }
+    }
+
+    function stopZilFallbackAudio(fadeMs) {
+      clearZilFadeTimer();
+      const a = zilAudio;
+      if (!a) return;
+      if (!fadeMs || fadeMs <= 0) {
+        a.onerror = null;
+        try { a.pause(); a.currentTime = 0; } catch (e) {}
+        zilAudio = null;
+        return;
+      }
+      const startVol = a.volume;
+      const steps = Math.max(1, Math.round(fadeMs / 30));
+      let step = 0;
+      zilFadeTimer = setInterval(() => {
+        if (zilWanted || zilAudio !== a) {
+          clearZilFadeTimer();
+          return;
+        }
+        step++;
+        a.volume = Math.max(0, startVol * (1 - step / steps));
+        if (step >= steps) {
+          clearZilFadeTimer();
+          a.onerror = null;
+          try { a.pause(); a.currentTime = 0; } catch (e) {}
+          if (zilAudio === a) zilAudio = null;
+        }
+      }, 30);
+    }
+
+    function startZilFallbackAudio(myToken) {
+      const targetVol = 0.72;
+      if (zilAudio) {
+        zilAudio.volume = targetVol;
+        if (zilAudio.paused) zilAudio.play().catch(() => {});
+        return;
+      }
+      const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО", "АУДИО 2"], "зил звук");
+      if (!queue.length) return;
+      let idx = 0;
+      function tryNext() {
+        if (!zilWanted || myToken !== zilSessionToken) return;
+        if (idx >= queue.length) {
+          resolvedAudioCache.set(cacheKey, null);
+          return;
+        }
+        const path = queue[idx++];
+        const a = new window.Audio(path);
+        a.loop = true;
+        a.volume = 0;
+        let failed = false;
+        const onFail = () => {
+          if (failed) return;
+          failed = true;
+          a.onerror = null;
+          tryNext();
+        };
+        a.onerror = onFail;
+        a.play().then(() => {
+          resolvedAudioCache.set(cacheKey, path);
+          if (!zilWanted || myToken !== zilSessionToken || (zilAudio && zilAudio !== a)) {
+            a.onerror = null;
+            try { a.pause(); a.currentTime = 0; } catch (e) {}
+            return;
+          }
+          zilAudio = a;
+          clearZilFadeTimer();
+          let step = 0;
+          const steps = 10;
+          zilFadeTimer = setInterval(() => {
+            if (!zilAudio || zilAudio !== a || !zilWanted || myToken !== zilSessionToken) {
+              clearZilFadeTimer();
+              return;
+            }
+            step++;
+            a.volume = Math.min(targetVol, (targetVol * step) / steps);
+            if (step >= steps) {
+              a.volume = targetVol;
+              clearZilFadeTimer();
+            }
+          }, 30);
+        }).catch(onFail);
+      }
+      tryNext();
+    }
+
+    function startZilLoop() {
+      const wasActiveWeb = Boolean(zilWanted && zilMasterGain && zilActiveSources.size > 0);
+      const wasActiveFallback = Boolean(zilWanted && zilAudio && !zilAudio.paused);
+      if (wasActiveWeb || wasActiveFallback) return;
+
+      zilWanted = true;
+      clearZilFadeTimer();
+      clearZilScheduleTimer();
+      const myToken = ++zilSessionToken;
+      const ctx = ensureLoopAudioCtx();
+
+      if (!ctx) {
+        startZilFallbackAudio(myToken);
+        return;
+      }
+
+      loadDecodedLoopBuffer(["АУДИО", "АУДИО 2"], "зил звук").then((entry) => {
+        if (!zilWanted || myToken !== zilSessionToken) return;
+        if (!entry || !entry.buffer || !audioCtx) {
+          startZilFallbackAudio(myToken);
+          return;
+        }
+
+        const c = audioCtx;
+        if (c.state === "suspended" && typeof c.resume === "function") {
+          c.resume().catch(() => {});
+        }
+
+        const overlapSec = 0.18;
+        const startSec = entry.startSec;
+        const endSec = entry.endSec;
+        const sliceDur = Math.max(0.25, endSec - startSec);
+        const fadeSec = Math.min(overlapSec, sliceDur * 0.4);
+
+        const masterGain = c.createGain();
+        const now = c.currentTime;
+        masterGain.gain.setValueAtTime(0, now);
+        masterGain.gain.linearRampToValueAtTime(0.72, now + 0.25);
+        masterGain.connect(c.destination);
+        zilMasterGain = masterGain;
+
+        function scheduleZilSlice(when) {
+          if (!zilWanted || myToken !== zilSessionToken || zilMasterGain !== masterGain) return;
+          const startAt = Math.max(c.currentTime + 0.015, when);
+          const src = c.createBufferSource();
+          src.buffer = entry.buffer;
+          const sliceGain = c.createGain();
+          sliceGain.gain.setValueAtTime(0, startAt);
+          sliceGain.gain.linearRampToValueAtTime(1, startAt + fadeSec);
+          sliceGain.gain.setValueAtTime(1, Math.max(startAt + fadeSec, startAt + sliceDur - fadeSec));
+          sliceGain.gain.linearRampToValueAtTime(0, startAt + sliceDur);
+
+          src.connect(sliceGain);
+          sliceGain.connect(masterGain);
+          zilActiveSources.add(src);
+          src.onended = () => {
+            zilActiveSources.delete(src);
+            try { src.disconnect(); } catch (e) {}
+            try { sliceGain.disconnect(); } catch (e) {}
+          };
+
+          try {
+            src.start(startAt, startSec, sliceDur);
+          } catch (e) {
+            zilActiveSources.delete(src);
+            return;
+          }
+
+          const nextStartAt = startAt + sliceDur - fadeSec;
+          const waitMs = Math.max(20, Math.round((nextStartAt - c.currentTime - 0.12) * 1000));
+          clearZilScheduleTimer();
+          zilScheduleTimer = setTimeout(() => {
+            zilScheduleTimer = null;
+            scheduleZilSlice(nextStartAt);
+          }, waitMs);
+        }
+
+        scheduleZilSlice(now + 0.02);
+      });
+    }
+
+    function stopZilLoop(fadeMs = 380) {
+      zilWanted = false;
+      zilSessionToken++;
+      clearZilScheduleTimer();
+
+      const masterGain = zilMasterGain;
+      zilMasterGain = null;
+      const sourcesToStop = Array.from(zilActiveSources);
+      zilActiveSources.clear();
+
+      if (masterGain && audioCtx) {
+        const c = audioCtx;
+        const now = c.currentTime;
+        const stopAllWeb = () => {
+          sourcesToStop.forEach((src) => {
+            src.onended = null;
+            try { src.stop(0); } catch (e) {}
+            try { src.disconnect(); } catch (e) {}
+          });
+          try { masterGain.disconnect(); } catch (e) {}
+        };
+
+        if (!fadeMs || fadeMs <= 0) {
+          try {
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(0, now);
+          } catch (e) {}
+          stopAllWeb();
+        } else {
+          const fadeSec = fadeMs / 1000;
+          try {
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(Math.max(0, masterGain.gain.value), now);
+            masterGain.gain.linearRampToValueAtTime(0, now + fadeSec);
+          } catch (e) {}
+          setTimeout(stopAllWeb, fadeMs + 35);
+        }
+      } else if (sourcesToStop.length > 0) {
+        sourcesToStop.forEach((src) => {
+          src.onended = null;
+          try { src.stop(0); } catch (e) {}
+          try { src.disconnect(); } catch (e) {}
+        });
+      }
+
+      stopZilFallbackAudio(fadeMs);
+    }
+
     let snowStepsToken = 0;
     let snowStepsWanted = false;
     let snowStepsAudio = null;
@@ -2338,8 +2631,15 @@
         try { activeRigController.stop(); } catch (e) {}
       }
       activeRigController = null;
+      if (gasMasksIdleTimerId) {
+        clearTimeout(gasMasksIdleTimerId);
+        gasMasksIdleTimerId = null;
+      }
       if (window.NpcRigPlayer && typeof window.NpcRigPlayer.stop === "function") {
         try { window.NpcRigPlayer.stop(); } catch (e) {}
+      }
+      if (window.MonsterRigPlayer && typeof window.MonsterRigPlayer.stop === "function") {
+        try { window.MonsterRigPlayer.stop(); } catch (e) {}
       }
       const host = document.getElementById("npc-rig-host");
       if (host) {
@@ -2521,6 +2821,38 @@
       const pose = ctx.pose || 1;
 
       stopNpcRigOnly();
+
+      if (ctx.player === "monster" && window.MonsterRigPlayer && typeof window.MonsterRigPlayer.show === "function" && host) {
+        const myToken = ++npcRigShowToken;
+        layer.classList.add("visible");
+        host.classList.add("visible");
+        host.classList.remove("peephole-mask");
+        if (box) box.style.display = "none";
+        try {
+          const ctrl = await window.MonsterRigPlayer.show({
+            canvasOrContainer: host,
+            sceneId: ctx.sceneId || "slot_1796800517022",
+            context: ctx.rigContext || "hallway",
+            emotion: ctx.emotion || "neutral",
+            mode: ctx.speechMode || "idle",
+            width: STAGE_W,
+            height: STAGE_H,
+            transparentBg: true
+          });
+          if (myToken !== npcRigShowToken || isOverlayModalBlockingNpc()) {
+            if (ctrl && typeof ctrl.stop === "function") ctrl.stop();
+            return;
+          }
+          if (ctrl) {
+            activeRigController = ctrl;
+            if (box) box.style.display = "none";
+            return;
+          }
+        } catch (e) {}
+        if (myToken !== npcRigShowToken) return;
+        stopNpcRigOnly();
+        return;
+      }
 
       if (window.NpcRigPlayer && typeof window.NpcRigPlayer.show === "function" && host) {
         const rigSel = resolveRigNpcSelectionForContext(ctx);
@@ -2781,8 +3113,7 @@
 
     function syncCabinetBackButtonLabel() {
       if (state.currentScene !== "cabinet") return;
-      const readyToReturn = state.returnToNeighborAfterStew && (state.invStew > 0 || state.invPotato > 0);
-      setBackButtonTarget("kitchen", readyToReturn ? "Вернуться к соседу" : "Закрыть шкафчик");
+      setBackButtonTarget("kitchen", "Закрыть шкафчик");
     }
 
     function renderCabinetItems(animatePotatoShrink = false) {
@@ -2935,7 +3266,7 @@
     /* 7. СОСТОЯНИЕ ИГРЫ И ИНВЕНТАРЬ */
     const MATCH_DURATION = 30000;
     const CANDLE_DURATION = 360000;
-    const NEIGHBOR_ARRIVAL_DELAY = 180000;
+    const NEIGHBOR_ARRIVAL_DELAY = 120000;
 
     const OPPONENTS_META = {
       1: { name: "Сосед из кв. 20", maxGames: 2, acceptsPotato: true },
@@ -2957,6 +3288,10 @@
       wentOutside: false, neighborVisited: false, neighborPendingArrival: false,
       neighborReturnTimer: null, neighborArrivalTimerId: null,
       inPeepholeDialog: false, neighborInsideForDice: false, returnToNeighborAfterStew: false,
+      neighborWaitingInEntrance: false,
+      carsEventScheduled: false, carsEventTriggered: false, carsEventPending: false, carsWindowLooked: false,
+      gasMasksScheduled: false, gasMasksArrived: false, gasMasksPending: false, gasMasksVisited: false,
+      inGasMasksPeephole: false, gasMasksRefused: false, gasMasksInApartment: false,
       needsFoodForDice: false, needsStewOnlyForDice: false, activeBetType: "stew",
       candlesCount: 0, candleFound: false, candleHintShown: false, firstCandleLit: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
       hasBrochure2: false, hasTape: false, hasEmptyCan: false,
@@ -3009,6 +3344,109 @@
         neighborReturnDueAt = 0;
         triggerNeighborArrivalNow();
       }, delayMs);
+    }
+
+    function isPlayerOutsideApartment() {
+      return state.logicalRoom === "landing" || state.logicalRoom === "street_hub" || state.activeBuilding === 2;
+    }
+
+    function isEventPopupBlocked() {
+      return Boolean(
+        isUiBusy() ||
+        Boolean(state.backBtnTarget) ||
+        state.inPeepholeDialog ||
+        state.neighborInsideForDice ||
+        state.inGasMasksPeephole ||
+        state.gasMasksInApartment ||
+        Boolean(document.getElementById("inventory-screen")?.classList.contains("visible")) ||
+        Boolean(document.getElementById("brochure-modal")?.classList.contains("visible")) ||
+        Boolean(document.getElementById("loot-center-modal")?.classList.contains("visible"))
+      );
+    }
+
+    function scheduleCarsArrival(delayMs = 60000) {
+      if (state.carsEventTriggered) return;
+      if (carsArrivalTimerId) clearTimeout(carsArrivalTimerId);
+      state.carsEventScheduled = true;
+      carsArrivalRemainingMs = 0;
+      carsArrivalDueAt = performance.now() + delayMs;
+      carsArrivalTimerId = setTimeout(() => {
+        carsArrivalTimerId = null;
+        carsArrivalDueAt = 0;
+        if (state.carsEventTriggered) return;
+        if (isPlayerOutsideApartment()) {
+          state.carsEventPending = true;
+          state.carsEventScheduled = false;
+          return;
+        }
+        if (isEventPopupBlocked()) {
+          scheduleCarsArrival(1500);
+          return;
+        }
+        triggerCarsArrivedEvent();
+      }, delayMs);
+    }
+
+    function triggerCarsArrivedEvent() {
+      if (state.carsEventTriggered) return;
+      state.carsEventTriggered = true;
+      state.carsEventPending = false;
+      state.carsEventScheduled = false;
+      if (carsArrivalTimerId) { clearTimeout(carsArrivalTimerId); carsArrivalTimerId = null; }
+      carsArrivalDueAt = 0;
+      carsArrivalRemainingMs = 0;
+
+      (async () => {
+        await playAudioSmart(["АУДИО", "АУДИО 2"], ["приехали", "Приехали"], 0.92);
+        await playAudioSmart(["АУДИО", "АУДИО 2"], ["хлопают", "Хлопают"], 0.92);
+      })();
+
+      setEventText("С улицы доносится тяжёлый гул двигателей и глухие хлопки дверей. Во двор заехали какие-то машины — возможно, это коммунальные службы. Нужно посмотреть в окно.");
+      if (window.FmvModule && typeof window.FmvModule.prefetch === "function") {
+        window.FmvModule.prefetch("окно машины");
+      }
+      loadDecodedLoopBuffer(["АУДИО", "АУДИО 2"], "зил звук");
+      if (!state.gasMasksArrived && !state.gasMasksScheduled) {
+        scheduleGasMasksArrival(30000);
+      }
+      renderUI(true);
+    }
+
+    function scheduleGasMasksArrival(delayMs = 30000) {
+      if (state.gasMasksArrived) return;
+      if (gasMasksArrivalTimerId) clearTimeout(gasMasksArrivalTimerId);
+      state.gasMasksScheduled = true;
+      gasMasksArrivalRemainingMs = 0;
+      gasMasksArrivalDueAt = performance.now() + delayMs;
+      gasMasksArrivalTimerId = setTimeout(() => {
+        gasMasksArrivalTimerId = null;
+        gasMasksArrivalDueAt = 0;
+        if (state.gasMasksArrived) return;
+        if (isPlayerOutsideApartment()) {
+          state.gasMasksPending = true;
+          state.gasMasksScheduled = false;
+          return;
+        }
+        if (isEventPopupBlocked()) {
+          scheduleGasMasksArrival(1500);
+          return;
+        }
+        triggerGasMasksEvent();
+      }, delayMs);
+    }
+
+    function triggerGasMasksEvent() {
+      if (state.gasMasksArrived) return;
+      state.gasMasksArrived = true;
+      state.gasMasksPending = false;
+      state.gasMasksScheduled = false;
+      if (gasMasksArrivalTimerId) { clearTimeout(gasMasksArrivalTimerId); gasMasksArrivalTimerId = null; }
+      gasMasksArrivalDueAt = 0;
+      gasMasksArrivalRemainingMs = 0;
+
+      startDoorKnockLoop();
+      setEventText("Во входную дверь резко, по-казённому стучат. Нужно посмотреть в глазок.");
+      renderUI(true);
     }
 
     const setEventText = (t, opts) => {
@@ -3314,9 +3752,9 @@
         document.body.classList.add("ochko-match-open");
         document.body.classList.remove("ochko-box-open");
         document.body.classList.toggle("ochko-has-rig", Boolean(document.getElementById("scene-camera-rig")));
+        ochkoMatchReady = false;
         if (typeof darkCanvas !== "undefined" && darkCanvas) {
-          darkCanvas.style.display = "none";
-          lastDarkSignature = "";
+          darkCanvas.style.opacity = "1";
         }
         computeAndApplyOchkoOpponentFocus();
         setTimeout(() => {
@@ -3376,6 +3814,25 @@
           pendingOchkoMessage = null;
         }
         wrap.classList.add("visible");
+        if (isMatchMode) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              setTimeout(() => {
+                if (!isOchkoModalOpen || !document.body.classList.contains("ochko-match-open")) return;
+                ochkoMatchReady = true;
+                if (typeof darkCanvas !== "undefined" && darkCanvas) {
+                  darkCanvas.style.opacity = "0";
+                  setTimeout(() => {
+                    if (isOchkoModalOpen && ochkoMatchReady && typeof darkCanvas !== "undefined" && darkCanvas) {
+                      darkCanvas.style.display = "none";
+                      lastDarkSignature = "";
+                    }
+                  }, 250);
+                }
+              }, 80);
+            });
+          });
+        }
       };
       iframe.src = `Очко.html?${params.toString()}`;
     }
@@ -3396,6 +3853,8 @@
         stage.style.setProperty("--ochko-cam-scale", "1");
       }
       isOchkoModalOpen = false;
+      ochkoMatchReady = false;
+      if (typeof darkCanvas !== "undefined" && darkCanvas) darkCanvas.style.opacity = "";
       pendingOchkoMessage = null;
       ochkoIframeReady = false;
       if (iframe) {
@@ -3438,7 +3897,11 @@
           state.needsFoodForDice = true;
           state.needsStewOnlyForDice = false;
           addStoryCard("go_take_stew", true);
-          setEventText("«Пустыми руками за стол не садятся! Возьми на кухне в шкафчике банку тушёнки или хотя бы картошки в вещмешок, тогда и сыграем!»");
+          if (state.inPeepholeDialog) {
+            setEventText("«Пустыми руками за стол не садятся! Пускай в прихожую, я тут подожду — сбегай на кухню, возьми из шкафчика тушёнки или картошки в вещмешок, и сразу сыграем!»");
+          } else {
+            setEventText("«Пустыми руками за стол не садятся! Возьми на кухне в шкафчике банку тушёнки или хотя бы картошки в вещмешок, тогда и сыграем!»");
+          }
           renderUI(true);
           return false;
         }
@@ -3841,6 +4304,7 @@
       const target = state.backBtnTarget;
       const leavingWindow = windowFmvActive || state.currentScene === "ev_yard_window";
       const leavingMirror = state.currentScene === "ev_mirror_1" || state.currentScene === "ev_mirror_2";
+      const leavingCabinet = state.currentScene === "cabinet";
       const returningToNeighbor = state.returnToNeighborAfterStew && (state.invStew > 0 || state.invPotato > 0);
       const abandonedNeighborFetch = state.returnToNeighborAfterStew && !returningToNeighbor;
       state.returnToNeighborAfterStew = false;
@@ -3849,6 +4313,7 @@
         windowFmvActive = false;
         if (window.FmvModule && typeof window.FmvModule.stop === "function") window.FmvModule.stop();
         stopBlizzardLoop();
+        stopZilLoop();
       }
 
       state.activeDoorApt = null;
@@ -3881,7 +4346,9 @@
       if (abandonedNeighborFetch) {
         finishPeepholeNeighborDialog();
       }
-      if (state.needsFoodForDice) addStoryCard("go_take_stew", true);
+      if (state.needsFoodForDice || (leavingCabinet && state.neighborWaitingInEntrance && !canStartOchkoMatch(1))) {
+        addStoryCard("go_take_stew", true);
+      }
       resumeLightFromView();
       await crossfadeToScene(target, false);
       renderCabinetItems();
@@ -3972,6 +4439,19 @@
         ps[sceneKey].fadeSec !== undefined &&
         ps[sceneKey].fadeSec !== null &&
         ps[sceneKey].fadeSec !== ""
+      );
+    }
+
+    function hasPerSceneHoldOverride(sceneKey) {
+      const ps = window.KOLA_TIMINGS && window.KOLA_TIMINGS.perScene;
+      return Boolean(
+        sceneKey &&
+        ps &&
+        Object.prototype.hasOwnProperty.call(ps, sceneKey) &&
+        ps[sceneKey] &&
+        ps[sceneKey].holdSec !== undefined &&
+        ps[sceneKey].holdSec !== null &&
+        ps[sceneKey].holdSec !== ""
       );
     }
 
@@ -4072,6 +4552,9 @@
       if (state.logicalRoom === targetRoom) {
         const sc = resolveRoomSceneKey(targetRoom);
         if (state.currentScene !== sc) await crossfadeToScene(sc, false);
+        if (state.logicalRoom === "entrance" && state.neighborWaitingInEntrance) {
+          await showNpcForContext({ type: "apartment", npcKey: "neighbor", apt: null, pose: 1 });
+        }
         return;
       }
       state.isWalking = true;
@@ -4083,6 +4566,9 @@
         state.isWalking = false;
       }
       renderCabinetItems();
+      if (state.logicalRoom === "entrance" && state.neighborWaitingInEntrance) {
+        await showNpcForContext({ type: "apartment", npcKey: "neighbor", apt: null, pose: 1 });
+      }
       if (renderAfter) renderUI(true);
     }
 
@@ -4108,7 +4594,8 @@
           alreadySwapped = false;
           if (nextFmv) window.FmvModule?.warmup?.(nextFmv);
           if (i + 1 < frames.length) {
-            const hold = getPostVideoHoldMs();
+            const postTiming = getSceneTiming(curKey, getDefaultStepSec("stairStepSec"));
+            const hold = hasPerSceneHoldOverride(curKey) ? postTiming.holdMs : getPostVideoHoldMs();
             if (hold > 0) await new Promise((r) => setTimeout(r, hold));
           }
         } else {
@@ -4323,7 +4810,8 @@
                   alreadySwapped = false;
                   if (nextFmvName) window.FmvModule?.warmup?.(nextFmvName);
                   if (p < 20) {
-                    const hold = getPostVideoHoldMs();
+                    const postTiming = getSceneTiming(sceneKey, getDefaultStepSec("streetStepSec"));
+                    const hold = hasPerSceneHoldOverride(sceneKey) ? postTiming.holdMs : getPostVideoHoldMs();
                     if (hold > 0) await new Promise((r) => setTimeout(r, hold));
                   }
                 } else {
@@ -4436,6 +4924,8 @@
     function finishPeepholeNeighborDialog() {
       state.inPeepholeDialog = false;
       state.neighborInsideForDice = false;
+      state.neighborWaitingInEntrance = false;
+      document.body.classList.remove("cabinet-neighbor-ready");
       removeStoryCard("play_dice_neighbor");
       removeStoryCard("refuse_trade");
       addStoryCard("check_tap", true);
@@ -4444,6 +4934,9 @@
       if (state.needsFoodForDice) addStoryCard("go_take_stew", true);
       hideNpc();
       resumeLightFromView();
+      if (!state.carsEventTriggered && !state.carsEventScheduled) {
+        scheduleCarsArrival(60000);
+      }
     }
 
     const CARDS_DB = {
@@ -4592,15 +5085,17 @@
         action: async () => {
           const fromPeephole = state.inPeepholeDialog;
           removeStoryCard("go_take_stew");
-          state.needsFoodForDice = false;
 
           if (fromPeephole) {
-            state.returnToNeighborAfterStew = true;
+            state.neighborWaitingInEntrance = true;
+            state.returnToNeighborAfterStew = false;
             state.inPeepholeDialog = false;
             removeStoryCard("play_dice_neighbor");
             removeStoryCard("refuse_trade");
             hideNpc();
             resumeLightFromView();
+            playSnd1("ВХОДНАЯ ДВЕРЬ", 0.9);
+            playDoorCreakSound();
           }
 
           clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
@@ -4642,6 +5137,20 @@
           renderUI(false);
         }
       },
+      play_dice_waiting_neighbor: {
+        sheet: 2, icon: 11, caption: "Сыграть в кости с соседом",
+        action: async () => {
+          state.neighborWaitingInEntrance = false;
+          document.body.classList.remove("cabinet-neighbor-ready");
+          setBackButtonTarget(null);
+          await walkToRoom("entrance", false);
+          state.neighborInsideForDice = true;
+          await showNpcForContext({ type: "apartment", npcKey: "neighbor", apt: null, pose: 1 });
+          setEventText("");
+          renderUI(false);
+          openOchkoMatch(1);
+        }
+      },
       room_look_window: {
         sheet: 1, icon: 4, caption: "Посмотреть в окно",
         action: async () => {
@@ -4651,6 +5160,7 @@
           state.isWalking = true;
           renderUI(false);
           setEventText("");
+          const winVideoName = state.carsEventTriggered ? "окно машины" : "окно пусто";
 
           try {
             const stWin2 = getWindowStepTiming("window2", 450, 0);
@@ -4680,13 +5190,14 @@
             const stInWin = getWindowStepTiming("inWindow", 450, 450);
             const inWinKey = state.hasCoat ? "ev_in_window_2" : "ev_in_window_1";
             startBlizzardLoop();
-            window.FmvModule?.warmup?.("окно пусто");
+            if (state.carsEventTriggered) startZilLoop();
+            window.FmvModule?.warmup?.(winVideoName);
             await crossfadeToScene(inWinKey, false, stInWin.fadeMs);
             if (stInWin.holdMs > 0) await new Promise((r) => setTimeout(r, stInWin.holdMs));
 
             windowFmvActive = true;
             if (window.FmvModule && typeof window.FmvModule.playLoop === "function") {
-              await window.FmvModule.playLoop("окно пусто", {
+              await window.FmvModule.playLoop(winVideoName, {
                 onPlaying: () => instantSwapScene("ev_yard_window"),
                 onFallback: () => { windowFmvActive = false; instantSwapScene("ev_yard_window"); }
               });
@@ -4698,7 +5209,12 @@
             state.isWalking = false;
           }
 
-          setEventText("За окном бушует ледяная метель. Весь двор занесён снегом, ни в одном окне нет света.");
+          if (state.carsEventTriggered) {
+            state.carsWindowLooked = true;
+            setEventText("Во дворе стоит грузовик с работающим двигателем, а к подъезду идут люди в противогазах и защитных костюмах. Это не коммунальные службы.");
+          } else {
+            setEventText("За окном бушует ледяная метель. Весь двор занесён снегом, ни в одном окне нет света.");
+          }
           setBackButtonTarget("kitchen", "Назад на кухню");
         }
       },
@@ -4794,7 +5310,8 @@
       room_peephole: {
         sheet: 3, icon: 15, caption: "Посмотреть в глазок",
         action: async () => {
-          const someoneKnocking = state.isKnocking || !state.neighborVisited;
+          const isGasMasks = state.gasMasksArrived && !state.gasMasksVisited;
+          const someoneKnocking = state.isKnocking || !state.neighborVisited || isGasMasks;
           if (state.logicalRoom !== "entrance") {
             await walkToRoom("entrance", false);
           }
@@ -4806,15 +5323,32 @@
           const secondImg = someoneKnocking ? "ev_peephole_lit_2" : "ev_peephole_empty_2";
 
           await showActionCloseup(firstImg, false, false);
-          const slot = state.activeSlot === "a" ? slotA : slotB;
-          slot.classList.add("peephole-zoom");
-          await new Promise((r) => setTimeout(r, 1050));
-          slot.classList.remove("peephole-zoom");
-
+          await new Promise((r) => setTimeout(r, 250));
           await showActionCloseup(secondImg, false, false);
           state.isWalking = false;
 
-          if (someoneKnocking && !state.neighborVisited) {
+          if (isGasMasks) {
+            state.inGasMasksPeephole = true;
+            addStoryCard("gasmask_open_door", true);
+            addStoryCard("gasmask_refuse_door", true);
+            setEventText("«Гражданин! Оперативная группа штаба Гражданской обороны и санитарного контроля. В посёлке объявлен режим чрезвычайного положения — проводится обязательный поквартирный осмотр и учёт жильцов. Откройте дверь!»");
+            renderUI(true);
+            await showNpcForContext({
+              player: "monster",
+              sceneId: "slot_1796800517022",
+              rigContext: "hallway",
+              emotion: "neutral",
+              speechMode: "talk"
+            });
+            if (gasMasksIdleTimerId) clearTimeout(gasMasksIdleTimerId);
+            gasMasksIdleTimerId = setTimeout(() => {
+              gasMasksIdleTimerId = null;
+              if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "idle";
+              if (activeRigController && state.inGasMasksPeephole && typeof activeRigController.setMode === "function") {
+                try { activeRigController.setMode("idle"); } catch (e) {}
+              }
+            }, 2600);
+          } else if (someoneKnocking && !state.neighborVisited) {
             state.neighborVisited = true;
             state.inPeepholeDialog = true;
             setEventText("За дверью сосед из кв. 20: «Сосед, воду перекрыли, скучно сидеть в холоде — пустишь на минутку? Давай перекинемся в „Костяное Очко“ на банку тушёнки или картошку!»");
@@ -4826,6 +5360,82 @@
             setEventText("На площадке пусто.");
             setBackButtonTarget("entrance", "Отойти от глазка");
           }
+        }
+      },
+      gasmask_open_door: {
+        sheet: 3, icon: 12, caption: "Открыть дверь",
+        action: async () => {
+          state.isWalking = true;
+          state.inGasMasksPeephole = false;
+          state.gasMasksVisited = true;
+          state.gasMasksInApartment = true;
+          removeStoryCard("gasmask_open_door");
+          removeStoryCard("gasmask_refuse_door");
+          stopDoorKnockLoop();
+          hideNpc();
+          resumeLightFromView();
+          renderUI(false);
+          playSnd1("ВХОДНАЯ ДВЕРЬ", 0.9);
+          playDoorCreakSound();
+          state.logicalRoom = "entrance";
+          await crossfadeToScene("entrance", false);
+          state.isWalking = false;
+          addStoryCard("gasmask_finish_visit", true);
+          setEventText(state.gasMasksRefused
+            ? "«Наконец-то, гражданин. Задержка занесена в рапорт. Отойдите от прохода — проводим обязательный досмотр помещения по предписанию штаба ЧС.»"
+            : "«Благодарим за содействие, гражданин. Оставайтесь на месте, не делайте резких движений. Проводим первичный осмотр помещения и сверку жильцов по предписанию штаба ЧС.»"
+          );
+          renderUI(true);
+          await showNpcForContext({
+            player: "monster",
+            sceneId: "slot_1796800517022",
+            rigContext: "apartment",
+            emotion: state.gasMasksRefused ? "angry" : "neutral",
+            speechMode: "talk"
+          });
+          if (gasMasksIdleTimerId) clearTimeout(gasMasksIdleTimerId);
+          gasMasksIdleTimerId = setTimeout(() => {
+            gasMasksIdleTimerId = null;
+            if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "idle";
+            if (activeRigController && state.gasMasksInApartment && typeof activeRigController.setMode === "function") {
+              try { activeRigController.setMode("idle"); } catch (e) {}
+            }
+          }, 2600);
+        }
+      },
+      gasmask_refuse_door: {
+        sheet: 2, icon: 8, caption: "Не открывать",
+        action: async () => {
+          state.gasMasksRefused = true;
+          removeStoryCard("gasmask_refuse_door");
+          setNpcEmotion("angry");
+          if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "talk";
+          if (activeRigController && typeof activeRigController.setMode === "function") {
+            try { activeRigController.setMode("talk"); } catch (e) {}
+          }
+          if (gasMasksIdleTimerId) clearTimeout(gasMasksIdleTimerId);
+          gasMasksIdleTimerId = setTimeout(() => {
+            gasMasksIdleTimerId = null;
+            if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "idle";
+            if (activeRigController && state.inGasMasksPeephole && typeof activeRigController.setMode === "function") {
+              try { activeRigController.setMode("idle"); } catch (e) {}
+            }
+          }, 2800);
+          setEventText("«Гражданин, не усугубляйте положение! Мы видели движение и свет в окнах — в квартире есть люди. Отказ от проверки в условиях ЧС оформляется протоколом как уклонение от режима. Откройте дверь немедленно, иначе будем вынуждены вскрыть замок!»");
+          renderUI(true);
+        }
+      },
+      gasmask_finish_visit: {
+        sheet: 5, icon: 6, caption: "Продолжить",
+        action: async () => {
+          state.gasMasksInApartment = false;
+          removeStoryCard("gasmask_finish_visit");
+          hideNpc();
+          if (window.MonsterRigPlayer && typeof window.MonsterRigPlayer.clearCache === "function") {
+            window.MonsterRigPlayer.clearCache();
+          }
+          setEventText("");
+          renderUI(true);
         }
       },
       play_dice_neighbor: {
@@ -4956,6 +5566,11 @@
 
           if (state.neighborPendingArrival && !state.neighborVisited && !state.wentOutside) {
             scheduleNeighborReturn(15000);
+          }
+          if (state.carsEventPending && !state.carsEventTriggered) {
+            triggerCarsArrivedEvent();
+          } else if (state.gasMasksPending && !state.gasMasksArrived) {
+            triggerGasMasksEvent();
           }
         }
       },
@@ -5118,7 +5733,8 @@
                 alreadySwapped = false;
                 if (nextFmvName) window.FmvModule?.warmup?.(nextFmvName);
                 if (u < 16) {
-                  const hold = getPostVideoHoldMs();
+                  const postTiming = getSceneTiming(sceneKey, getDefaultStepSec("streetStepSec"));
+                  const hold = hasPerSceneHoldOverride(sceneKey) ? postTiming.holdMs : getPostVideoHoldMs();
                   if (hold > 0) await new Promise((r) => setTimeout(r, hold));
                 }
               } else {
@@ -5192,7 +5808,8 @@
                 alreadySwapped = false;
                 if (nextFmvName) window.FmvModule?.warmup?.(nextFmvName);
                 if (p < 10) {
-                  const hold = getPostVideoHoldMs();
+                  const postTiming = getSceneTiming(sceneKey, getDefaultStepSec("streetStepSec"));
+                  const hold = hasPerSceneHoldOverride(sceneKey) ? postTiming.holdMs : getPostVideoHoldMs();
                   if (hold > 0) await new Promise((r) => setTimeout(r, hold));
                 }
               } else {
@@ -5441,10 +6058,16 @@
         if (room === "bedroom" && state.robeDone && !state.toiletUsed) return true;
         return false;
       }
-      // Исключение 2: Посмотреть в глазок появляется в любой комнате квартиры, когда сосед стучит
+      // Исключение 2: Посмотреть в глазок появляется в любой комнате квартиры, когда стучат в дверь
       if (cardId === "room_peephole") {
         if (room === "entrance") return true;
         if (state.isKnocking && room !== "landing") return true;
+        return false;
+      }
+      // Исключение 3: Посмотреть в окно появляется в любой комнате квартиры, пока приехали машины и игрок не посмотрел
+      if (cardId === "room_look_window") {
+        if (room === "kitchen") return true;
+        if (state.carsEventTriggered && !state.carsWindowLooked && room !== "landing") return true;
         return false;
       }
       const allowed = CARD_ALLOWED_ROOMS[cardId];
@@ -5458,6 +6081,7 @@
 
     function getPriorityCardId() {
       if (state.isKnocking && state.logicalRoom !== "landing") return "room_peephole";
+      if (!state.isKnocking && state.carsEventTriggered && !state.carsWindowLooked && state.logicalRoom !== "landing") return "room_look_window";
       if (state.storyCardIds.includes("go_take_stew")) return "go_take_stew";
       if (state.storyCardIds.includes("check_switch")) return "check_switch";
       if (state.lightMode === "none") return !state.firstCandleLit ? (state.candlesCount > 0 ? "light_candle" : "light_match") : null;
@@ -5478,6 +6102,7 @@
     function isNeighborCenterChoiceActive() {
       if (state.logicalRoom === "street_hub" && !state.isWalking) return true;
       if (state.inPeepholeDialog) return true;
+      if (state.inGasMasksPeephole || state.gasMasksInApartment) return true;
       if (state.logicalRoom === "landing" && state.activeDoorApt) return true;
       return false;
     }
@@ -5486,6 +6111,12 @@
       const ids = [];
       if (state.logicalRoom === "street_hub") {
         ids.push("street_go_water", "street_go_building2");
+      } else if (state.inGasMasksPeephole) {
+        ["gasmask_open_door", "gasmask_refuse_door"].forEach((id) => {
+          if (state.storyCardIds.includes(id) && !ids.includes(id)) ids.push(id);
+        });
+      } else if (state.gasMasksInApartment) {
+        if (state.storyCardIds.includes("gasmask_finish_visit")) ids.push("gasmask_finish_visit");
       } else if (state.inPeepholeDialog) {
         if (state.storyCardIds.includes("go_take_stew")) ids.push("go_take_stew");
         ["play_dice_neighbor", "refuse_trade"].forEach((id) => {
@@ -5504,6 +6135,9 @@
 
     function getLeftActionDeck() {
       if (isNeighborCenterChoiceActive() || state.logicalRoom === "street_hub") return [];
+      if (state.currentScene === "cabinet" && state.neighborWaitingInEntrance && canStartOchkoMatch(1)) {
+        return [{ id: "play_dice_waiting_neighbor", isPriority: false, ...CARDS_DB.play_dice_waiting_neighbor }];
+      }
       const ids = [];
       const r = state.logicalRoom;
 
@@ -5531,6 +6165,7 @@
       } else {
         const apartmentExcluded = new Set([
           "play_dice_neighbor", "refuse_trade",
+          "gasmask_open_door", "gasmask_refuse_door", "gasmask_finish_visit",
           "play_dice_door", "take_granny_cans", "give_granny_water", "leave_door_view"
         ]);
         state.storyCardIds.forEach((id) => {
@@ -5539,6 +6174,10 @@
           }
         });
         if (state.isKnocking && !ids.includes("room_peephole")) ids.unshift("room_peephole");
+        if (state.carsEventTriggered && !state.carsWindowLooked && !ids.includes("room_look_window")) ids.unshift("room_look_window");
+        if (state.neighborWaitingInEntrance && canStartOchkoMatch(1) && !ids.includes("play_dice_waiting_neighbor")) {
+          ids.push("play_dice_waiting_neighbor");
+        }
         if (state.hasBrochure1 && !state.readBrochure1 && !ids.includes("read_brochure_1")) ids.unshift("read_brochure_1");
         if (state.basicNavUnlocked && !state.candleFound && r === "junkroom" && !ids.includes("room_search_junk")) {
           ids.push("room_search_junk");
@@ -5920,6 +6559,7 @@
     }
 
     function renderUI(animateDeal = false) {
+      document.body.classList.toggle("cabinet-neighbor-ready", Boolean(state.currentScene === "cabinet" && state.neighborWaitingInEntrance && canStartOchkoMatch(1)));
       if (animateDeal && !state.isWalking && !isMenuOpen) playCardSound("shuffle");
       renderNeighborCenterOverlay(animateDeal);
       if (getPriorityCardId()) state.actOffset = 0;
@@ -6297,7 +6937,7 @@
     }
 
     function redrawDarknessCanvas(force = false, nowOverride = null) {
-      if (isMenuOpen || FULL_BRIGHT_SCENES.has(state.currentScene) || (isOchkoModalOpen && document.body.classList.contains("ochko-match-open"))) {
+      if (isMenuOpen || FULL_BRIGHT_SCENES.has(state.currentScene) || (isOchkoModalOpen && ochkoMatchReady && document.body.classList.contains("ochko-match-open"))) {
         if (darkCanvas.style.display !== "none") {
           darkCanvas.style.display = "none";
           lastDarkSignature = "";
@@ -6358,6 +6998,7 @@
       if (!force && sig === lastDarkSignature) return;
       lastDarkSignature = sig;
 
+      if (darkCanvas.style.opacity !== "1") darkCanvas.style.opacity = "1";
       if (darkCanvas.style.display !== "block") darkCanvas.style.display = "block";
 
       darkCtx.globalCompositeOperation = "source-over";
