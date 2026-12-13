@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>KOLA PATHOGEN — Блокнот</title>
+  <title>блокнот-v3</title>
+  <script>(function(){var p=new URLSearchParams(window.location.search);if(p.get("transparent")==="1"||p.get("transparent")==="true")document.documentElement.classList.add("transparent-bg");})();</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Marck+Script&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Marck+Script&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <style>
     * {
       box-sizing: border-box;
@@ -45,11 +46,6 @@
       justify-content: center;
     }
 
-    body.transparent-bg,
-    body.transparent-bg #stage-16x9 {
-      background: transparent;
-    }
-
     #stage-16x9 {
       position: relative;
       width: 1280px;
@@ -60,10 +56,6 @@
       transform-origin: center center;
     }
 
-    body.transparent-bg .backdrop-dim {
-      background: radial-gradient(circle at 50% 48%, rgba(4, 6, 9, 0.62) 0%, rgba(2, 3, 5, 0.86) 100%);
-    }
-
     .backdrop-dim {
       position: absolute;
       inset: 0;
@@ -71,6 +63,19 @@
       background:
         radial-gradient(ellipse 48% 58% at 50% 48%, rgba(255, 204, 140, 0.06) 0%, transparent 72%),
         radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.85) 100%);
+    }
+
+    html.transparent-bg,
+    html.transparent-bg body,
+    html.transparent-bg #stage-16x9,
+    body.transparent-bg,
+    body.transparent-bg #stage-16x9 {
+      background: transparent !important;
+    }
+
+    html.transparent-bg .backdrop-dim,
+    body.transparent-bg .backdrop-dim {
+      background: radial-gradient(circle at 50% 48%, rgba(4, 6, 9, 0.14) 0%, rgba(2, 3, 5, 0.44) 100%);
     }
 
     /* МИНИМАЛИСТИЧНЫЕ ИКОНКИ УПРАВЛЕНИЯ В ПРАВОМ ВЕРХНЕМ УГЛУ */
@@ -714,8 +719,16 @@
           document.fonts.load('400 22px "Marck Script"').catch(() => {}),
           document.fonts.ready.catch(() => {})
         ]);
-        const timeoutTask = new Promise((r) => setTimeout(r, 900));
+        const timeoutTask = new Promise((r) => setTimeout(r, 350));
         return Promise.race([loadTask, timeoutTask]);
+      }
+
+      if (document.fonts) {
+        const onFontReady = () => { if (isBookReady) rebuildBookDOM(true); };
+        if (typeof document.fonts.addEventListener === "function") {
+          document.fonts.addEventListener("loadingdone", onFontReady);
+        }
+        if (document.fonts.ready) document.fonts.ready.then(onFontReady).catch(() => {});
       }
 
       /* =====================================================================
@@ -727,6 +740,7 @@
       function updateStageScale() {
         const vpW = window.visualViewport ? window.visualViewport.width : window.innerWidth;
         const vpH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        if (vpW < 2 || vpH < 2) return;
         const s = Math.min(Math.max(1, vpW) / STAGE_W, Math.max(1, vpH) / STAGE_H);
         stageEl.style.transform = `scale(${s})`;
       }
@@ -849,7 +863,8 @@
         probe.style.overflow = "visible";
         measurer.appendChild(probe);
 
-        const maxH = measurer.clientHeight - 30;
+        const rawH = measurer.clientHeight;
+        const maxH = rawH > 120 ? (rawH - 30) : 535;
         const pages = [];
         let curPage = [];
 
@@ -1129,7 +1144,24 @@
         });
       }
 
+      let isClosingBook = false;
+      let closeStepTimer = null;
+      let closeNotifyTimer = null;
+
+      function cancelClosingTimers() {
+        if (closeStepTimer) {
+          clearTimeout(closeStepTimer);
+          closeStepTimer = null;
+        }
+        if (closeNotifyTimer) {
+          clearTimeout(closeNotifyTimer);
+          closeNotifyTimer = null;
+        }
+        isClosingBook = false;
+      }
+
       function flipNext() {
+        cancelClosingTimers();
         if (!isBookReady || currentSheet >= totalFlippable) return;
         const turning = currentSheet;
         currentSheet++;
@@ -1146,28 +1178,40 @@
       }
 
       function closeBookAnimated(notifyParent = false) {
+        if (isClosingBook) return;
+        isClosingBook = true;
         closeSizePopover();
-        if (currentSheet === 0) {
+
+        const finishClose = () => {
+          closeStepTimer = null;
+          closeNotifyTimer = null;
+          isClosingBook = false;
           if (notifyParent && window.parent && window.parent !== window) {
             try { window.parent.postMessage({ type: "NOTEBOOK_CLOSED" }, "*"); } catch (e) {}
           }
+        };
+
+        if (currentSheet === 0) {
+          finishClose();
           return;
         }
         const stepBack = () => {
+          closeStepTimer = null;
           if (currentSheet <= 0) {
             if (notifyParent && window.parent && window.parent !== window) {
-              setTimeout(() => {
-                try { window.parent.postMessage({ type: "NOTEBOOK_CLOSED" }, "*"); } catch (e) {}
-              }, 360);
+              closeNotifyTimer = setTimeout(finishClose, 360);
+            } else {
+              finishClose();
             }
             return;
           }
           flipPrev();
-          if (currentSheet > 0) setTimeout(stepBack, 110);
-          else if (notifyParent && window.parent && window.parent !== window) {
-            setTimeout(() => {
-              try { window.parent.postMessage({ type: "NOTEBOOK_CLOSED" }, "*"); } catch (e) {}
-            }, 680);
+          if (currentSheet > 0) {
+            closeStepTimer = setTimeout(stepBack, 110);
+          } else if (notifyParent && window.parent && window.parent !== window) {
+            closeNotifyTimer = setTimeout(finishClose, 680);
+          } else {
+            finishClose();
           }
         };
         stepBack();
@@ -1287,6 +1331,7 @@
 
       window.KolaNotebook = {
         open(openToLatest = false) {
+          cancelClosingTimers();
           if (!isBookReady) {
             pendingOpenToLatest = Boolean(openToLatest);
             return;
@@ -1322,17 +1367,22 @@
         const data = e.data;
         if (!data || typeof data !== "object") return;
         if (data.type === "NOTEBOOK_SET_ENTRIES" && Array.isArray(data.entries)) {
+          cancelClosingTimers();
           window.KolaNotebook.setEntries(data.entries);
         } else if (data.type === "NOTEBOOK_ADD_ENTRY" && data.entry) {
           window.KolaNotebook.addEntry(data.entry);
         } else if (data.type === "NOTEBOOK_UNLOCK_ENTRY" && data.id) {
           window.KolaNotebook.unlockStoryEntry(data.id);
         } else if (data.type === "NOTEBOOK_OPEN") {
+          cancelClosingTimers();
           if (Array.isArray(data.entries)) window.KolaNotebook.setEntries(data.entries);
-          if (data.transparent) document.body.classList.add("transparent-bg");
+          if (data.transparent) {
+            document.documentElement.classList.add("transparent-bg");
+            document.body.classList.add("transparent-bg");
+          }
           window.KolaNotebook.open(Boolean(data.openToLatest));
         } else if (data.type === "NOTEBOOK_CLOSE") {
-          closeBookAnimated(false);
+          closeBookAnimated(true);
         }
       });
 

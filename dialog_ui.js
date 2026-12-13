@@ -963,6 +963,11 @@
       return { speaker: `ЖИЛЕЦ • КВ. ${mDoor2[1]}`, kind: "npc" };
     }
 
+    // 3.5) Оперативная группа ГО (в противогазах)
+    if (/оперативная группа|режим чрезвычайного положения|обязательный досмотр помещения|предписанию штаба чс|уклонение от режима/i.test(txt)) {
+      return { speaker: "ОПЕРАТИВНАЯ ГРУППА ГО", kind: "npc" };
+    }
+
     // 4) Глазок с соседом
     if (/(?:^|\/)глазок 2\.jpg$/i.test(bg)) {
       return { speaker: "СОСЕД • КВ. 20", kind: "npc" };
@@ -1342,10 +1347,10 @@
       }
     },
     focusOnPeephole() {
-      startCameraFocus({ type: "peephole" }, 160);
+      this.reset();
     },
     focusOnNpcCenter() {
-      startCameraFocus({ type: "npc_center" }, 160);
+      this.reset();
     },
     reset() {
       if (cameraTimer) {
@@ -1413,20 +1418,6 @@
       }
     }
 
-    if (targetSig === "none" && /(?:^|\/)глазок 2\.jpg$/i.test(bg)) {
-      targetSig = "peephole";
-      targetFocus = { type: "peephole" };
-    }
-
-    if (
-      targetSig === "none" &&
-      isNpcLayerVisible() &&
-      (/(?:^|\/)вход\.jpg$/i.test(bg) || (!/(?:^|\/)дом\//i.test(bg) && /(?:^|\/)подъезд [12]\/\d+\.jpg$/i.test(bg)))
-    ) {
-      targetSig = "npc_center";
-      targetFocus = { type: "npc_center" };
-    }
-
     if (isDoorTarget) {
       const curSlot = document.querySelector(".scene-slot.current");
       const crossfadeDone = Boolean(curSlot && !curSlot.classList.contains("transitioning"));
@@ -1464,13 +1455,7 @@
     if (targetSig === lastAutoFocusSig) return;
     lastAutoFocusSig = targetSig;
 
-    if (targetFocus && targetFocus.type === "peephole") {
-      SceneCamera.focusOnPeephole();
-    } else if (targetFocus && targetFocus.type === "npc_center") {
-      SceneCamera.focusOnNpcCenter();
-    } else {
-      SceneCamera.reset();
-    }
+    SceneCamera.reset();
   }
 
   /* --------------------------------------------------------------------------

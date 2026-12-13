@@ -36,15 +36,15 @@
     background-color: transparent !important;
     background-image: none !important;
   }
-  body.ochko-box-backdrop {
-    background-color: rgba(4, 3, 2, 0.88) !important;
-    background-image: none !important;
-  }
   body.mode-box-boot,
   body.ochko-box-open {
-    background-color: #040302 !important;
-    background-image: radial-gradient(circle at 50% 50%, #120d09 0%, #030202 72%, #010102 100%) !important;
+    background-color: transparent !important;
+    background-image: none !important;
     touch-action: none;
+  }
+  body.ochko-box-backdrop {
+    background-color: rgba(4, 3, 2, 0.32) !important;
+    background-image: none !important;
   }
   body.mode-box-boot #hud-v2,
   body.mode-box-boot #side-status-log {
@@ -314,8 +314,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
   }
 }
 </script>
@@ -508,7 +508,7 @@ const CAN_AUTOLOAD_RELATIVE = !['blob:', 'data:', 'about:'].includes(window.loca
 const DICE_TEX_SIZE = IS_MOBILE ? 256 : 512;
 const DICE_CELL_SIZE = DICE_TEX_SIZE / 4;
 const TRIM_SIZE = 512;
-const ASSET_LOAD_TIMEOUT_MS = 8000;
+const ASSET_LOAD_TIMEOUT_MS = 2500;
 
 /* ============================================================================
    1. КАТАЛОГ 8 ВИДОВ КОСТЕЙ И ПРЕСЕТЫ 5 СОПЕРНИКОВ
@@ -1187,7 +1187,7 @@ function applyMatchLightPreset(idx) {
     if (lightOverlayEl) lightOverlayEl.style.display = 'none';
     if (topVignetteEl) {
       topVignetteEl.style.display = 'block';
-      topVignetteEl.style.backgroundImage = 'radial-gradient(ellipse 64% 62% at 50% 52%, rgba(0, 0, 0, 0) 48%, rgba(2, 4, 8, 0.62) 82%, rgba(2, 4, 8, 0.94) 100%)';
+      topVignetteEl.style.backgroundImage = 'radial-gradient(ellipse 64% 62% at 50% 52%, rgba(0, 0, 0, 0) 48%, rgba(2, 4, 8, 0.42) 86%, rgba(2, 4, 8, 0.72) 100%)';
     }
     ambientLight.color.setHex(lp.ambientColor);
     ambientLight.intensity = Math.min(0.56, lp.ambient + 0.08);
@@ -2752,7 +2752,6 @@ function finishRound(winner, msg) {
 
 function startNewRoundWithTiebreak() {
   clearAllGameTimers();
-  sendOpponentEmotion('neutral');
   activeThrowAnim = null;
   flyingTrophyAnims.length = 0;
   game.rolling = false;
@@ -3252,6 +3251,7 @@ window.addEventListener('message', async (e) => {
     } else if (e.data.mode === 'match') {
       game.playerWins = 0;
       game.botWins = 0;
+      sendOpponentEmotion('neutral');
       applyExternalConfig({
         bg: e.data.bg,
         transparent: e.data.transparent,

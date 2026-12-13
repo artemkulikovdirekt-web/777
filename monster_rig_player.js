@@ -6073,6 +6073,11 @@ window.MonsterRigPlayer = (function createRuntimeMonsterRigPlayer() {
             function clearCache() {
                 Object.keys(bankCache).forEach(k => { disposeEntry(bankCache[k]); delete bankCache[k]; });
                 Object.keys(doorCache).forEach(k => { disposeEntry(doorCache[k]); delete doorCache[k]; });
+                Object.keys(mutFxBuffers).forEach(k => {
+                    const buf = mutFxBuffers[k];
+                    if (buf && buf.canvas) { buf.canvas.width = 0; buf.canvas.height = 0; }
+                    delete mutFxBuffers[k];
+                });
             }
             function safePath(s) { const str = String(s || '').trim(); if (!str || /^(data:|blob:)/i.test(str)) return str; try { return encodeURI(decodeURI(str)); } catch (e) { return encodeURI(str); } }
             function loadImgCandidates(fileHint, dirs, assetBase) {
@@ -6109,9 +6114,9 @@ window.MonsterRigPlayer = (function createRuntimeMonsterRigPlayer() {
                 const scale = 780 / img.height, bgMode = detectImageBgMode(img, cfg.bgMode || 'auto'), thr = cfg.bgThreshold || 32;
                 const bank = {
                     loaded: true, mutations: {},
-                    singleUpper: document.createElement('canvas'),
-                    singleLeftLeg: document.createElement('canvas'),
-                    singleRightLeg: document.createElement('canvas'),
+                    singleUpper: null,
+                    singleLeftLeg: null,
+                    singleRightLeg: null,
                     singleW: 1, singleH: 1
                 };
                 ['head', 'head_happy', 'head_angry', 'torso', 'rightArm', 'leftArm', 'legs', 'prop'].forEach(k => {
@@ -6119,6 +6124,9 @@ window.MonsterRigPlayer = (function createRuntimeMonsterRigPlayer() {
                     if (vcfg.crops && vcfg.crops[k]) bank[k] = extractRectToCanvas(img, vcfg.crops[k], bgMode, thr, scale, k.startsWith('head'), k.startsWith('head'));
                 });
                 if (viewKey !== 'front' && vcfg.altViewMode === 'auto_single' && typeof buildSingleFigureWalkBuffers === 'function') {
+                    bank.singleUpper = document.createElement('canvas');
+                    bank.singleLeftLeg = document.createElement('canvas');
+                    bank.singleRightLeg = document.createElement('canvas');
                     buildSingleFigureWalkBuffers(img, bank, bgMode, thr, viewKey);
                 }
                 if (bank.legs && bank.legs.w > 4 && bank.legs.h > 4) {

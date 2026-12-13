@@ -69,6 +69,8 @@
   let toastHideTimer = null;
   let switchTriggerTimer = null;
   let switchTriggered = false;
+  let prewarmTimer = null;
+  let prewarmScheduled = false;
 
   let diaryBtnEl = null;
   let diaryBadgeEl = null;
@@ -263,10 +265,21 @@
         }
       }
 
-      /* Скрытие кнопки полного экрана при открытом блокноте, чтобы не перекрывать Aa */
-      body.diary-open #fullscreen-btn {
-        opacity: 0;
-        pointer-events: none;
+      /* Скрытие игрового HUD при открытом прозрачном блокноте */
+      body.diary-open #fullscreen-btn,
+      body.diary-open #top-event-box,
+      body.diary-open #bottom-hud,
+      body.diary-open #neighbor-choice-overlay,
+      body.diary-open #scene-back-btn,
+      body.diary-open #menu-top-btn,
+      body.diary-open #settings-top-btn,
+      body.diary-open #backpack-btn,
+      body.diary-open #diary-btn,
+      body.diary-open #diary-toast,
+      body.diary-open #sd-dialog-panel,
+      body.diary-open #sd-reopen-tab {
+        opacity: 0 !important;
+        pointer-events: none !important;
       }
 
       /* Уведомление «Новая запись в блокноте» */
@@ -317,11 +330,17 @@
         position: absolute;
         inset: 0;
         z-index: 48;
-        display: none;
-        background: rgba(2, 4, 6, 0.45);
+        display: block;
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        background: rgba(2, 4, 6, 0.22);
+        transition: opacity 0.2s ease, visibility 0.2s ease;
       }
       #diary-modal-wrap.visible {
-        display: block;
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
       }
       #diary-iframe {
         width: 100%;
@@ -471,6 +490,9 @@
     } else if (!shouldShow) {
       diaryBtnEl.classList.remove("diary-first-reveal");
     }
+    if (shouldShow) {
+      scheduleBackgroundPrewarm();
+    }
     updateBadge();
   }
 
@@ -508,6 +530,36 @@
   /* --------------------------------------------------------------------------
    * 6. ОТКРЫТИЕ, ЗАКРЫТИЕ И ОБМЕН СООБЩЕНИЯМИ С IFRAME (postMessage)
    * ------------------------------------------------------------------------ */
+  function isIframeBlank() {
+    if (!diaryIframeEl) return false;
+    const attrSrc = diaryIframeEl.getAttribute("src") || "";
+    return !attrSrc || attrSrc === "about:blank" || diaryIframeEl.src === "about:blank";
+  }
+
+  function isIframeOnNotebookUrl() {
+    if (!diaryIframeEl) return false;
+    const attrSrc = diaryIframeEl.getAttribute("src") || "";
+    const propSrc = diaryIframeEl.src || "";
+    return attrSrc === NOTEBOOK_URL || (propSrc !== "" && propSrc !== "about:blank" && propSrc.endsWith(NOTEBOOK_URL));
+  }
+
+  function scheduleBackgroundPrewarm() {
+    if (prewarmScheduled || prewarmTimer || isOpenState || !diaryIframeEl) return;
+    if (!isGameActive()) return;
+    if (!isIframeBlank()) {
+      prewarmScheduled = true;
+      return;
+    }
+    prewarmTimer = setTimeout(() => {
+      prewarmTimer = null;
+      if (!isGameActive() || isOpenState || !diaryIframeEl) return;
+      if (isIframeBlank()) {
+        prewarmScheduled = true;
+        diaryIframeEl.src = NOTEBOOK_URL;
+      }
+    }, 1500);
+  }
+
   function sendOpenPayloadToIframe() {
     if (!isOpenState || openPayloadSent || !diaryIframeEl || !diaryIframeEl.contentWindow) return;
     openPayloadSent = true;
@@ -523,15 +575,14 @@
   }
 
   function onIframeLoad() {
-    if (!isOpenState || !diaryIframeEl) return;
-    const curSrc = diaryIframeEl.getAttribute("src") || "";
-    if (!curSrc || curSrc === "about:blank") return;
+    if (!diaryIframeEl || !isIframeOnNotebookUrl()) return;
 
     if (onloadFallbackTimer) clearTimeout(onloadFallbackTimer);
     onloadFallbackTimer = setTimeout(() => {
       onloadFallbackTimer = null;
+      if (!isIframeOnNotebookUrl()) return;
+      iframeReady = true;
       if (isOpenState && !openPayloadSent) {
-        iframeReady = true;
         sendOpenPayloadToIframe();
       }
     }, 260);
@@ -547,7 +598,6 @@
       onloadFallbackTimer = null;
     }
     isOpenState = false;
-    iframeReady = false;
     openPayloadSent = false;
     pendingOpenToLatest = false;
 
@@ -557,9 +607,6 @@
     if (diaryModalWrapEl) {
       diaryModalWrapEl.classList.remove("visible");
     }
-    if (diaryIframeEl) {
-      diaryIframeEl.src = "about:blank";
-    }
   }
 
   function openDiary(openToLatest) {
@@ -568,13 +615,15 @@
       if (!createUiElements()) return;
     }
 
+    if (prewarmTimer) {
+      clearTimeout(prewarmTimer);
+      prewarmTimer = null;
+    }
+    prewarmScheduled = true;
+
     if (closeFallbackTimer) {
       clearTimeout(closeFallbackTimer);
       closeFallbackTimer = null;
-    }
-    if (onloadFallbackTimer) {
-      clearTimeout(onloadFallbackTimer);
-      onloadFallbackTimer = null;
     }
 
     const hasUnread = unreadIds.size > 0;
@@ -585,14 +634,30 @@
     updateBadge();
 
     isOpenState = true;
-    iframeReady = false;
     openPayloadSent = false;
 
     if (document.body) {
       document.body.classList.add("diary-open");
     }
     diaryModalWrapEl.classList.add("visible");
-    diaryIframeEl.src = NOTEBOOK_URL;
+
+    if (isIframeOnNotebookUrl() && iframeReady) {
+      if (onloadFallbackTimer) {
+        clearTimeout(onloadFallbackTimer);
+        onloadFallbackTimer = null;
+      }
+      sendOpenPayloadToIframe();
+      return;
+    }
+
+    if (!isIframeOnNotebookUrl()) {
+      if (onloadFallbackTimer) {
+        clearTimeout(onloadFallbackTimer);
+        onloadFallbackTimer = null;
+      }
+      iframeReady = false;
+      diaryIframeEl.src = NOTEBOOK_URL;
+    }
   }
 
   function closeDiary() {
@@ -634,13 +699,15 @@
     if (!data || typeof data !== "object") return;
 
     if (data.type === "NOTEBOOK_READY") {
-      if (!isOpenState) return;
+      if (!isIframeOnNotebookUrl()) return;
       iframeReady = true;
       if (onloadFallbackTimer) {
         clearTimeout(onloadFallbackTimer);
         onloadFallbackTimer = null;
       }
-      sendOpenPayloadToIframe();
+      if (isOpenState) {
+        sendOpenPayloadToIframe();
+      }
     } else if (data.type === "NOTEBOOK_CLOSED") {
       finalizeClose();
     }
@@ -739,8 +806,18 @@
       clearTimeout(switchTriggerTimer);
       switchTriggerTimer = null;
     }
+    if (prewarmTimer) {
+      clearTimeout(prewarmTimer);
+      prewarmTimer = null;
+    }
+    prewarmScheduled = false;
     hideToast();
     finalizeClose();
+
+    iframeReady = false;
+    if (diaryIframeEl) {
+      diaryIframeEl.src = "about:blank";
+    }
 
     diaryUnlocked = false;
     switchTriggered = false;
@@ -839,6 +916,7 @@
         if (isGameActive()) {
           syncDiaryButtonVisibility(false);
           evaluateSceneTriggers();
+          scheduleBackgroundPrewarm();
         } else {
           if (switchTriggerTimer) {
             clearTimeout(switchTriggerTimer);
@@ -890,6 +968,7 @@
     attachObservers();
     syncDiaryButtonVisibility(false);
     evaluateSceneTriggers();
+    if (isGameActive()) scheduleBackgroundPrewarm();
   }
 
   if (document.readyState === "loading") {

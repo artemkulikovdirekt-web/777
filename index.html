@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>KOLA PATHOGEN</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
   <style>
     * {
       box-sizing: border-box; user-select: none; margin: 0; padding: 0; -webkit-user-drag: none;
@@ -440,8 +442,12 @@
     #ochko-modal-wrap.match-transparent #ochko-iframe {
       background: transparent !important;
     }
-    /* Скрыть HUD основной игры, диалоговую панель, кнопки и нижние карты на время партии в кости,
-       чтобы за прозрачной 3D-доской оставалась чистая сцена с соперником */
+    #ochko-modal-wrap.box-transparent,
+    #ochko-modal-wrap.box-transparent #ochko-iframe {
+      background: transparent !important;
+    }
+    /* Скрыть HUD основной игры, диалоговую панель, кнопки и нижние карты на время партии в кости
+       и открытого прозрачного ящика, чтобы на фоне оставалась чистая сцена */
     body.ochko-match-open #top-event-box,
     body.ochko-match-open #bottom-hud,
     body.ochko-match-open #neighbor-choice-overlay,
@@ -453,11 +459,20 @@
     body.ochko-match-open #diary-toast,
     body.ochko-match-open #sd-dialog-panel,
     body.ochko-match-open #sd-reopen-tab,
-    body.ochko-match-open #fullscreen-btn {
-      opacity: 0 !important;
-      pointer-events: none !important;
-    }
-    body.ochko-box-open #fullscreen-btn {
+    body.ochko-match-open #fullscreen-btn,
+    body.ochko-box-open #top-event-box,
+    body.ochko-box-open #bottom-hud,
+    body.ochko-box-open #neighbor-choice-overlay,
+    body.ochko-box-open #scene-back-btn,
+    body.ochko-box-open #menu-top-btn,
+    body.ochko-box-open #settings-top-btn,
+    body.ochko-box-open #backpack-btn,
+    body.ochko-box-open #diary-btn,
+    body.ochko-box-open #diary-toast,
+    body.ochko-box-open #sd-dialog-panel,
+    body.ochko-box-open #sd-reopen-tab,
+    body.ochko-box-open #fullscreen-btn,
+    body.ochko-box-open #inventory-screen {
       opacity: 0 !important;
       pointer-events: none !important;
     }
@@ -1615,6 +1630,7 @@
       });
 
       await Promise.all(workers);
+      window.__preloadedImages = [];
       if (window.HandsModule && typeof window.HandsModule.preload === "function") await window.HandsModule.preload();
 
       stopMenuMedia();
@@ -2598,6 +2614,7 @@
     let activeRigController = null;
     let npcRigShowToken = 0;
     let npcSpeechToken = 0;
+    let doorVoiceToggle = 0;
     let activeNpcSpeechAudio = null;
     let activeNpcSpeechCancel = null;
 
@@ -2610,6 +2627,7 @@
 
     function stopNpcSpeech() {
       npcSpeechToken++;
+      if (activeNpcContext) activeNpcContext.speechMode = "idle";
       if (npcTalkInterval) { clearInterval(npcTalkInterval); npcTalkInterval = null; }
       if (activeNpcSpeechAudio) {
         try {
@@ -2956,26 +2974,104 @@
       if (fallbackNpcKey) renderSpriteNpcBox(fallbackNpcKey, pose, true);
     }
 
-    function showDoorNpc(apt) {
+    async function showDoorNpc(apt) {
       if (!INHABITED_DOOR_APTS.has(Number(apt))) return;
       if (!window.NpcRigPlayer || typeof window.NpcRigPlayer.show !== "function") return;
-      showNpcForContext({
+      const emotion = (APT_DESCRIPTIONS[apt] && APT_DESCRIPTIONS[apt].emotion) || "neutral";
+      return showNpcForContext({
         type: "door",
         apt: Number(apt),
         npcKey: null,
-        pose: 1
+        pose: 1,
+        emotion,
+        speechMode: "talk"
       });
     }
 
-    function showBuilding2DoorNpc(pair) {
+    async function showBuilding2DoorNpc(pair) {
       if (B2_CLOSED_PAIRS.has(String(pair))) return;
       if (!window.NpcRigPlayer || typeof window.NpcRigPlayer.show !== "function") return;
-      showNpcForContext({
+      const emotion = B2_DOOR_EMOTIONS[String(pair)] || "neutral";
+      return showNpcForContext({
         type: "door",
         b2Pair: String(pair),
         npcKey: null,
-        pose: 1
+        pose: 1,
+        emotion,
+        speechMode: "talk"
       });
+    }
+
+    async function playDoorNpcVoice(isFemale = false, emotion = "neutral") {
+      stopNpcSpeech();
+      const mySpeechToken = ++npcSpeechToken;
+      if (activeNpcContext) activeNpcContext.speechMode = "talk";
+      if (activeRigController && typeof activeRigController.setMode === "function") {
+        try { activeRigController.setMode("talk"); } catch (e) {}
+      }
+
+      const voiceNames = isFemale
+        ? (emotion === "angry"
+          ? ["женщина злой голос", "женщина недовольный голос", "женщина голос"]
+          : ["женщина голос", "женщина злой голос"])
+        : (doorVoiceToggle++ % 2 === 0 ? "голос мужской" : "голос мужской 2");
+
+      let speechTimeoutId = null;
+      const cancelPromise = new Promise((resolve) => {
+        activeNpcSpeechCancel = resolve;
+      });
+      const audioPromise = playAudioSmart(["АУДИО 2", "АУДИО"], voiceNames, 0.92, (a) => {
+        if (mySpeechToken !== npcSpeechToken || isMenuOpen) {
+          try { a.pause(); } catch (e) {}
+          return;
+        }
+        activeNpcSpeechAudio = a;
+      });
+      const timeoutPromise = new Promise((r) => { speechTimeoutId = setTimeout(r, 3400); });
+
+      await Promise.race([audioPromise, timeoutPromise, cancelPromise]);
+      if (speechTimeoutId) clearTimeout(speechTimeoutId);
+      if (mySpeechToken === npcSpeechToken) {
+        activeNpcSpeechAudio = null;
+        activeNpcSpeechCancel = null;
+        if (activeNpcContext) activeNpcContext.speechMode = "idle";
+        if (!isMenuOpen && activeRigController && typeof activeRigController.setMode === "function") {
+          try { activeRigController.setMode("idle"); } catch (e) {}
+        }
+      }
+    }
+
+    async function playGasMasksVoice() {
+      stopNpcSpeech();
+      const mySpeechToken = ++npcSpeechToken;
+      if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "talk";
+      if (activeRigController && typeof activeRigController.setMode === "function") {
+        try { activeRigController.setMode("talk"); } catch (e) {}
+      }
+
+      let speechTimeoutId = null;
+      const cancelPromise = new Promise((resolve) => {
+        activeNpcSpeechCancel = resolve;
+      });
+      const audioPromise = playSnd2(["голос противоказ", "голос противогаз"], 0.92, (a) => {
+        if (mySpeechToken !== npcSpeechToken || isMenuOpen) {
+          try { a.pause(); } catch (e) {}
+          return;
+        }
+        activeNpcSpeechAudio = a;
+      });
+      const timeoutPromise = new Promise((r) => { speechTimeoutId = setTimeout(r, 3400); });
+
+      await Promise.race([audioPromise, timeoutPromise, cancelPromise]);
+      if (speechTimeoutId) clearTimeout(speechTimeoutId);
+      if (mySpeechToken === npcSpeechToken) {
+        activeNpcSpeechAudio = null;
+        activeNpcSpeechCancel = null;
+        if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "idle";
+        if (!isMenuOpen && activeRigController && typeof activeRigController.setMode === "function") {
+          try { activeRigController.setMode("idle"); } catch (e) {}
+        }
+      }
     }
 
     function setNpcPose(npcKey, pose, contextOverride = null) {
@@ -3034,6 +3130,7 @@
         if (mySpeechToken === npcSpeechToken) {
           activeNpcSpeechAudio = null;
           activeNpcSpeechCancel = null;
+          if (activeNpcContext) activeNpcContext.speechMode = "idle";
           if (!isMenuOpen && activeRigController && typeof activeRigController.setMode === "function") {
             activeRigController.setMode("idle");
           }
@@ -3401,7 +3498,10 @@
         await playAudioSmart(["АУДИО", "АУДИО 2"], ["хлопают", "Хлопают"], 0.92);
       })();
 
-      setEventText("С улицы доносится тяжёлый гул двигателей и глухие хлопки дверей. Во двор заехали какие-то машины — возможно, это коммунальные службы. Нужно посмотреть в окно.");
+      setEventText(
+        "С улицы доносится тяжёлый гул двигателей и глухие хлопки дверей. Во двор заехали какие-то машины — возможно, это коммунальные службы. Нужно посмотреть в окно.",
+        { speaker: "ДВОР • МЕТЕЛЬ", speakerKind: "narration" }
+      );
       if (window.FmvModule && typeof window.FmvModule.prefetch === "function") {
         window.FmvModule.prefetch("окно машины");
       }
@@ -3447,6 +3547,15 @@
       startDoorKnockLoop();
       setEventText("Во входную дверь резко, по-казённому стучат. Нужно посмотреть в глазок.");
       renderUI(true);
+    }
+
+    function flushPendingApartmentEvents() {
+      if (isPlayerOutsideApartment() || isEventPopupBlocked()) return;
+      if (state.carsEventPending && !state.carsEventTriggered) {
+        triggerCarsArrivedEvent();
+      } else if (state.gasMasksPending && !state.gasMasksArrived) {
+        triggerGasMasksEvent();
+      }
     }
 
     const setEventText = (t, opts) => {
@@ -3658,17 +3767,20 @@
       try {
         const rigCanvas = document.querySelector("#npc-rig-host canvas");
         if (rigCanvas && rigCanvas.width > 0 && rigCanvas.height > 0) {
-          const w = rigCanvas.width;
-          const h = rigCanvas.height;
-          const ctx = rigCanvas.getContext("2d", { willReadFrequently: true });
-          if (ctx) {
-            const imgData = ctx.getImageData(0, 0, w, h).data;
-            let minY = h;
+          const sw = 160;
+          const sh = 90;
+          const tmpCanvas = document.createElement("canvas");
+          tmpCanvas.width = sw;
+          tmpCanvas.height = sh;
+          const tmpCtx = tmpCanvas.getContext("2d", { willReadFrequently: true });
+          if (tmpCtx) {
+            tmpCtx.drawImage(rigCanvas, 0, 0, sw, sh);
+            const imgData = tmpCtx.getImageData(0, 0, sw, sh).data;
+            let minY = sh;
             let maxY = -1;
-            const step = 6;
-            for (let y = 0; y < h; y += step) {
-              const rowOffset = y * w * 4;
-              for (let x = 0; x < w; x += step) {
+            for (let y = 0; y < sh; y++) {
+              const rowOffset = y * sw * 4;
+              for (let x = 0; x < sw; x++) {
                 if (imgData[rowOffset + x * 4 + 3] > 24) {
                   if (y < minY) minY = y;
                   if (y > maxY) maxY = y;
@@ -3676,12 +3788,12 @@
               }
             }
             if (maxY > minY) {
-              const headLimitY = Math.min(h - 1, Math.ceil(minY + (maxY - minY) * 0.28));
+              const headLimitY = Math.min(sh - 1, Math.ceil(minY + (maxY - minY) * 0.28));
               let sumX = 0;
               let count = 0;
-              for (let y = minY; y <= headLimitY; y += step) {
-                const rowOffset = y * w * 4;
-                for (let x = 0; x < w; x += step) {
+              for (let y = minY; y <= headLimitY; y++) {
+                const rowOffset = y * sw * 4;
+                for (let x = 0; x < sw; x++) {
                   if (imgData[rowOffset + x * 4 + 3] > 24) {
                     sumX += x;
                     count++;
@@ -3690,13 +3802,15 @@
               }
               if (count > 0) {
                 const headAvgX = sumX / count;
-                faceX = (headAvgX / w) * 1280;
-                headTopY = (minY / h) * 720;
-                faceY = ((minY + (maxY - minY) * 0.17) / h) * 720;
+                faceX = (headAvgX / sw) * 1280;
+                headTopY = (minY / sh) * 720;
+                faceY = ((minY + (maxY - minY) * 0.17) / sh) * 720;
                 resolvedFromCanvas = true;
               }
             }
           }
+          tmpCanvas.width = 0;
+          tmpCanvas.height = 0;
         }
       } catch (e) {}
 
@@ -3748,7 +3862,10 @@
       isOchkoModalOpen = true;
       if (isMatchMode) {
         setNpcEmotion("neutral");
-        if (wrap) wrap.classList.add("match-transparent");
+        if (wrap) {
+          wrap.classList.add("match-transparent");
+          wrap.classList.remove("box-transparent");
+        }
         document.body.classList.add("ochko-match-open");
         document.body.classList.remove("ochko-box-open");
         document.body.classList.toggle("ochko-has-rig", Boolean(document.getElementById("scene-camera-rig")));
@@ -3763,7 +3880,11 @@
           }
         }, 120);
       } else {
-        if (wrap) wrap.classList.remove("match-transparent");
+        if (wrap) {
+          wrap.classList.remove("match-transparent");
+          if (isBoxMode) wrap.classList.add("box-transparent");
+          else wrap.classList.remove("box-transparent");
+        }
         document.body.classList.remove("ochko-match-open", "ochko-has-rig");
         if (isBoxMode) document.body.classList.add("ochko-box-open");
         else document.body.classList.remove("ochko-box-open");
@@ -3779,7 +3900,7 @@
       }
 
       const { ownedCounts, playerSkins } = getStoredOchkoData();
-      const bg = isBoxMode ? "" : (payload.bg || SCENE_IMAGES[state.currentScene] || "вход.jpg");
+      const bg = payload.bg || SCENE_IMAGES[state.currentScene] || "вход.jpg";
       const msg = {
         type: "OCHKO_OPEN",
         ...payload,
@@ -3787,7 +3908,7 @@
         bg,
         ownedCounts,
         playerSkins,
-        ...(isMatchMode ? { transparent: true } : {}),
+        ...((isMatchMode || isBoxMode) ? { transparent: true } : {}),
         ...(isBoxMode ? { dimBox: true } : {})
       };
 
@@ -3802,6 +3923,7 @@
         params.set("opponent", String(payload.opponent || 1));
         params.set("game", String(payload.game || 1));
       } else if (isBoxMode) {
+        params.set("transparent", "1");
         params.set("dimBox", "1");
       }
 
@@ -3844,7 +3966,7 @@
         try { iframe.contentWindow.postMessage({ type: "PAUSE_OCHKO" }, "*"); } catch (e) {}
         try { iframe.contentWindow.postMessage({ type: "DISPOSE_OCHKO" }, "*"); } catch (e) {}
       }
-      if (wrap) wrap.classList.remove("visible", "match-transparent");
+      if (wrap) wrap.classList.remove("visible", "match-transparent", "box-transparent");
       document.body.classList.remove("ochko-match-open", "ochko-box-open", "ochko-has-rig");
       const stage = document.getElementById("stage-16x9");
       if (stage) {
@@ -4356,6 +4478,7 @@
         setEventText("");
       }
       renderUI(true);
+      flushPendingApartmentEvents();
     }
 
     function clearAutoReturn() {
@@ -5331,7 +5454,7 @@
             state.inGasMasksPeephole = true;
             addStoryCard("gasmask_open_door", true);
             addStoryCard("gasmask_refuse_door", true);
-            setEventText("«Гражданин! Оперативная группа штаба Гражданской обороны и санитарного контроля. В посёлке объявлен режим чрезвычайного положения — проводится обязательный поквартирный осмотр и учёт жильцов. Откройте дверь!»");
+            setEventText("«Гражданин! Оперативная группа штаба Гражданской обороны и санитарного контроля. В посёлке объявлен режим чрезвычайного положения — проводится обязательный поквартирный осмотр и учёт жильцов. Откройте дверь!»", { speaker: "ОПЕРАТИВНАЯ ГРУППА ГО", speakerKind: "npc" });
             renderUI(true);
             await showNpcForContext({
               player: "monster",
@@ -5340,14 +5463,7 @@
               emotion: "neutral",
               speechMode: "talk"
             });
-            if (gasMasksIdleTimerId) clearTimeout(gasMasksIdleTimerId);
-            gasMasksIdleTimerId = setTimeout(() => {
-              gasMasksIdleTimerId = null;
-              if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "idle";
-              if (activeRigController && state.inGasMasksPeephole && typeof activeRigController.setMode === "function") {
-                try { activeRigController.setMode("idle"); } catch (e) {}
-              }
-            }, 2600);
+            playGasMasksVoice();
           } else if (someoneKnocking && !state.neighborVisited) {
             state.neighborVisited = true;
             state.inPeepholeDialog = true;
@@ -5383,7 +5499,8 @@
           addStoryCard("gasmask_finish_visit", true);
           setEventText(state.gasMasksRefused
             ? "«Наконец-то, гражданин. Задержка занесена в рапорт. Отойдите от прохода — проводим обязательный досмотр помещения по предписанию штаба ЧС.»"
-            : "«Благодарим за содействие, гражданин. Оставайтесь на месте, не делайте резких движений. Проводим первичный осмотр помещения и сверку жильцов по предписанию штаба ЧС.»"
+            : "«Благодарим за содействие, гражданин. Оставайтесь на месте, не делайте резких движений. Проводим первичный осмотр помещения и сверку жильцов по предписанию штаба ЧС.»",
+            { speaker: "ОПЕРАТИВНАЯ ГРУППА ГО", speakerKind: "npc" }
           );
           renderUI(true);
           await showNpcForContext({
@@ -5393,14 +5510,7 @@
             emotion: state.gasMasksRefused ? "angry" : "neutral",
             speechMode: "talk"
           });
-          if (gasMasksIdleTimerId) clearTimeout(gasMasksIdleTimerId);
-          gasMasksIdleTimerId = setTimeout(() => {
-            gasMasksIdleTimerId = null;
-            if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "idle";
-            if (activeRigController && state.gasMasksInApartment && typeof activeRigController.setMode === "function") {
-              try { activeRigController.setMode("idle"); } catch (e) {}
-            }
-          }, 2600);
+          playGasMasksVoice();
         }
       },
       gasmask_refuse_door: {
@@ -5409,19 +5519,8 @@
           state.gasMasksRefused = true;
           removeStoryCard("gasmask_refuse_door");
           setNpcEmotion("angry");
-          if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "talk";
-          if (activeRigController && typeof activeRigController.setMode === "function") {
-            try { activeRigController.setMode("talk"); } catch (e) {}
-          }
-          if (gasMasksIdleTimerId) clearTimeout(gasMasksIdleTimerId);
-          gasMasksIdleTimerId = setTimeout(() => {
-            gasMasksIdleTimerId = null;
-            if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "idle";
-            if (activeRigController && state.inGasMasksPeephole && typeof activeRigController.setMode === "function") {
-              try { activeRigController.setMode("idle"); } catch (e) {}
-            }
-          }, 2800);
-          setEventText("«Гражданин, не усугубляйте положение! Мы видели движение и свет в окнах — в квартире есть люди. Отказ от проверки в условиях ЧС оформляется протоколом как уклонение от режима. Откройте дверь немедленно, иначе будем вынуждены вскрыть замок!»");
+          playGasMasksVoice();
+          setEventText("«Гражданин, не усугубляйте положение! Мы видели движение и свет в окнах — в квартире есть люди. Отказ от проверки в условиях ЧС оформляется протоколом как уклонение от режима. Откройте дверь немедленно, иначе будем вынуждены вскрыть замок!»", { speaker: "ОПЕРАТИВНАЯ ГРУППА ГО", speakerKind: "npc" });
           renderUI(true);
         }
       },
@@ -5567,11 +5666,7 @@
           if (state.neighborPendingArrival && !state.neighborVisited && !state.wentOutside) {
             scheduleNeighborReturn(15000);
           }
-          if (state.carsEventPending && !state.carsEventTriggered) {
-            triggerCarsArrivedEvent();
-          } else if (state.gasMasksPending && !state.gasMasksArrived) {
-            triggerGasMasksEvent();
-          }
+          setTimeout(flushPendingApartmentEvents, 0);
         }
       },
       play_dice_door: {
@@ -5870,6 +5965,7 @@
           if (totalStewAvailable() > 0) addStoryCard("heat_stew", true);
           setEventText("От прогретых кирпичей пошло первое живое тепло.");
           renderUI(true);
+          setTimeout(flushPendingApartmentEvents, 0);
         }
       },
       heat_stew: {
@@ -5886,18 +5982,18 @@
 
     /* 12. ДВЕРИ КВАРТИР 16–30 (12 ОТКРЫТЫХ ВКЛЮЧАЯ КВ. 22, 3 ЗАКРЫТЫХ: 24, 29, 30) */
     const APT_DESCRIPTIONS = {
-      16: { inhabited: true, type: "neighbor", text: "«Света нет с ночи, трубы звенят. Если пойдёшь на колонку — бери перчатки, ветер с ног сбивает.»" },
-      17: { inhabited: true, type: "granny", text: "«Сынок, мне по гололёду до колонки не дойти... Возьми мои бидоны, принеси водички Христа ради!»" },
-      18: { inhabited: true, type: "dice", oppId: 2, acceptsPotato: true, text: "«Азартный человек? Заходи за стол, перекинемся в „Костяное Очко“ — готов сыграть и на банку тушёнки, и на картошку!»" },
-      19: { inhabited: true, type: "neighbor", text: "«Опять авария на ТЭЦ. Заделывай окна, иначе к утру в квартире иней ляжет.»" },
-      20: { inhabited: true, type: "dice", oppId: 1, acceptsPotato: true, text: "«Зашёл перекинуться в костяшки? Ставь тушёнку или картошку на кон!»" },
-      21: { inhabited: true, type: "neighbor", text: "«Говорят, вода есть только у старой колонки во дворе. Держись, сосед.»" },
-      23: { inhabited: true, type: "dice", oppId: 3, acceptsPotato: true, text: "«В очко сыграть хочешь? Партия одна, но серьёзная — сгодится и банка тушёнки, и картошка!»" },
+      16: { inhabited: true, type: "neighbor", emotion: "neutral", text: "«Света нет с ночи, трубы звенят. Если пойдёшь на колонку — бери перчатки, ветер с ног сбивает.»" },
+      17: { inhabited: true, type: "granny", emotion: "happy", text: "«Сынок, мне по гололёду до колонки не дойти... Возьми мои бидоны, принеси водички Христа ради!»" },
+      18: { inhabited: true, type: "dice", oppId: 2, acceptsPotato: true, emotion: "happy", text: "«Азартный человек? Заходи за стол, перекинемся в „Костяное Очко“ — готов сыграть и на банку тушёнки, и на картошку!»" },
+      19: { inhabited: true, type: "neighbor", emotion: "angry", text: "«Опять авария на ТЭЦ. Заделывай окна, иначе к утру в квартире иней ляжет.»" },
+      20: { inhabited: true, type: "dice", oppId: 1, acceptsPotato: true, emotion: "happy", text: "«Зашёл перекинуться в костяшки? Ставь тушёнку или картошку на кон!»" },
+      21: { inhabited: true, type: "neighbor", emotion: "neutral", text: "«Говорят, вода есть только у старой колонки во дворе. Держись, сосед.»" },
+      23: { inhabited: true, type: "dice", oppId: 3, acceptsPotato: true, emotion: "neutral", text: "«В очко сыграть хочешь? Партия одна, но серьёзная — сгодится и банка тушёнки, и картошка!»" },
       24: { inhabited: false, type: "creepy", text: "За обшивкой раздаются тяжёлые хрипы и глухое шарканье, но замок так и не поворачивается." },
-      25: { inhabited: true, type: "neighbor", text: "«На четвёртом этаже сквозняк жуткий. Если есть ковры — вешай на стены, реально спасает.»" },
-      26: { inhabited: true, type: "dice", oppId: 5, acceptsPotato: false, text: "«Редкие кости просто так не отдаю. Если есть банка тушёнки, заходи — раскинем партию!»" },
-      27: { inhabited: true, type: "neighbor", text: "«Слыхал, наверху в 28-й серьёзный игрок живёт? К нему без тушёнки лучше не соваться.»" },
-      28: { inhabited: true, type: "dice_4", oppId: 4, acceptsPotato: false, text: "«На мелочь не размениваюсь. Готов сыграть в „Костяное Очко“ только на банку тушёнки!»" },
+      25: { inhabited: true, type: "neighbor", emotion: "neutral", text: "«На четвёртом этаже сквозняк жуткий. Если есть ковры — вешай на стены, реально спасает.»" },
+      26: { inhabited: true, type: "dice", oppId: 5, acceptsPotato: false, emotion: "angry", text: "«Редкие кости просто так не отдаю. Если есть банка тушёнки, заходи — раскинем партию!»" },
+      27: { inhabited: true, type: "neighbor", emotion: "neutral", text: "«Слыхал, наверху в 28-й серьёзный игрок живёт? К нему без тушёнки лучше не соваться.»" },
+      28: { inhabited: true, type: "dice_4", oppId: 4, acceptsPotato: false, emotion: "angry", text: "«На мелочь не размениваюсь. Готов сыграть в „Костяное Очко“ только на банку тушёнки!»" },
       29: { inhabited: false, type: "silent", text: "Из-под двери тянет сырым холодом — внутри тишина." },
       30: { inhabited: false, type: "silent", text: "Снаружи промёрзший навесной замок — за дверью мёртвая тишина." }
     };
@@ -5922,12 +6018,13 @@
             if (info.inhabited) {
               playDoorCreakSound();
               await crossfadeToScene(`door_${apt}_open`, false);
-              showDoorNpc(apt);
+              await showDoorNpc(apt);
             }
           } finally {
             state.isWalking = false;
           }
           setEventText(info.text);
+          if (info.inhabited) playDoorNpcVoice(apt === 17, info.emotion || "neutral");
 
           if (apt === 20) state.neighborVisited = true;
 
@@ -5979,6 +6076,12 @@
       "33-34": "«Под самой крышей холоднее всего, потолок буквально ледяной.»",
       "35-36": "«Добрался аж до девятого? Спускайся лучше вниз, пока свеча не прогорела.»"
     };
+    const B2_DOOR_EMOTIONS = {
+      "1-2": "angry", "3-4": "neutral", "5-6": "neutral", "7-8": "angry", "9-10": "happy",
+      "11-12": "angry", "15-16": "neutral", "17-18": "angry", "19-20": "neutral",
+      "23-24": "angry", "25-26": "neutral", "27-28": "happy", "29-30": "angry",
+      "31-32": "happy", "33-34": "angry", "35-36": "happy"
+    };
 
     B2_DOOR_PAIRS.forEach((pair, idx) => {
       const sideLabel = idx % 2 === 0 ? "слева" : "справа";
@@ -6000,12 +6103,13 @@
             if (!isClosed) {
               playDoorCreakSound();
               await crossfadeToScene(`b2_door_${pair}_open`, false);
-              showBuilding2DoorNpc(pair);
+              await showBuilding2DoorNpc(pair);
             }
           } finally {
             state.isWalking = false;
           }
           setEventText(B2_DOOR_TEXTS[pair] || "");
+          if (!isClosed) playDoorNpcVoice(false, B2_DOOR_EMOTIONS[String(pair)] || "neutral");
           if (!isClosed) {
             state.activeDoorApt = `b2_${pair}`;
             removeStoryCard("play_dice_door"); removeStoryCard("take_granny_cans"); removeStoryCard("give_granny_water");
@@ -6271,10 +6375,8 @@
         try {
           await card.action();
         } finally {
-          if (activeActionCardBtn === btn) {
-            cardActivatingLock = false;
-            activeActionCardBtn = null;
-          }
+          cardActivatingLock = false;
+          activeActionCardBtn = null;
           if (btn && btn.isConnected) {
             btn.disabled = state.isWalking;
             btn.classList.remove("activating");
@@ -6507,10 +6609,6 @@
       }
       container._deckSig = sig;
       container.innerHTML = "";
-      if (activeActionCardBtn && !activeActionCardBtn.isConnected) {
-        cardActivatingLock = false;
-        activeActionCardBtn = null;
-      }
       slice.forEach((card, idx) => {
         const el = createChoiceCardElement(card, idx, animateDeal);
         const fan = getFanPoseForDeckCard(idx, slice.length);
@@ -6545,10 +6643,6 @@
       }
       neighborOverlayEl._deckSig = sig;
       neighborOverlayEl.innerHTML = "";
-      if (activeActionCardBtn && !activeActionCardBtn.isConnected) {
-        cardActivatingLock = false;
-        activeActionCardBtn = null;
-      }
       cards.forEach((card, idx) => {
         const el = createChoiceCardElement(card, idx, animateDeal);
         el.style.setProperty("--fan-rot", "0deg");
