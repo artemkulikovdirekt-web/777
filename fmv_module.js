@@ -153,7 +153,16 @@
   let activeResolve = null;
   let settingsObserver = null;
 
-  const prefetchedSet = new Set();
+  const blobUrlMap = new Map();
+  const inFlightPrefetchMap = new Map();
+  let blobCacheEpoch = 0;
+
+  function resolveVideoUrl(fileNameNoExt) {
+    if (fileNameNoExt && typeof fileNameNoExt === "string" && blobUrlMap.has(fileNameNoExt)) {
+      return blobUrlMap.get(fileNameNoExt);
+    }
+    return buildVideoUrl(fileNameNoExt);
+  }
 
   /* --------------------------------------------------------------------------
    * 3. ДИНАМИЧЕСКАЯ ВСТАВКА СТИЛЕЙ И <video id="fmv-transition-video">
@@ -446,27 +455,119 @@
     return Boolean(looping);
   }
 
-  function prefetch(fileNameNoExt) {
-    if (!fileNameNoExt || typeof fileNameNoExt !== "string") return;
-    if (prefetchedSet.has(fileNameNoExt)) return;
-    prefetchedSet.add(fileNameNoExt);
+  function isCached(fileNameNoExt) {
+    return Boolean(fileNameNoExt && typeof fileNameNoExt === "string" && blobUrlMap.has(fileNameNoExt));
+  }
 
-    if (typeof window.fetch !== "function") return;
-    try {
-      window.fetch(buildVideoUrl(fileNameNoExt))
-        .then((res) => {
-          if (!res || !res.ok) {
-            prefetchedSet.delete(fileNameNoExt);
-            return null;
-          }
-          return res.arrayBuffer();
-        })
-        .catch(() => {
-          prefetchedSet.delete(fileNameNoExt);
-        });
-    } catch (_) {
-      prefetchedSet.delete(fileNameNoExt);
+  function clearBlobCache() {
+    blobCacheEpoch++;
+    blobUrlMap.forEach((blobUrl) => {
+      try {
+        if (typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+          URL.revokeObjectURL(blobUrl);
+        }
+      } catch (_) {}
+    });
+    blobUrlMap.clear();
+    inFlightPrefetchMap.clear();
+    if (videoEl && !playing) {
+      delete videoEl.dataset.warmedUrl;
     }
+  }
+
+  function prefetch(fileNameNoExt) {
+    if (!fileNameNoExt || typeof fileNameNoExt !== "string") {
+      return Promise.resolve(false);
+    }
+    if (blobUrlMap.has(fileNameNoExt)) {
+      return Promise.resolve(true);
+    }
+    if (inFlightPrefetchMap.has(fileNameNoExt)) {
+      return inFlightPrefetchMap.get(fileNameNoExt);
+    }
+    if (
+      typeof window.fetch !== "function" ||
+      typeof URL === "undefined" ||
+      typeof URL.createObjectURL !== "function"
+    ) {
+      return Promise.resolve(false);
+    }
+
+    const epoch = blobCacheEpoch;
+    const promise = Promise.resolve()
+      .then(() => window.fetch(buildVideoUrl(fileNameNoExt)))
+      .then((res) => {
+        if (!res || !res.ok) return null;
+        return res.blob();
+      })
+      .then((blob) => {
+        if (!blob || !blob.size) return false;
+        if (epoch !== blobCacheEpoch) return false;
+        if (blobUrlMap.has(fileNameNoExt)) return true;
+        const blobUrl = URL.createObjectURL(blob);
+        blobUrlMap.set(fileNameNoExt, blobUrl);
+        return true;
+      })
+      .catch(() => false)
+      .finally(() => {
+        if (inFlightPrefetchMap.get(fileNameNoExt) === promise) {
+          inFlightPrefetchMap.delete(fileNameNoExt);
+        }
+      });
+
+    inFlightPrefetchMap.set(fileNameNoExt, promise);
+    return promise;
+  }
+
+  function preloadVideos(fileNames, onProgress, opts = {}) {
+    const options = opts && typeof opts === "object" ? opts : {};
+    const rawConcurrency = Number(options.concurrency);
+    const concurrency = Number.isFinite(rawConcurrency) && rawConcurrency >= 1
+      ? Math.floor(rawConcurrency)
+      : 2;
+    const progressCb = typeof onProgress === "function" ? onProgress : null;
+
+    const uniqueNames = [];
+    const seen = new Set();
+    if (Array.isArray(fileNames)) {
+      for (let i = 0; i < fileNames.length; i++) {
+        const raw = fileNames[i];
+        if (typeof raw !== "string") continue;
+        const name = raw.trim();
+        if (!name || seen.has(name)) continue;
+        seen.add(name);
+        uniqueNames.push(name);
+      }
+    }
+
+    const total = uniqueNames.length;
+    if (total === 0) {
+      return Promise.resolve({ done: 0, total: 0, loaded: 0 });
+    }
+
+    let nextIdx = 0;
+    let done = 0;
+    let loaded = 0;
+
+    const workerCount = Math.min(concurrency, total);
+    const workers = [];
+    for (let w = 0; w < workerCount; w++) {
+      workers.push((async () => {
+        while (nextIdx < total) {
+          const fileName = uniqueNames[nextIdx++];
+          const ok = await prefetch(fileName).catch(() => false);
+          if (ok) loaded++;
+          done++;
+          if (progressCb) {
+            try {
+              progressCb(done, total, fileName);
+            } catch (_) {}
+          }
+        }
+      })());
+    }
+
+    return Promise.all(workers).then(() => ({ done, total, loaded }));
   }
 
   function warmup(fileNameNoExt) {
@@ -476,7 +577,7 @@
     const video = ensureMounted();
     if (!video) return;
 
-    const url = buildVideoUrl(fileNameNoExt);
+    const url = resolveVideoUrl(fileNameNoExt);
     if (video.dataset.warmedUrl === url && !video.error && video.networkState !== 3) return;
 
     detachHandlers(video);
@@ -509,7 +610,7 @@
         : 12000;
 
     const targetUrl = (fileNameNoExt && typeof fileNameNoExt === "string")
-      ? buildVideoUrl(fileNameNoExt)
+      ? resolveVideoUrl(fileNameNoExt)
       : "";
     const reuseWarmed = Boolean(
       !playing &&
@@ -743,7 +844,7 @@
         : 4000;
 
     const targetUrl = (fileNameNoExt && typeof fileNameNoExt === "string")
-      ? buildVideoUrl(fileNameNoExt)
+      ? resolveVideoUrl(fileNameNoExt)
       : "";
     const reuseWarmed = Boolean(
       !playing &&
@@ -913,7 +1014,10 @@
     stop,
     isPlaying,
     isLooping,
-    prefetch
+    prefetch,
+    preloadVideos,
+    isCached,
+    clearBlobCache
   };
 
   function init() {

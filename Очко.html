@@ -508,7 +508,7 @@ const CAN_AUTOLOAD_RELATIVE = !['blob:', 'data:', 'about:'].includes(window.loca
 const DICE_TEX_SIZE = IS_MOBILE ? 256 : 512;
 const DICE_CELL_SIZE = DICE_TEX_SIZE / 4;
 const TRIM_SIZE = 512;
-const ASSET_LOAD_TIMEOUT_MS = 2500;
+const ASSET_LOAD_TIMEOUT_MS = 6500;
 
 /* ============================================================================
    1. КАТАЛОГ 8 ВИДОВ КОСТЕЙ И ПРЕСЕТЫ 5 СОПЕРНИКОВ
@@ -546,7 +546,7 @@ const OPPONENTS_CONFIG = [
     ]
   },
   {
-    id: 4, name: "Финальный игрок",
+    id: 4, name: "Суровый дед",
     games: [
       [7, 7, 7, 7, 7, 7],
       [6, 6, 6, 6, 6, 7]
@@ -1278,10 +1278,8 @@ function requestRender() {
 }
 
 function revealWebglWrap() {
-  if (wrapEl.classList.contains('ready')) return;
-  requestAnimationFrame(() => {
-    wrapEl.classList.add('ready');
-  });
+  if (isWebGLDisposed) return;
+  wrapEl.classList.add('ready');
 }
 
 function isImageCanvasReadable(img) {
@@ -1845,11 +1843,14 @@ function setCollectorBoxOpen(open) {
       savedRemainingCountBeforeBox = Math.max(1, Math.min(6, playerRemainingSkins.length));
     }
 
-    if (boxPromise && !boxAssetSettled) {
-      waitForRequiredAssets(true).then((ok) => {
+    if (!trimAssetSettled || !boxAssetSettled) {
+      ensureBoxAssetsReady().then((ok) => {
         if (!ok || reqSeq !== boxOpenRequestSeq || isWebGLDisposed) return;
         if (!isStandaloneBoxMode && !canOpenCollectorBox()) return;
         openCollectorBoxNow();
+        syncRendererSize();
+        safeRenderScene();
+        revealWebglWrap();
       });
       return;
     }
@@ -2945,7 +2946,21 @@ let trimPromise = null;
 let boxPromise = null;
 let trimAssetSettled = false;
 let boxAssetSettled = false;
+let assetsLoadsStarted = false;
+let secondaryAssetsStarted = false;
+let boxAssetsReadyPromise = null;
+let isBoxOpening = false;
+let boxOpenFlowPromise = null;
 let messageSeq = 0;
+
+function notifyParentReady() {
+  if (isWebGLDisposed) return;
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'OCHKO_READY' }, '*');
+    }
+  } catch (e) {}
+}
 
 function extractValidCssUrl(val) {
   if (!val || typeof val !== 'string') return '';
@@ -3174,16 +3189,154 @@ function disposeAllWebGLResources() {
   renderer.dispose();
 }
 
+function startPrimaryAssetLoads() {
+  if (assetsLoadsStarted) return;
+  assetsLoadsStarted = true;
+
+  trimPromise = loadImageWithFallbacks(
+    [
+      './ТРИМ ЛИСТ.jpg', './ТРИМ ЛИСТ.JPG', './Трим лист.jpg', './Трим Лист.jpg', './трим лист.jpg',
+      './ТРИМ ЛИСТ.png', './Трим лист.png', './трим лист.png',
+      './ТРИМ ЛИСТ.jpeg', './ТРИМ ЛИСТ.webp',
+      './события/ТРИМ ЛИСТ.jpg', './события/трим лист.jpg'
+    ],
+    ASSET_LOAD_TIMEOUT_MS,
+    1
+  ).then(img => {
+    trimAssetSettled = true;
+    if (img && !isWebGLDisposed) {
+      const alreadyRendered = wrapEl.classList.contains('ready') || boardDice.length > 0 || playerLedgeMeshes.length > 0 || collectorBoxBuilt;
+      applyLoadedTrimImage(img, alreadyRendered);
+    }
+    return img;
+  });
+
+  boxPromise = loadImageWithFallbacks(
+    [
+      './КУБИКИ.jpg', './КУБИКИ.JPG', './Кубики.jpg', './кубики.jpg',
+      './КУБИКИ.png', './Кубики.png', './кубики.png',
+      './КУБИКИ.jpeg', './КУБИКИ.webp',
+      './события/КУБИКИ.jpg', './события/кубики.jpg'
+    ],
+    ASSET_LOAD_TIMEOUT_MS,
+    1
+  ).then(img => {
+    boxAssetSettled = true;
+    if (img && !isWebGLDisposed && isImageCanvasReadable(img)) {
+      pendingBoxImage = img;
+      if (collectorBoxBuilt) applyLoadedBoxImage(img);
+    }
+    return img;
+  });
+
+  loadGlbWithTimeout(
+    ['./dice.glb', './Dice.glb', './DICE.glb', './события/dice.glb'],
+    ASSET_LOAD_TIMEOUT_MS
+  ).then(gltf => { if (gltf && gltf.scene && !isWebGLDisposed) applyCustomGlb(gltf.scene); });
+}
+
+function startSecondaryAssetLoads() {
+  if (secondaryAssetsStarted) return;
+  secondaryAssetsStarted = true;
+
+  loadImageWithFallbacks(
+    [
+      './Баннеры.png', './баннеры.png', './БАННЕРЫ.png', './Баннеры.PNG',
+      './Баннеры.webp', './баннеры.webp', './события/Баннеры.png'
+    ],
+    ASSET_LOAD_TIMEOUT_MS,
+    1
+  ).then(img => { if (img && !isWebGLDisposed) applyBannerImage(img); });
+
+  loadImageWithFallbacks(
+    [
+      './доска.jpg', './Доска.jpg', './ДОСКА.jpg',
+      './дерево.jpg', './Дерево.jpg', './ДЕРЕВО.jpg',
+      './события/доска.jpg'
+    ],
+    ASSET_LOAD_TIMEOUT_MS,
+    1
+  ).then(img => { if (img && !isWebGLDisposed) applyBoardWoodTexture(img); });
+}
+
+function ensureBoxAssetsReady() {
+  startPrimaryAssetLoads();
+  if (!boxAssetsReadyPromise) {
+    boxAssetsReadyPromise = Promise.all([
+      trimPromise || Promise.resolve(null),
+      boxPromise || Promise.resolve(null)
+    ]).then(() => !isWebGLDisposed);
+  }
+  return boxAssetsReadyPromise;
+}
+
 async function waitForRequiredAssets(needBoxImage = false) {
+  startPrimaryAssetLoads();
+  if (needBoxImage) {
+    return ensureBoxAssetsReady();
+  }
   if (trimPromise && !trimAssetSettled) {
     await trimPromise;
     if (isWebGLDisposed) return false;
   }
-  if (needBoxImage && boxPromise && !boxAssetSettled) {
-    await boxPromise;
-    if (isWebGLDisposed) return false;
-  }
   return !isWebGLDisposed;
+}
+
+function openStandaloneBoxFlow(cfg = null) {
+  isRenderPaused = false;
+  isStandaloneBoxMode = true;
+
+  if (cfg) {
+    applyExternalConfig({ ...cfg, mode: 'box' }, { deferBoxOpen: true, deferVisuals: true });
+  } else {
+    document.getElementById('close-box-sub').textContent = '(вернуться в инвентарь)';
+    syncTransparentBackdropClasses();
+  }
+
+  // Если ящик уже открыт — не сбрасываем сцену, просто синхронизируем данные и гарантируем показ
+  if (isBoxOpen && collectorBoxBuilt) {
+    document.body.classList.remove('mode-box-boot');
+    gameWorldGroup.visible = false;
+    collectorBoxGroup.visible = true;
+    document.getElementById('box-screen-ui').classList.add('open');
+    document.getElementById('hud-v2').style.visibility = 'hidden';
+    document.getElementById('side-status-log').style.visibility = 'hidden';
+    syncTransparentBackdropClasses();
+    applyMatchLightPreset(currentLightPreset);
+    syncSelectedSkinsToGame();
+    syncRendererSize();
+    safeRenderScene();
+    revealWebglWrap();
+    notifyParentReady();
+    return Promise.resolve(true);
+  }
+
+  // Если открытие ящика уже идёт — не обрываем и не перезапускаем загрузку
+  if (isBoxOpening && boxOpenFlowPromise) {
+    return boxOpenFlowPromise;
+  }
+
+  isBoxOpening = true;
+  const seqAtStart = messageSeq;
+
+  boxOpenFlowPromise = ensureBoxAssetsReady().then((ok) => {
+    isBoxOpening = false;
+    boxOpenFlowPromise = null;
+    if (!ok || isWebGLDisposed || seqAtStart !== messageSeq || !isStandaloneBoxMode) {
+      return false;
+    }
+
+    document.getElementById('close-box-sub').textContent = '(вернуться в инвентарь)';
+    openCollectorBoxNow();
+    syncRendererSize();
+    safeRenderScene();
+    revealWebglWrap();
+    notifyParentReady();
+    startSecondaryAssetLoads();
+    return true;
+  });
+
+  return boxOpenFlowPromise;
 }
 
 window.addEventListener('message', async (e) => {
@@ -3207,7 +3360,24 @@ window.addEventListener('message', async (e) => {
     return;
   }
   if (e.data.type === 'OCHKO_OPEN') {
+    const isBoxReq = (e.data.mode === 'box');
+
+    if (isBoxReq) {
+      await openStandaloneBoxFlow({
+        bg: e.data.bg,
+        transparent: e.data.transparent,
+        betType: e.data.betType,
+        ownedCounts: e.data.ownedCounts,
+        playerOwnedCounts: e.data.playerOwnedCounts,
+        playerInventory: e.data.playerInventory,
+        playerSkins: e.data.playerSkins
+      });
+      return;
+    }
+
     const mySeq = ++messageSeq;
+    isBoxOpening = false;
+    boxOpenFlowPromise = null;
     clearAllGameTimers();
     activeThrowAnim = null;
     flyingTrophyAnims.length = 0;
@@ -3228,27 +3398,13 @@ window.addEventListener('message', async (e) => {
       applyBackgroundValue(e.data.bg || resolveParentSceneBackground());
     }
 
-    const isBoxReq = (e.data.mode === 'box');
-    if (!trimAssetSettled || (isBoxReq && !boxAssetSettled)) {
-      const ok = await waitForRequiredAssets(isBoxReq);
+    startSecondaryAssetLoads();
+    if (!trimAssetSettled) {
+      const ok = await waitForRequiredAssets(false);
       if (!ok || mySeq !== messageSeq || isWebGLDisposed) return;
     }
 
-    if (isBoxReq) {
-      applyExternalConfig({
-        bg: e.data.bg,
-        transparent: e.data.transparent,
-        betType: e.data.betType,
-        ownedCounts: e.data.ownedCounts,
-        playerOwnedCounts: e.data.playerOwnedCounts,
-        playerInventory: e.data.playerInventory,
-        playerSkins: e.data.playerSkins,
-        mode: 'box'
-      });
-      syncRendererSize();
-      safeRenderScene();
-      revealWebglWrap();
-    } else if (e.data.mode === 'match') {
+    if (e.data.mode === 'match') {
       game.playerWins = 0;
       game.botWins = 0;
       sendOpponentEmotion('neutral');
@@ -3280,36 +3436,28 @@ window.addEventListener('message', async (e) => {
       startNewRoundWithTiebreak();
       safeRenderScene();
       revealWebglWrap();
+      notifyParentReady();
     }
     return;
   }
   if (e.data.type === 'OPEN_BOX_ONLY') {
-    const mySeq = ++messageSeq;
-    clearAllGameTimers();
-    activeThrowAnim = null;
-    flyingTrophyAnims.length = 0;
-    game.rolling = false;
-    hideSuspendedPromptBanner();
-    isRenderPaused = false;
-
-    applyBackgroundValue(e.data.bg || resolveParentSceneBackground());
-
-    if (!trimAssetSettled || !boxAssetSettled) {
-      const ok = await waitForRequiredAssets(true);
-      if (!ok || mySeq !== messageSeq || isWebGLDisposed) return;
-    }
-    applyExternalConfig({ ...e.data, mode: 'box' });
-    syncRendererSize();
-    safeRenderScene();
-    revealWebglWrap();
+    await openStandaloneBoxFlow(e.data);
   } else if (e.data.type === 'INIT_OCHKO' || e.data.bg || e.data.opponent || e.data.mode) {
+    const isBoxReq = (e.data.mode === 'box' || e.data.boxOnly === true || e.data.boxOnly === '1');
+    if (isBoxReq) {
+      await openStandaloneBoxFlow(e.data);
+      return;
+    }
+
     const mySeq = ++messageSeq;
+    isBoxOpening = false;
+    boxOpenFlowPromise = null;
     isRenderPaused = false;
     applyBackgroundValue(e.data.bg || resolveParentSceneBackground());
+    startSecondaryAssetLoads();
 
-    const isBoxReq = (e.data.mode === 'box' || e.data.boxOnly === true || e.data.boxOnly === '1');
-    if (!trimAssetSettled || (isBoxReq && !boxAssetSettled)) {
-      const ok = await waitForRequiredAssets(isBoxReq);
+    if (!trimAssetSettled) {
+      const ok = await waitForRequiredAssets(false);
       if (!ok || mySeq !== messageSeq || isWebGLDisposed) return;
     }
     applyExternalConfig(e.data);
@@ -3324,6 +3472,7 @@ window.addEventListener('message', async (e) => {
     if (shouldRestart && !isStandaloneBoxMode) startNewRoundWithTiebreak();
     safeRenderScene();
     revealWebglWrap();
+    notifyParentReady();
   }
 });
 
@@ -3396,7 +3545,7 @@ function isCrossOriginUrl(path) {
   }
 }
 
-function loadImageWithFallbacks(paths, timeoutMs = ASSET_LOAD_TIMEOUT_MS, batchSize = 4) {
+function loadImageWithFallbacks(paths, timeoutMs = ASSET_LOAD_TIMEOUT_MS, batchSize = 1) {
   if (!CAN_AUTOLOAD_RELATIVE || !paths || !paths.length) return Promise.resolve(null);
   return new Promise((resolve) => {
     let settled = false;
@@ -3571,74 +3720,12 @@ async function bootstrapScene() {
   resetBotSkinsForRound();
   autoDetectIndexEnvironment({ deferBoxOpen: INITIAL_IS_BOX_MODE, deferVisuals: true });
 
-  trimPromise = loadImageWithFallbacks(
-    [
-      './ТРИМ ЛИСТ.jpg', './ТРИМ ЛИСТ.JPG', './Трим лист.jpg', './Трим Лист.jpg', './трим лист.jpg',
-      './ТРИМ ЛИСТ.png', './Трим лист.png', './трим лист.png',
-      './ТРИМ ЛИСТ.jpeg', './ТРИМ ЛИСТ.webp',
-      './события/ТРИМ ЛИСТ.jpg', './события/трим лист.jpg'
-    ],
-    ASSET_LOAD_TIMEOUT_MS
-  ).then(img => {
-    trimAssetSettled = true;
-    if (img && !isWebGLDisposed) {
-      const alreadyRendered = wrapEl.classList.contains('ready') || boardDice.length > 0 || playerLedgeMeshes.length > 0 || collectorBoxBuilt;
-      applyLoadedTrimImage(img, alreadyRendered);
-    }
-    return img;
-  });
-
-  boxPromise = loadImageWithFallbacks(
-    [
-      './КУБИКИ.jpg', './КУБИКИ.JPG', './Кубики.jpg', './кубики.jpg',
-      './КУБИКИ.png', './Кубики.png', './кубики.png',
-      './КУБИКИ.jpeg', './КУБИКИ.webp',
-      './события/КУБИКИ.jpg', './события/кубики.jpg'
-    ],
-    ASSET_LOAD_TIMEOUT_MS
-  ).then(img => {
-    boxAssetSettled = true;
-    if (img && !isWebGLDisposed && isImageCanvasReadable(img)) {
-      pendingBoxImage = img;
-      if (collectorBoxBuilt) applyLoadedBoxImage(img);
-    }
-    return img;
-  });
-
-  loadImageWithFallbacks(
-    [
-      './Баннеры.png', './баннеры.png', './БАННЕРЫ.png', './Баннеры.PNG',
-      './Баннеры.webp', './баннеры.webp', './события/Баннеры.png'
-    ],
-    ASSET_LOAD_TIMEOUT_MS
-  ).then(img => { if (img && !isWebGLDisposed) applyBannerImage(img); });
-
-  loadImageWithFallbacks(
-    [
-      './доска.jpg', './Доска.jpg', './ДОСКА.jpg',
-      './дерево.jpg', './Дерево.jpg', './ДЕРЕВО.jpg',
-      './события/доска.jpg'
-    ],
-    ASSET_LOAD_TIMEOUT_MS
-  ).then(img => { if (img && !isWebGLDisposed) applyBoardWoodTexture(img); });
-
-  loadGlbWithTimeout(
-    ['./dice.glb', './Dice.glb', './DICE.glb', './события/dice.glb'],
-    ASSET_LOAD_TIMEOUT_MS
-  ).then(gltf => { if (gltf && gltf.scene && !isWebGLDisposed) applyCustomGlb(gltf.scene); });
+  startPrimaryAssetLoads();
 
   if (INITIAL_IS_BOX_MODE) {
-    const ok = await waitForRequiredAssets(true);
-    if (!ok) return;
-
-    if (messageSeq === 0 && isStandaloneBoxMode) {
-      document.getElementById('close-box-sub').textContent = '(вернуться в инвентарь)';
-      syncRendererSize();
-      setCollectorBoxOpen(true);
-      safeRenderScene();
-      revealWebglWrap();
-    }
+    await openStandaloneBoxFlow();
   } else {
+    startSecondaryAssetLoads();
     const ok = await waitForRequiredAssets(false);
     if (!ok) return;
 
@@ -3653,6 +3740,7 @@ async function bootstrapScene() {
       updateHUD();
       safeRenderScene();
       revealWebglWrap();
+      notifyParentReady();
 
       if (!hasStartedMatch) {
         autoTiebreakTimerId = scheduleGameTimeout(() => {

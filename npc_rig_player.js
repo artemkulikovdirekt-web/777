@@ -12501,10 +12501,13 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
             let activeLoopId = null;
             let activeVisibilityHandler = null;
             let runToken = 0;
-            const CACHE_LIMIT = 6;
+            const CACHE_LIMIT = 12;
             const bankCache = {};
             const doorCache = {};
             const bgCache = {};
+            const inFlightBanks = {};
+            const inFlightDoors = {};
+            let cacheEpoch = 0;
 
             // Собственный автономный пул пылинок внутри плеера (не зависит от state редактора!)
             const runtimeParticles = [];
@@ -12555,9 +12558,12 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
             }
 
             function clearCache() {
+                cacheEpoch++;
                 Object.keys(bankCache).forEach(k => { disposeCacheEntry(bankCache[k]); delete bankCache[k]; });
                 Object.keys(doorCache).forEach(k => { disposeCacheEntry(doorCache[k]); delete doorCache[k]; });
                 Object.keys(bgCache).forEach(k => { delete bgCache[k]; });
+                Object.keys(inFlightBanks).forEach(k => { delete inFlightBanks[k]; });
+                Object.keys(inFlightDoors).forEach(k => { delete inFlightDoors[k]; });
             }
 
             function safeEncodePath(pathStr) {
@@ -12673,16 +12679,20 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
                 const bank = { loaded: true };
                 const cropKeys = ['head', 'head_happy', 'head_angry', 'torso', 'rightArm', 'leftArm', 'legs', 'prop'];
 
-                let globalBgMode = (npc.bgMode && npc.bgMode !== 'auto') ? npc.bgMode : 'none';
+                const configuredBgMode = npc.bgMode || 'auto';
+                let globalBgMode = configuredBgMode === 'auto' ? 'none' : configuredBgMode;
                 let canReadPixels = true;
-                try {
-                    const sampleCanvas = document.createElement('canvas');
-                    sampleCanvas.width = 64; sampleCanvas.height = 64;
-                    const sctx = sampleCanvas.getContext('2d');
-                    sctx.drawImage(img, 0, 0, 64, 64);
-                    globalBgMode = detectBackgroundMode(sctx.getImageData(0, 0, 64, 64), 64, 64, npc.bgMode || 'auto');
-                } catch (e) {
-                    canReadPixels = false;
+                if (configuredBgMode === 'auto') {
+                    try {
+                        const sampleCanvas = document.createElement('canvas');
+                        sampleCanvas.width = 64; sampleCanvas.height = 64;
+                        const sctx = sampleCanvas.getContext('2d');
+                        sctx.drawImage(img, 0, 0, 64, 64);
+                        globalBgMode = detectBackgroundMode(sctx.getImageData(0, 0, 64, 64), 64, 64, 'auto');
+                        sampleCanvas.width = 0; sampleCanvas.height = 0;
+                    } catch (e) {
+                        canReadPixels = false;
+                    }
                 }
                 const thr = npc.bgThreshold || 32;
 
@@ -12693,14 +12703,27 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
                     const sy = Math.max(0, Math.round(c.y1 * sh));
                     const sW = Math.max(4, Math.min(sw - sx, Math.round((c.x2 - c.x1) * sw)));
                     const sH = Math.max(4, Math.min(sh - sy, Math.round((c.y2 - c.y1) * sh)));
-                    const raw = document.createElement('canvas');
-                    raw.width = sW; raw.height = sH;
-                    const rctx = raw.getContext('2d');
-                    rctx.drawImage(img, sx, sy, sW, sH, 0, 0, sW, sH);
 
                     const isHead = k.startsWith('head');
                     let srcX = 0, srcY = 0, srcW = sW, srcH = sH;
                     let hasPixels = (k === 'head_happy' || k === 'head_angry') ? !!vcfg.useThreeEmotions : true;
+
+                    // Для готовых прозрачных PNG (globalBgMode === 'none') пропускаем getImageData для всех частей, кроме голов
+                    if (globalBgMode === 'none' && !isHead) {
+                        hasPixels = true;
+                        const outW = Math.max(4, Math.round(sW * scale));
+                        const outH = Math.max(4, Math.round(sH * scale));
+                        const partCvs = document.createElement('canvas');
+                        partCvs.width = outW; partCvs.height = outH;
+                        partCvs.getContext('2d').drawImage(img, sx, sy, sW, sH, 0, 0, outW, outH);
+                        bank[k] = { canvas: partCvs, w: outW, h: outH, hasPixels };
+                        return;
+                    }
+
+                    const raw = document.createElement('canvas');
+                    raw.width = sW; raw.height = sH;
+                    const rctx = raw.getContext('2d');
+                    rctx.drawImage(img, sx, sy, sW, sH, 0, 0, sW, sH);
 
                     if (canReadPixels) {
                         try {
@@ -12738,6 +12761,7 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
                     const partCvs = document.createElement('canvas');
                     partCvs.width = outW; partCvs.height = outH;
                     partCvs.getContext('2d').drawImage(raw, srcX, srcY, srcW, srcH, 0, 0, outW, outH);
+                    raw.width = 0; raw.height = 0;
                     bank[k] = { canvas: partCvs, w: outW, h: outH, hasPixels };
                 });
 
@@ -12815,14 +12839,26 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
                 const cacheKey = `${npc.id}_${viewKey}_${vcfg.altViewMode || 'seg'}_${assetBase}_${filePath}`;
                 const cached = touchBoundedCache(bankCache, cacheKey);
                 if (cached) return cached;
+                if (inFlightBanks[cacheKey]) return inFlightBanks[cacheKey];
 
-                const assets = db.assets || (typeof state !== 'undefined' && state ? state.assetDataUrls : null);
-                const fallbackCacheUrl = assets && assets.slotViews && assets.slotViews[npc.id] && (assets.slotViews[npc.id][viewKey] || assets.slotViews[npc.id].front);
-                const img = await loadImageCandidates(filePath, ['персонажи/', 'npc/', 'события/', ''], fallbackCacheUrl, assetBase);
-                if (!img) return null;
-                const b = extractPartsFromSheetImg(img, npc, viewKey);
-                setBoundedCache(bankCache, cacheKey, b, CACHE_LIMIT);
-                return b;
+                const epoch = cacheEpoch;
+                const task = (async () => {
+                    const assets = db.assets || (typeof state !== 'undefined' && state ? state.assetDataUrls : null);
+                    const fallbackCacheUrl = assets && assets.slotViews && assets.slotViews[npc.id] && (assets.slotViews[npc.id][viewKey] || assets.slotViews[npc.id].front);
+                    const img = await loadImageCandidates(filePath, ['персонажи/', 'npc/', 'события/', ''], fallbackCacheUrl, assetBase);
+                    if (!img) return null;
+                    const b = extractPartsFromSheetImg(img, npc, viewKey);
+                    if (epoch === cacheEpoch) {
+                        setBoundedCache(bankCache, cacheKey, b, CACHE_LIMIT);
+                    }
+                    return b;
+                })();
+                inFlightBanks[cacheKey] = task;
+                try {
+                    return await task;
+                } finally {
+                    if (inFlightBanks[cacheKey] === task) delete inFlightBanks[cacheKey];
+                }
             }
 
             // Готовит картинку двери по пути файла (opts.doorImgSrc || doorInfo.fileHint) и строит пиксельную маску переднего плана doorFgCanvas
@@ -12834,47 +12870,59 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
                 const cacheKey = `${(doorInfo && doorInfo.id) || 'custom'}_${(doorInfo && doorInfo.darkThreshold) || 25}_${boxKey}_${assetBase}_${filePath}`;
                 const cached = touchBoundedCache(doorCache, cacheKey);
                 if (cached) return cached;
+                if (inFlightDoors[cacheKey]) return inFlightDoors[cacheKey];
 
-                const assets = db.assets || (typeof state !== 'undefined' && state ? state.assetDataUrls : null);
-                const fallbackCacheUrl = doorInfo && assets && assets.doorImages && assets.doorImages[doorInfo.id];
-                const img = await loadImageCandidates(filePath, ['события/двери/', 'события/', 'двери/', ''], fallbackCacheUrl, assetBase);
-                if (!img) return null;
+                const epoch = cacheEpoch;
+                const task = (async () => {
+                    const assets = db.assets || (typeof state !== 'undefined' && state ? state.assetDataUrls : null);
+                    const fallbackCacheUrl = doorInfo && assets && assets.doorImages && assets.doorImages[doorInfo.id];
+                    const img = await loadImageCandidates(filePath, ['события/двери/', 'события/', 'двери/', ''], fallbackCacheUrl, assetBase);
+                    if (!img) return null;
 
-                const w = img.width, h = img.height;
-                const fgCanvas = document.createElement('canvas');
-                fgCanvas.width = w; fgCanvas.height = h;
-                const fctx = fgCanvas.getContext('2d');
-                fctx.drawImage(img, 0, 0, w, h);
+                    const w = img.width, h = img.height;
+                    const fgCanvas = document.createElement('canvas');
+                    fgCanvas.width = w; fgCanvas.height = h;
+                    const fctx = fgCanvas.getContext('2d');
+                    fctx.drawImage(img, 0, 0, w, h);
 
-                let maskBuilt = false;
-                try {
-                    const idata = fctx.getImageData(0, 0, w, h);
-                    const d = idata.data;
-                    const box = (doorInfo && doorInfo.box) || { x1: 0.35, y1: 0.05, x2: 0.65, y2: 1.0 };
-                    const bx1 = Math.max(0, Math.floor(box.x1 * w));
-                    const by1 = Math.max(0, Math.floor(box.y1 * h));
-                    const bx2 = Math.min(w - 1, Math.ceil(box.x2 * w));
-                    const by2 = Math.min(h - 1, Math.ceil(box.y2 * h));
-                    const darkCut = (doorInfo && doorInfo.darkThreshold) || 25;
+                    let maskBuilt = false;
+                    try {
+                        const idata = fctx.getImageData(0, 0, w, h);
+                        const d = idata.data;
+                        const box = (doorInfo && doorInfo.box) || { x1: 0.35, y1: 0.05, x2: 0.65, y2: 1.0 };
+                        const bx1 = Math.max(0, Math.floor(box.x1 * w));
+                        const by1 = Math.max(0, Math.floor(box.y1 * h));
+                        const bx2 = Math.min(w - 1, Math.ceil(box.x2 * w));
+                        const by2 = Math.min(h - 1, Math.ceil(box.y2 * h));
+                        const darkCut = (doorInfo && doorInfo.darkThreshold) || 25;
 
-                    for (let y = by1; y <= by2; y++) {
-                        for (let x = bx1; x <= bx2; x++) {
-                            const idx = (y * w + x) * 4;
-                            const luma = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
-                            if (luma <= darkCut) d[idx + 3] = 0;
-                            else if (luma <= darkCut + 12) d[idx + 3] = Math.round(((luma - darkCut) / 12) * 255);
+                        for (let y = by1; y <= by2; y++) {
+                            for (let x = bx1; x <= bx2; x++) {
+                                const idx = (y * w + x) * 4;
+                                const luma = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+                                if (luma <= darkCut) d[idx + 3] = 0;
+                                else if (luma <= darkCut + 12) d[idx + 3] = Math.round(((luma - darkCut) / 12) * 255);
+                            }
                         }
+                        fctx.putImageData(idata, 0, 0);
+                        maskBuilt = true;
+                    } catch (e) {
+                        fctx.clearRect(0, 0, w, h);
+                        maskBuilt = false;
                     }
-                    fctx.putImageData(idata, 0, 0);
-                    maskBuilt = true;
-                } catch (e) {
-                    fctx.clearRect(0, 0, w, h);
-                    maskBuilt = false;
-                }
 
-                const entry = { doorImg: img, doorFgCanvas: maskBuilt ? fgCanvas : null, loaded: true };
-                setBoundedCache(doorCache, cacheKey, entry, CACHE_LIMIT);
-                return entry;
+                    const entry = { doorImg: img, doorFgCanvas: maskBuilt ? fgCanvas : null, loaded: true };
+                    if (epoch === cacheEpoch) {
+                        setBoundedCache(doorCache, cacheKey, entry, CACHE_LIMIT);
+                    }
+                    return entry;
+                })();
+                inFlightDoors[cacheKey] = task;
+                try {
+                    return await task;
+                } finally {
+                    if (inFlightDoors[cacheKey] === task) delete inFlightDoors[cacheKey];
+                }
             }
 
             async function prepareContextBg(db, npcId, contextKey, opts = {}) {
@@ -13311,6 +13359,44 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
                 };
             }
 
+            async function preload(opts = {}) {
+                try {
+                    const db = opts.database || window.NPC_DATABASE;
+                    if (!db) return false;
+                    const doorsMap = db.doorsByApt || db.doors || {};
+                    let doorInfo = opts.doorApt ? (doorsMap[opts.doorApt] || (Array.isArray(db.doors) && db.doors.find(d => d.aptNumber == opts.doorApt))) : null;
+                    const npcId = opts.npcId || (doorInfo && doorInfo.assignedSlotId) || Object.keys(db.characters || {})[0];
+                    const npc = db.characters ? db.characters[npcId] : null;
+                    if (!npc) return false;
+
+                    if (!doorInfo && npc.assignedDoorId && Array.isArray(db.doors)) {
+                        doorInfo = db.doors.find(d => d.id === npc.assignedDoorId) || null;
+                    }
+
+                    const context = opts.context || 'door_peek';
+                    const viewKey = opts.view || (context === 'walk_side' ? 'side' : (context === 'walk_away' ? 'back' : 'front'));
+
+                    const tasks = [
+                        (async () => {
+                            let bank = await prepareNpcBank(db, npc, viewKey, opts);
+                            if (!bank && viewKey !== 'front') {
+                                bank = await prepareNpcBank(db, npc, 'front', opts);
+                            }
+                            return bank;
+                        })()
+                    ];
+
+                    if ((context === 'door_peek' || opts.doorApt !== undefined) && (doorInfo || opts.doorImgSrc)) {
+                        tasks.push(prepareDoorEntry(db, doorInfo, opts));
+                    }
+
+                    const results = await Promise.all(tasks);
+                    return Boolean(results[0]);
+                } catch (e) {
+                    return false;
+                }
+            }
+
             function stop() {
                 runToken++;
                 if (activeLoopId) { cancelAnimationFrame(activeLoopId); activeLoopId = null; }
@@ -13320,7 +13406,7 @@ window.NpcRigPlayer = (function createRuntimeNpcRigPlayer() {
                 }
             }
 
-            return { show, stop, clearCache, getDatabase: () => window.NPC_DATABASE };
+            return { show, preload, stop, clearCache, getDatabase: () => window.NPC_DATABASE };
         })();
 
 })();

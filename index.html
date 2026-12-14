@@ -6,6 +6,7 @@
   <title>KOLA PATHOGEN</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
   <style>
     * {
       box-sizing: border-box; user-select: none; margin: 0; padding: 0; -webkit-user-drag: none;
@@ -212,22 +213,7 @@
       -webkit-mask-image: radial-gradient(circle closest-side at 50% 50%, #000 56%, transparent 80%);
       mask-image: radial-gradient(circle closest-side at 50% 50%, #000 56%, transparent 80%);
     }
-    #npc-sprite-box {
-      height: 93%; aspect-ratio: 0.565; width: auto; margin-bottom: 0.8%;
-      background-repeat: no-repeat; transform-origin: center bottom;
-    }
-    #npc-sprite-box.npc-smooth-active {
-      animation: npcSmoothEnter 0.36s ease-out both, npcSmoothBreath 3.6s ease-in-out 0.36s infinite;
-      will-change: transform, opacity;
-    }
-    @keyframes npcSmoothEnter {
-      0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.985); }
-      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-    }
-    @keyframes npcSmoothBreath {
-      0%, 100% { transform: translate3d(0, 0px, 0) scale(1, 1); }
-      50% { transform: translate3d(0, -3px, 0) scale(1.008, 1.012); }
-    }
+
 
     #cabinet-items-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; display: none; }
     #cabinet-items-layer.visible { display: block; }
@@ -435,8 +421,15 @@
     .brochure-section-title { font-size: 14.5px; font-weight: bold; margin: 14px 0 6px 0; text-decoration: underline; }
     .brochure-close-btn { margin-top: 12px; width: 100%; padding: 10px; background: #2b2219; color: #f0e6d6; border: 1px solid #6e563f; border-radius: 4px; font-weight: bold; cursor: pointer; }
 
-    #ochko-modal-wrap { position: absolute; inset: 0; z-index: 50; background: #03050a; display: none; flex-direction: column; }
-    #ochko-modal-wrap.visible { display: flex; }
+    #ochko-modal-wrap {
+      position: absolute; inset: 0; z-index: 50; background: #03050a;
+      display: flex; flex-direction: column;
+      visibility: hidden; opacity: 0; pointer-events: none;
+      transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+    #ochko-modal-wrap.visible {
+      visibility: visible; opacity: 1; pointer-events: auto;
+    }
     #ochko-iframe { width: 100%; height: 100%; border: none; background: #03050a; }
     #ochko-modal-wrap.match-transparent,
     #ochko-modal-wrap.match-transparent #ochko-iframe {
@@ -694,7 +687,7 @@
     <div id="slot-a" class="scene-slot current"><div class="layer-bg"></div></div>
     <div id="slot-b" class="scene-slot outgoing"><div class="layer-bg"></div></div>
 
-    <div id="npc-layer"><div id="npc-rig-host"></div><div id="npc-sprite-box"></div></div>
+    <div id="npc-layer"><div id="npc-rig-host"></div></div>
     <div id="cabinet-items-layer"></div>
 
     <button type="button" id="menu-top-btn" title="Главное меню" aria-label="Главное меню" onclick="openMainMenuFromGame()">
@@ -1484,15 +1477,23 @@
 
     /* 1.1. ПРЕЛОАДЕР С ДЕКОДИРОВАНИЕМ (img.decode) */
     let ochkoIframeReady = false;
+    let ochkoIframeMode = null;
+    let ochkoBoxPrewarming = false;
     let pendingOchkoMessage = null;
+    let backgroundPrewarmStarted = false;
 
     const CRITICAL_START_SCENES = [
       "bedroom", "bedroom_rev", "corridor_room", "corridor_room_rev",
       "corridor_main", "corridor_main_rev", "kitchen", "kitchen_rev",
       "junkroom", "toilet", "bath", "entrance", "cabinet"
     ];
+    const START_FMV_VIDEOS = [
+      "пять вверх 1", "пять вверх 2",
+      "пять вниз 1", "пять вниз 2", "пять вниз 3",
+      "окно пусто"
+    ];
 
-    const LAZY_PRELOAD_LIMIT = 10;
+    const LAZY_PRELOAD_LIMIT = 24;
     const lazyPreloadQueue = [];
     const lazyPreloadMap = new Map();
 
@@ -1515,6 +1516,87 @@
           lazyPreloadMap.delete(oldPath);
         }
       }
+    }
+
+    function preloadFloorDoorNpcs(buildingNum, floorNum) {
+      if (!window.NpcRigPlayer || typeof window.NpcRigPlayer.preload !== "function" || typeof window.NpcRigPlayer.getDatabase !== "function") return;
+      const db = window.NpcRigPlayer.getDatabase();
+      const chars = db && db.characters ? db.characters : null;
+      if (!chars) return;
+      const charIds = Object.keys(chars);
+      if (charIds.length === 0) return;
+
+      const jobs = [];
+      if (buildingNum === 2) {
+        const pairs = [
+          `${(floorNum - 1) * 4 + 1}-${(floorNum - 1) * 4 + 2}`,
+          `${(floorNum - 1) * 4 + 3}-${(floorNum - 1) * 4 + 4}`
+        ];
+        pairs.forEach((pair) => {
+          if (B2_CLOSED_PAIRS.has(pair)) return;
+          const doorImgPath = SCENE_IMAGES[`b2_door_${pair}_open`] || `Дом/двери/${pair} открытая.jpg`;
+          const doors = collectCandidateDoorsForB2Pair(db, pair);
+          const slotIds = [];
+          const pushSlot = (id) => {
+            if (id && chars[id] && !chars[id].hallwayOnly && !slotIds.includes(id)) slotIds.push(id);
+          };
+          if (doors.length > 0) {
+            charIds.forEach((id) => {
+              if (chars[id] && !chars[id].hallwayOnly && doors.some((d) => d.id === chars[id].assignedDoorId)) pushSlot(id);
+            });
+            doors.forEach((d) => {
+              if (d && d.assignedSlotId) pushSlot(d.assignedSlotId);
+            });
+          }
+          if (slotIds.length === 0) {
+            const b2Residents = charIds.filter((id) => id.startsWith("b2_") && chars[id] && !chars[id].hallwayOnly);
+            if (b2Residents.length > 0) pushSlot(b2Residents[0]);
+          }
+          slotIds.forEach((npcId) => {
+            const matchedDoor = doors.find((d) => chars[npcId] && chars[npcId].assignedDoorId === d.id) || doors[0] || null;
+            const b2Key = `b2_${pair}`;
+            const doorObj = matchedDoor || {
+              id: `b2_door_default_${pair}`,
+              name: `Кв. ${pair}`,
+              fileHint: doorImgPath,
+              box: { x1: 0.34, y1: 0.04, x2: 0.66, y2: 1.0 },
+              darkThreshold: 24,
+              hingeSide: "left",
+              assignedSlotId: npcId,
+              doorPlacement: { offsetX: 0, offsetY: 165, scale: 1.18, flipX: false, shadowDepth: 65 }
+            };
+            jobs.push({
+              database: { ...db, doorsByApt: { ...(db.doorsByApt || {}), [b2Key]: doorObj } },
+              doorApt: b2Key,
+              npcId,
+              context: "door_peek",
+              doorImgSrc: doorImgPath
+            });
+          });
+        });
+      } else {
+        const floorApts = { 5: [28, 29, 30], 4: [25, 26, 27], 3: [23, 24], 2: [19, 20, 21], 1: [16, 17, 18] }[floorNum] || [];
+        floorApts.forEach((apt) => {
+          if (!INHABITED_DOOR_APTS.has(apt)) return;
+          const rigSel = resolveRigSelectionForApt(db, chars, charIds, apt);
+          const doorImgPath = SCENE_IMAGES[`door_${apt}_open`] || "";
+          const opts = {
+            doorApt: apt,
+            context: "door_peek",
+            doorImgSrc: doorImgPath
+          };
+          if (rigSel && rigSel.npcId) opts.npcId = rigSel.npcId;
+          jobs.push(opts);
+        });
+      }
+
+      jobs.forEach((job, idx) => {
+        setTimeout(() => {
+          if (window.NpcRigPlayer && typeof window.NpcRigPlayer.preload === "function") {
+            window.NpcRigPlayer.preload(job).catch(() => {});
+          }
+        }, idx * 140);
+      });
     }
 
     function preloadNextStepForRoom(roomKey) {
@@ -1541,16 +1623,18 @@
           const leftPair = `${(f - 1) * 4 + 1}-${(f - 1) * 4 + 2}`;
           const rightPair = `${(f - 1) * 4 + 3}-${(f - 1) * 4 + 4}`;
           toPreload.push(`b2_door_${leftPair}`, `b2_door_${rightPair}`);
+          if (!B2_CLOSED_PAIRS.has(leftPair)) toPreload.push(`b2_door_${leftPair}_open`);
+          if (!B2_CLOSED_PAIRS.has(rightPair)) toPreload.push(`b2_door_${rightPair}_open`);
           if (f > 1 && B2_DOWN_MAP[f]) toPreload.push(`b2_p1_${B2_DOWN_MAP[f] + 1}`);
           if (f < 9 && B2_UP_MAP[f]) toPreload.push(`b2_p2_${B2_UP_MAP[f] + 1}`);
           if (f === 1) toPreload.push("b2_p1_34", "b2_path_11");
         } else {
           const floorDoors = {
-            5: ["door_28", "door_29", "door_30"],
-            4: ["door_25", "door_26", "door_27"],
-            3: ["door_22", "door_22_open", "door_23", "door_24"],
-            2: ["door_19", "door_20", "door_21"],
-            1: ["door_16", "door_17", "door_18"]
+            5: ["door_28", "door_28_open", "door_29", "door_30"],
+            4: ["door_25", "door_25_open", "door_26", "door_26_open", "door_27", "door_27_open"],
+            3: ["door_22", "door_22_open", "door_23", "door_23_open", "door_24"],
+            2: ["door_19", "door_19_open", "door_20", "door_20_open", "door_21", "door_21_open"],
+            1: ["door_16", "door_16_open", "door_17", "door_17_open", "door_18", "door_18_open"]
           };
           if (floorDoors[f]) toPreload.push(...floorDoors[f]);
           if (f > 1) toPreload.push(`p1_${{ 5: 2, 4: 6, 3: 10, 2: 14 }[f]}`);
@@ -1564,7 +1648,68 @@
           }
         }
         preloadSceneKeysLazy(toPreload);
+        preloadFloorDoorNpcs(state.activeBuilding, f);
       }
+    }
+
+    function scheduleIdleStep(fn, delayMs = 500) {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          const run = () => Promise.resolve().then(fn).catch(() => {}).finally(resolve);
+          if (typeof window.requestIdleCallback === "function") {
+            window.requestIdleCallback(run, { timeout: 1500 });
+          } else {
+            run();
+          }
+        }, delayMs);
+      });
+    }
+
+    function preloadAssetQuietly(rawPath, asBinary = false) {
+      const url = encodeURI(rawPath);
+      if (asBinary) {
+        if (typeof window.fetch !== "function") return Promise.resolve();
+        return window.fetch(url).then((res) => (res && res.ok ? res.arrayBuffer() : null)).catch(() => null);
+      }
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.decoding = "async";
+        const done = () => resolve();
+        img.onload = done;
+        img.onerror = done;
+        img.src = url;
+      });
+    }
+
+    function startBackgroundWorldPrewarm() {
+      if (backgroundPrewarmStarted) return;
+      backgroundPrewarmStarted = true;
+
+      (async () => {
+        await scheduleIdleStep(async () => {
+          if (window.FmvModule && typeof window.FmvModule.preloadVideos === "function") {
+            await window.FmvModule.preloadVideos(["окно машины", "походка", "девятина"], null, { concurrency: 1 });
+          }
+        }, 900);
+
+        const ochkoAssets = [
+          { path: "ТРИМ ЛИСТ.jpg", bin: false },
+          { path: "КУБИКИ.jpg", bin: false },
+          { path: "dice.glb", bin: true },
+          { path: "доска.jpg", bin: false },
+          { path: "Баннеры.png", bin: false }
+        ];
+        for (let i = 0; i < ochkoAssets.length; i += 2) {
+          const batch = ochkoAssets.slice(i, i + 2);
+          await scheduleIdleStep(async () => {
+            await Promise.all(batch.map((item) => preloadAssetQuietly(item.path, item.bin)));
+          }, 550);
+        }
+
+        await scheduleIdleStep(() => {
+          prewarmOchkoBoxIframe();
+        }, 700);
+      })();
     }
 
     function loadAndDecodeImage(rawUrl) {
@@ -1605,15 +1750,20 @@
       const urlsToPreload = [
         ...Object.values(ICON_SHEETS),
         ...CRITICAL_START_SCENES.map((k) => SCENE_IMAGES[k]).filter(Boolean),
-        "тушенка.png", "картошка.png", "сосед.png"
+        "тушенка.png", "картошка.png"
       ];
       const uniqueUrls = [...new Set(urlsToPreload)];
-      let loadedCount = 0;
-      const totalTasks = uniqueUrls.length;
+      const hasFmvPreload = Boolean(window.FmvModule && typeof window.FmvModule.preloadVideos === "function");
+      const hasNpcPreload = Boolean(window.NpcRigPlayer && typeof window.NpcRigPlayer.preload === "function");
+      const totalTasks = uniqueUrls.length + (hasFmvPreload ? START_FMV_VIDEOS.length : 0) + (hasNpcPreload ? 1 : 0);
+
+      let imagesLoaded = 0;
+      let fmvLoaded = 0;
+      let npcLoaded = 0;
 
       function updateProgress() {
-        loadedCount++;
-        const pct = Math.min(100, Math.round((loadedCount / totalTasks) * 100));
+        const doneCount = imagesLoaded + fmvLoaded + npcLoaded;
+        const pct = Math.min(100, Math.round((doneCount / Math.max(1, totalTasks)) * 100));
         if (barFill) barFill.style.width = `${pct}%`;
         if (statusEl) statusEl.textContent = `Подготовка сцен и игровых ресурсов (${pct}%)`;
       }
@@ -1625,11 +1775,39 @@
         while (cursor < uniqueUrls.length) {
           const url = uniqueUrls[cursor++];
           await loadAndDecodeImage(url);
+          imagesLoaded++;
           updateProgress();
         }
       });
 
-      await Promise.all(workers);
+      const fmvTask = hasFmvPreload
+        ? Promise.race([
+            window.FmvModule.preloadVideos(
+              START_FMV_VIDEOS,
+              (done) => {
+                fmvLoaded = Math.max(fmvLoaded, Number(done) || 0);
+                updateProgress();
+              },
+              { concurrency: 2 }
+            ).catch(() => {}),
+            new Promise((r) => setTimeout(r, 20000))
+          ]).finally(() => {
+            fmvLoaded = START_FMV_VIDEOS.length;
+            updateProgress();
+          })
+        : Promise.resolve();
+
+      const npcTask = hasNpcPreload
+        ? Promise.race([
+            window.NpcRigPlayer.preload({ npcId: "slot_1796609356507", context: "peephole" }).catch(() => {}),
+            new Promise((r) => setTimeout(r, 8000))
+          ]).finally(() => {
+            npcLoaded = 1;
+            updateProgress();
+          })
+        : Promise.resolve();
+
+      await Promise.all([...workers, fmvTask, npcTask]);
       window.__preloadedImages = [];
       if (window.HandsModule && typeof window.HandsModule.preload === "function") await window.HandsModule.preload();
 
@@ -1645,6 +1823,7 @@
       syncFlameIntervalState();
       renderUI(true);
       preloadNextStepForRoom(state.logicalRoom);
+      startBackgroundWorldPrewarm();
       preloader.style.opacity = "0";
       setTimeout(() => {
         preloader.classList.remove("visible");
@@ -2605,13 +2784,12 @@
       el.style.backgroundPosition = `${posX.toFixed(2)}% ${posY.toFixed(2)}%`;
     }
 
-    /* 4. СПРАЙТЫ И РИГ-ПЛЕЕР NPC */
-    const NPC_FILES = { neighbor: "сосед.png" };
+    /* 4. РИГ-ПЛЕЕР NPC */
     const INHABITED_DOOR_APTS = new Set([16, 17, 18, 19, 20, 21, 23, 25, 26, 27, 28]);
-    let npcTalkInterval = null;
     let activeNpcContext = null;
     const b2DoorRotationIndex = {};
     let activeRigController = null;
+    let activeRigShowPromise = null;
     let npcRigShowToken = 0;
     let npcSpeechToken = 0;
     let doorVoiceToggle = 0;
@@ -2628,7 +2806,6 @@
     function stopNpcSpeech() {
       npcSpeechToken++;
       if (activeNpcContext) activeNpcContext.speechMode = "idle";
-      if (npcTalkInterval) { clearInterval(npcTalkInterval); npcTalkInterval = null; }
       if (activeNpcSpeechAudio) {
         try {
           activeNpcSpeechAudio.pause();
@@ -2809,22 +2986,10 @@
       }
 
       if (ctx.type === "peephole" || ctx.type === "apartment") {
+        if (chars["slot_1796609356507"]) return { npcId: "slot_1796609356507", door: null, useNpcAssignedDoor: false };
         return resolveRigSelectionForApt(db, chars, charIds, 20);
       }
       return null;
-    }
-
-    function renderSpriteNpcBox(npcKey, pose = 1, useSmoothBreath = true) {
-      const layer = document.getElementById("npc-layer");
-      const box = document.getElementById("npc-sprite-box");
-      if (!layer || !box || !npcKey || !NPC_FILES[npcKey]) return;
-      layer.classList.add("visible");
-      box.style.display = "block";
-      box.classList.toggle("npc-smooth-active", Boolean(useSmoothBreath));
-      const idx = Math.max(0, (pose || 1) - 1), col = idx % 4, row = (idx / 4) | 0;
-      box.style.backgroundImage = `url("${encodeURI(NPC_FILES[npcKey])}")`;
-      box.style.backgroundSize = "400% 200%";
-      box.style.backgroundPosition = `${((col / 3) * 100).toFixed(2)}% ${(row * 100).toFixed(2)}%`;
     }
 
     async function showNpcForContext(ctx) {
@@ -2834,144 +2999,139 @@
 
       const layer = document.getElementById("npc-layer");
       const host = document.getElementById("npc-rig-host");
-      const box = document.getElementById("npc-sprite-box");
-      const fallbackNpcKey = ctx.npcKey || null;
-      const pose = ctx.pose || 1;
 
       stopNpcRigOnly();
 
-      if (ctx.player === "monster" && window.MonsterRigPlayer && typeof window.MonsterRigPlayer.show === "function" && host) {
-        const myToken = ++npcRigShowToken;
-        layer.classList.add("visible");
-        host.classList.add("visible");
-        host.classList.remove("peephole-mask");
-        if (box) box.style.display = "none";
-        try {
-          const ctrl = await window.MonsterRigPlayer.show({
-            canvasOrContainer: host,
-            sceneId: ctx.sceneId || "slot_1796800517022",
-            context: ctx.rigContext || "hallway",
-            emotion: ctx.emotion || "neutral",
-            mode: ctx.speechMode || "idle",
-            width: STAGE_W,
-            height: STAGE_H,
-            transparentBg: true
-          });
-          if (myToken !== npcRigShowToken || isOverlayModalBlockingNpc()) {
-            if (ctrl && typeof ctrl.stop === "function") ctrl.stop();
-            return;
-          }
-          if (ctrl) {
-            activeRigController = ctrl;
-            if (box) box.style.display = "none";
-            return;
-          }
-        } catch (e) {}
-        if (myToken !== npcRigShowToken) return;
-        stopNpcRigOnly();
-        return;
-      }
-
-      if (window.NpcRigPlayer && typeof window.NpcRigPlayer.show === "function" && host) {
-        const rigSel = resolveRigNpcSelectionForContext(ctx);
-        if (rigSel && rigSel.npcId) {
-          if (ctx.type === "door" && ctx.b2Pair && activeNpcContext) activeNpcContext.selectedNpcId = rigSel.npcId;
+      const runPromise = (async () => {
+        if (ctx.player === "monster" && window.MonsterRigPlayer && typeof window.MonsterRigPlayer.show === "function" && host) {
           const myToken = ++npcRigShowToken;
           layer.classList.add("visible");
           host.classList.add("visible");
-          host.classList.toggle("peephole-mask", ctx.type === "peephole");
-          if (box) box.style.display = "none";
-
-          const rigContext = ctx.type === "door"
-            ? "door_peek"
-            : (ctx.type === "peephole" ? "peephole" : (ctx.type === "hallway" ? "hallway" : "apartment"));
-          const showOpts = {
-            canvasOrContainer: host,
-            npcId: rigSel.npcId,
-            context: rigContext,
-            mode: ctx.speechMode || "idle",
-            emotion: ctx.emotion || "neutral",
-            width: STAGE_W,
-            height: STAGE_H,
-            transparentBg: true
-          };
-          if (ctx.type === "door" && ctx.b2Pair) {
-            const pair = String(ctx.b2Pair);
-            const doorImgPath = SCENE_IMAGES[`b2_door_${pair}_open`] || `Дом/двери/${pair} открытая.jpg`;
-            const baseDb = typeof window.NpcRigPlayer.getDatabase === "function" ? window.NpcRigPlayer.getDatabase() : null;
-            const b2Key = `b2_${pair}`;
-            if (baseDb) {
-              const doorObj = rigSel.hasCustomDoor && rigSel.door ? rigSel.door : {
-                id: `b2_door_default_${pair}`,
-                name: `Кв. ${pair}`,
-                fileHint: doorImgPath,
-                box: { x1: 0.34, y1: 0.04, x2: 0.66, y2: 1.0 },
-                darkThreshold: 24,
-                hingeSide: "left",
-                assignedSlotId: rigSel.npcId,
-                doorPlacement: { offsetX: 0, offsetY: 165, scale: 1.18, flipX: false, shadowDepth: 65 }
-              };
-              showOpts.database = {
-                ...baseDb,
-                doorsByApt: { ...(baseDb.doorsByApt || {}), [b2Key]: doorObj }
-              };
-            }
-            showOpts.doorApt = b2Key;
-            showOpts.doorImgSrc = doorImgPath;
-          } else if (ctx.type === "door" && ctx.apt) {
-            const aptNum = Number(ctx.apt);
-            const doorImgPath = SCENE_IMAGES[`door_${aptNum}_open`] || "";
-            if (!rigSel.hasCustomDoor && typeof window.NpcRigPlayer.getDatabase === "function") {
-              const baseDb = window.NpcRigPlayer.getDatabase();
-              if (baseDb) {
-                const aptStr = String(aptNum);
-                const virtualDoor = {
-                  id: `door_default_${aptStr}`,
-                  aptNumber: aptNum,
-                  name: `Кв. ${aptStr}`,
-                  fileHint: doorImgPath || `${aptStr} открытая.jpg`,
-                  box: { x1: 0.28, y1: 0.04, x2: 0.72, y2: 1.0 },
-                  darkThreshold: 24,
-                  hingeSide: "left",
-                  assignedSlotId: rigSel.npcId,
-                  doorPlacement: { offsetX: 0, offsetY: 55, scale: 0.96, flipX: false, shadowDepth: 60 }
-                };
-                showOpts.database = {
-                  ...baseDb,
-                  doorsByApt: { ...(baseDb.doorsByApt || {}), [aptStr]: virtualDoor }
-                };
-              }
-              showOpts.doorApt = aptNum;
-            } else if (!rigSel.useNpcAssignedDoor) {
-              showOpts.doorApt = aptNum;
-            }
-            showOpts.doorImgSrc = doorImgPath;
-          }
+          host.classList.remove("peephole-mask");
           try {
-            const ctrl = await window.NpcRigPlayer.show(showOpts);
+            const ctrl = await window.MonsterRigPlayer.show({
+              canvasOrContainer: host,
+              sceneId: ctx.sceneId || "slot_1796800517022",
+              context: ctx.rigContext || "hallway",
+              emotion: ctx.emotion || "neutral",
+              mode: ctx.speechMode || "idle",
+              width: STAGE_W,
+              height: STAGE_H,
+              transparentBg: true
+            });
             if (myToken !== npcRigShowToken || isOverlayModalBlockingNpc()) {
               if (ctrl && typeof ctrl.stop === "function") ctrl.stop();
               return;
             }
             if (ctrl) {
               activeRigController = ctrl;
-              if (box) box.style.display = "none";
               return;
             }
           } catch (e) {}
           if (myToken !== npcRigShowToken) return;
           stopNpcRigOnly();
+          return;
         }
-      }
 
-      // На дверях подъезда НЕ выводим старый крупный спрайт поверх дверного проёма при отсутствии рига
-      if (ctx.type === "door") {
+        if (window.NpcRigPlayer && typeof window.NpcRigPlayer.show === "function" && host) {
+          const rigSel = resolveRigNpcSelectionForContext(ctx);
+          if (rigSel && rigSel.npcId) {
+            if (ctx.type === "door" && ctx.b2Pair && activeNpcContext) activeNpcContext.selectedNpcId = rigSel.npcId;
+            const myToken = ++npcRigShowToken;
+            layer.classList.add("visible");
+            host.classList.add("visible");
+            host.classList.toggle("peephole-mask", ctx.type === "peephole");
+
+            const rigContext = ctx.type === "door"
+              ? "door_peek"
+              : (ctx.type === "peephole" ? "peephole" : (ctx.type === "hallway" ? "hallway" : "apartment"));
+            const showOpts = {
+              canvasOrContainer: host,
+              npcId: rigSel.npcId,
+              context: rigContext,
+              mode: ctx.speechMode || "idle",
+              emotion: ctx.emotion || "neutral",
+              width: STAGE_W,
+              height: STAGE_H,
+              transparentBg: true
+            };
+            if (ctx.type === "door" && ctx.b2Pair) {
+              const pair = String(ctx.b2Pair);
+              const doorImgPath = SCENE_IMAGES[`b2_door_${pair}_open`] || `Дом/двери/${pair} открытая.jpg`;
+              const baseDb = typeof window.NpcRigPlayer.getDatabase === "function" ? window.NpcRigPlayer.getDatabase() : null;
+              const b2Key = `b2_${pair}`;
+              if (baseDb) {
+                const doorObj = rigSel.hasCustomDoor && rigSel.door ? rigSel.door : {
+                  id: `b2_door_default_${pair}`,
+                  name: `Кв. ${pair}`,
+                  fileHint: doorImgPath,
+                  box: { x1: 0.34, y1: 0.04, x2: 0.66, y2: 1.0 },
+                  darkThreshold: 24,
+                  hingeSide: "left",
+                  assignedSlotId: rigSel.npcId,
+                  doorPlacement: { offsetX: 0, offsetY: 165, scale: 1.18, flipX: false, shadowDepth: 65 }
+                };
+                showOpts.database = {
+                  ...baseDb,
+                  doorsByApt: { ...(baseDb.doorsByApt || {}), [b2Key]: doorObj }
+                };
+              }
+              showOpts.doorApt = b2Key;
+              showOpts.doorImgSrc = doorImgPath;
+            } else if (ctx.type === "door" && ctx.apt) {
+              const aptNum = Number(ctx.apt);
+              const doorImgPath = SCENE_IMAGES[`door_${aptNum}_open`] || "";
+              if (!rigSel.hasCustomDoor && typeof window.NpcRigPlayer.getDatabase === "function") {
+                const baseDb = window.NpcRigPlayer.getDatabase();
+                if (baseDb) {
+                  const aptStr = String(aptNum);
+                  const virtualDoor = {
+                    id: `door_default_${aptStr}`,
+                    aptNumber: aptNum,
+                    name: `Кв. ${aptStr}`,
+                    fileHint: doorImgPath || `${aptStr} открытая.jpg`,
+                    box: { x1: 0.28, y1: 0.04, x2: 0.72, y2: 1.0 },
+                    darkThreshold: 24,
+                    hingeSide: "left",
+                    assignedSlotId: rigSel.npcId,
+                    doorPlacement: { offsetX: 0, offsetY: 55, scale: 0.96, flipX: false, shadowDepth: 60 }
+                  };
+                  showOpts.database = {
+                    ...baseDb,
+                    doorsByApt: { ...(baseDb.doorsByApt || {}), [aptStr]: virtualDoor }
+                  };
+                }
+                showOpts.doorApt = aptNum;
+              } else if (!rigSel.useNpcAssignedDoor) {
+                showOpts.doorApt = aptNum;
+              }
+              showOpts.doorImgSrc = doorImgPath;
+            }
+            try {
+              const ctrl = await window.NpcRigPlayer.show(showOpts);
+              if (myToken !== npcRigShowToken || isOverlayModalBlockingNpc()) {
+                if (ctrl && typeof ctrl.stop === "function") ctrl.stop();
+                return;
+              }
+              if (ctrl) {
+                activeRigController = ctrl;
+                return;
+              }
+            } catch (e) {}
+            if (myToken !== npcRigShowToken) return;
+            stopNpcRigOnly();
+          }
+        }
+
         if (layer) layer.classList.remove("visible");
-        if (box) box.style.display = "none";
-        return;
-      }
+      })();
 
-      if (fallbackNpcKey) renderSpriteNpcBox(fallbackNpcKey, pose, true);
+      activeRigShowPromise = runPromise;
+      try {
+        await runPromise;
+      } finally {
+        if (activeRigShowPromise === runPromise) activeRigShowPromise = null;
+      }
     }
 
     async function showDoorNpc(apt) {
@@ -2981,8 +3141,6 @@
       return showNpcForContext({
         type: "door",
         apt: Number(apt),
-        npcKey: null,
-        pose: 1,
         emotion,
         speechMode: "talk"
       });
@@ -2995,8 +3153,6 @@
       return showNpcForContext({
         type: "door",
         b2Pair: String(pair),
-        npcKey: null,
-        pose: 1,
         emotion,
         speechMode: "talk"
       });
@@ -3074,39 +3230,25 @@
       }
     }
 
-    function setNpcPose(npcKey, pose, contextOverride = null) {
-      if (!npcKey) { hideNpc(); return; }
-      const inferredType = contextOverride || (
-        state.currentScene === "ev_peephole_lit_2" ? "peephole" :
-        (state.currentScene === "entrance" ? "apartment" :
-        (state.activeDoorApt ? "door" : "hallway"))
-      );
-      if (activeNpcContext && activeNpcContext.npcKey === npcKey && activeNpcContext.type === inferredType && activeRigController) {
-        activeNpcContext.pose = pose || 1;
-        return;
-      }
-      if (activeNpcContext && activeNpcContext.npcKey === npcKey && activeNpcContext.type === inferredType && !activeRigController) {
-        activeNpcContext.pose = pose || 1;
-        if (!isOverlayModalBlockingNpc()) renderSpriteNpcBox(npcKey, pose, true);
-        return;
-      }
-      showNpcForContext({
-        type: inferredType,
-        npcKey,
-        apt: state.activeDoorApt || null,
-        pose: pose || 1
-      });
-    }
-
-    async function playNpcSpeech(npcKey, audioName, seqOverride = null) {
+    async function playNpcSpeech(audioName) {
       stopNpcSpeech();
       const mySpeechToken = ++npcSpeechToken;
-      const seq = seqOverride || (npcKey === "neighbor" ? [1, 4, 6, 7, 8] : [1, 2, 4, 7]);
       const ctxType = state.currentScene === "ev_peephole_lit_2" ? "peephole" :
         (state.currentScene === "entrance" ? "apartment" : (state.activeDoorApt ? "door" : "hallway"));
+      const targetNpcId = (ctxType === "peephole" || ctxType === "apartment") ? "slot_1796609356507" : undefined;
 
-      if (!activeNpcContext || activeNpcContext.npcKey !== npcKey || activeNpcContext.type !== ctxType) {
-        await showNpcForContext({ type: ctxType, npcKey, apt: state.activeDoorApt || null, pose: 1, speechMode: "talk" });
+      if (activeRigShowPromise && activeNpcContext && activeNpcContext.type === ctxType) {
+        await activeRigShowPromise;
+      }
+      if (mySpeechToken !== npcSpeechToken || isMenuOpen) return;
+
+      if (!activeNpcContext || activeNpcContext.type !== ctxType || !activeRigController) {
+        await showNpcForContext({
+          type: ctxType,
+          npcId: targetNpcId,
+          apt: state.activeDoorApt || null,
+          speechMode: "talk"
+        });
       }
       if (mySpeechToken !== npcSpeechToken || isMenuOpen) return;
 
@@ -3123,40 +3265,20 @@
       });
       const timeoutPromise = new Promise((r) => { speechTimeoutId = setTimeout(r, 3400); });
 
+      if (activeNpcContext) activeNpcContext.speechMode = "talk";
       if (activeRigController && typeof activeRigController.setMode === "function") {
-        activeRigController.setMode("talk");
-        await Promise.race([audioPromise, timeoutPromise, cancelPromise]);
-        if (speechTimeoutId) clearTimeout(speechTimeoutId);
-        if (mySpeechToken === npcSpeechToken) {
-          activeNpcSpeechAudio = null;
-          activeNpcSpeechCancel = null;
-          if (activeNpcContext) activeNpcContext.speechMode = "idle";
-          if (!isMenuOpen && activeRigController && typeof activeRigController.setMode === "function") {
-            activeRigController.setMode("idle");
-          }
-        }
-        return;
+        try { activeRigController.setMode("talk"); } catch (e) {}
       }
-
-      let s = 0;
-      renderSpriteNpcBox(npcKey, 1, true);
-      npcTalkInterval = setInterval(() => {
-        if (mySpeechToken !== npcSpeechToken || isMenuOpen) {
-          clearInterval(npcTalkInterval);
-          npcTalkInterval = null;
-          return;
-        }
-        s = (s + 1) % seq.length;
-        renderSpriteNpcBox(npcKey, seq[s], true);
-      }, 420);
-
       await Promise.race([audioPromise, timeoutPromise, cancelPromise]);
       if (speechTimeoutId) clearTimeout(speechTimeoutId);
-      if (npcTalkInterval) { clearInterval(npcTalkInterval); npcTalkInterval = null; }
-      if (mySpeechToken !== npcSpeechToken || isMenuOpen) return;
-      activeNpcSpeechAudio = null;
-      activeNpcSpeechCancel = null;
-      if (activeNpcContext && !isOverlayModalBlockingNpc()) renderSpriteNpcBox(npcKey, 1, true);
+      if (mySpeechToken === npcSpeechToken) {
+        activeNpcSpeechAudio = null;
+        activeNpcSpeechCancel = null;
+        if (activeNpcContext) activeNpcContext.speechMode = "idle";
+        if (!isMenuOpen && activeRigController && typeof activeRigController.setMode === "function") {
+          try { activeRigController.setMode("idle"); } catch (e) {}
+        }
+      }
     }
 
     function hideNpc(preserveContext = false) {
@@ -3164,12 +3286,7 @@
       stopNpcRigOnly();
       if (!preserveContext) activeNpcContext = null;
       const layer = document.getElementById("npc-layer");
-      const box = document.getElementById("npc-sprite-box");
       if (layer) layer.classList.remove("visible");
-      if (box) {
-        box.style.display = "none";
-        box.classList.remove("npc-smooth-active");
-      }
     }
 
     function setNpcEmotion(emotion, opts = {}) {
@@ -3850,6 +3967,30 @@
       }
     }
 
+    function prewarmOchkoBoxIframe() {
+      if (isOchkoModalOpen || ochkoIframeReady || ochkoBoxPrewarming || isMenuOpen) return;
+      const iframe = document.getElementById("ochko-iframe");
+      if (!iframe) return;
+      const curSrc = iframe.getAttribute("src") || "";
+      if (curSrc && curSrc !== "about:blank") return;
+
+      const { ownedCounts, playerSkins } = getStoredOchkoData();
+      const params = new URLSearchParams();
+      params.set("mode", "box");
+      params.set("darkRoom", "true");
+      params.set("transparent", "1");
+      params.set("dimBox", "1");
+      params.set("ownedCounts", JSON.stringify(ownedCounts));
+      params.set("playerSkins", JSON.stringify(playerSkins));
+
+      ochkoIframeMode = "box";
+      ochkoBoxPrewarming = true;
+      ochkoIframeReady = false;
+      pendingOchkoMessage = null;
+      iframe.onload = null;
+      iframe.src = `Очко.html?${params.toString()}`;
+    }
+
     function sendOrOpenOchkoModal(payload) {
       if (isOchkoModalOpen) return;
       const wrap = document.getElementById("ochko-modal-wrap");
@@ -3912,6 +4053,19 @@
         ...(isBoxMode ? { dimBox: true } : {})
       };
 
+      const curSrc = iframe.getAttribute("src") || "";
+      const hasLoadedBoxIframe = isBoxMode && ochkoIframeMode === "box" && curSrc && curSrc !== "about:blank";
+      if (hasLoadedBoxIframe) {
+        if (ochkoIframeReady && iframe.contentWindow) {
+          pendingOchkoMessage = null;
+          try { iframe.contentWindow.postMessage(msg, "*"); } catch (e) {}
+        } else {
+          // Фоновый прогрев ящика уже идёт — не перезагружаем iframe и не шлём дублирующий OCHKO_OPEN до OCHKO_READY
+          pendingOchkoMessage = msg;
+        }
+        return;
+      }
+
       const params = new URLSearchParams();
       params.set("mode", payload.mode || "box");
       params.set("darkRoom", "true");
@@ -3927,16 +4081,20 @@
         params.set("dimBox", "1");
       }
 
-      pendingOchkoMessage = msg;
+      ochkoIframeMode = isMatchMode ? "match" : "box";
+      ochkoBoxPrewarming = false;
       ochkoIframeReady = false;
+      // Для холодного ?mode=box не шлём дублирующий OCHKO_OPEN по onload: Очко.html сам инициализирует ящик из URL и пришлёт OCHKO_READY
+      pendingOchkoMessage = isMatchMode ? msg : null;
+
       iframe.onload = () => {
-        ochkoIframeReady = true;
-        if (pendingOchkoMessage && iframe.contentWindow) {
-          try { iframe.contentWindow.postMessage(pendingOchkoMessage, "*"); } catch (e) {}
-          pendingOchkoMessage = null;
-        }
-        wrap.classList.add("visible");
         if (isMatchMode) {
+          ochkoIframeReady = true;
+          if (pendingOchkoMessage && iframe.contentWindow) {
+            try { iframe.contentWindow.postMessage(pendingOchkoMessage, "*"); } catch (e) {}
+            pendingOchkoMessage = null;
+          }
+          wrap.classList.add("visible");
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
               setTimeout(() => {
@@ -3959,6 +4117,26 @@
       iframe.src = `Очко.html?${params.toString()}`;
     }
 
+    function hidePrewarmedOchkoBoxModal() {
+      const wrap = document.getElementById("ochko-modal-wrap");
+      const iframe = document.getElementById("ochko-iframe");
+      if (iframe && iframe.contentWindow) {
+        try { iframe.contentWindow.postMessage({ type: "PAUSE_OCHKO" }, "*"); } catch (e) {}
+      }
+      if (wrap) wrap.classList.remove("visible", "match-transparent", "box-transparent");
+      document.body.classList.remove("ochko-match-open", "ochko-box-open", "ochko-has-rig");
+      isOchkoModalOpen = false;
+      ochkoMatchReady = false;
+      pendingOchkoMessage = null;
+      if (typeof darkCanvas !== "undefined" && darkCanvas) darkCanvas.style.opacity = "";
+      updateFlameVisibility();
+      syncStaticLightingState();
+      syncFlameIntervalState();
+      if (activeNpcContext && !activeRigController && !state.neighborInsideForDice && !state.inPeepholeDialog && !isOverlayModalBlockingNpc()) {
+        showNpcForContext(activeNpcContext);
+      }
+    }
+
     function closeAndDisposeOchkoModal() {
       const wrap = document.getElementById("ochko-modal-wrap");
       const iframe = document.getElementById("ochko-iframe");
@@ -3979,6 +4157,8 @@
       if (typeof darkCanvas !== "undefined" && darkCanvas) darkCanvas.style.opacity = "";
       pendingOchkoMessage = null;
       ochkoIframeReady = false;
+      ochkoIframeMode = null;
+      ochkoBoxPrewarming = false;
       if (iframe) {
         iframe.onload = null;
         iframe.src = "about:blank";
@@ -4066,7 +4246,7 @@
       playDoorCreakSound();
       state.logicalRoom = "entrance";
       await crossfadeToScene("entrance", false);
-      await showNpcForContext({ type: "apartment", npcKey: "neighbor", apt: null, pose: 1 });
+      await showNpcForContext({ type: "apartment", npcId: "slot_1796609356507", apt: null });
       setEventText("");
       renderUI(false);
       openOchkoMatch(1);
@@ -4076,6 +4256,21 @@
       const data = e.data;
       if (!data || typeof data !== "object") return;
 
+      if (data.type === "OCHKO_READY") {
+        ochkoIframeReady = true;
+        ochkoBoxPrewarming = false;
+        const iframe = document.getElementById("ochko-iframe");
+        if (isOchkoModalOpen) {
+          if (pendingOchkoMessage && iframe && iframe.contentWindow) {
+            const msgToSend = pendingOchkoMessage;
+            pendingOchkoMessage = null;
+            try { iframe.contentWindow.postMessage(msgToSend, "*"); } catch (err) {}
+          }
+        } else if (ochkoIframeMode === "box" && iframe && iframe.contentWindow) {
+          try { iframe.contentWindow.postMessage({ type: "PAUSE_OCHKO" }, "*"); } catch (err) {}
+        }
+        return;
+      }
       if (data.type === "OCHKO_BOX_CLOSED") {
         const nextOwned = Array.isArray(data.ownedCounts)
           ? data.ownedCounts
@@ -4086,7 +4281,7 @@
         if (Array.isArray(data.playerSkins)) {
           try { localStorage.setItem("ochko_player_skins", JSON.stringify(data.playerSkins)); } catch (err) {}
         }
-        closeAndDisposeOchkoModal();
+        hidePrewarmedOchkoBoxModal();
         renderInventoryGrid();
       } else if (data.type === "OCHKO_OPPONENT_EMOTION") {
         setNpcEmotion(data.emotion, { pushLantern: Boolean(data.pushLantern) });
@@ -4427,6 +4622,13 @@
       const leavingWindow = windowFmvActive || state.currentScene === "ev_yard_window";
       const leavingMirror = state.currentScene === "ev_mirror_1" || state.currentScene === "ev_mirror_2";
       const leavingCabinet = state.currentScene === "cabinet";
+      const leavingDoor = Boolean(
+        state.currentScene && (
+          state.currentScene.startsWith("door_") ||
+          state.currentScene.startsWith("b2_door_") ||
+          state.currentScene === "ev_granny_cans"
+        )
+      );
       const returningToNeighbor = state.returnToNeighborAfterStew && (state.invStew > 0 || state.invPotato > 0);
       const abandonedNeighborFetch = state.returnToNeighborAfterStew && !returningToNeighbor;
       state.returnToNeighborAfterStew = false;
@@ -4474,7 +4676,7 @@
       resumeLightFromView();
       await crossfadeToScene(target, false);
       renderCabinetItems();
-      if ((leavingWindow && target === "kitchen") || (leavingMirror && target === "bath")) {
+      if ((leavingWindow && target === "kitchen") || (leavingMirror && target === "bath") || leavingDoor) {
         setEventText("");
       }
       renderUI(true);
@@ -4676,7 +4878,7 @@
         const sc = resolveRoomSceneKey(targetRoom);
         if (state.currentScene !== sc) await crossfadeToScene(sc, false);
         if (state.logicalRoom === "entrance" && state.neighborWaitingInEntrance) {
-          await showNpcForContext({ type: "apartment", npcKey: "neighbor", apt: null, pose: 1 });
+          await showNpcForContext({ type: "apartment", npcId: "slot_1796609356507", apt: null });
         }
         return;
       }
@@ -4690,7 +4892,7 @@
       }
       renderCabinetItems();
       if (state.logicalRoom === "entrance" && state.neighborWaitingInEntrance) {
-        await showNpcForContext({ type: "apartment", npcKey: "neighbor", apt: null, pose: 1 });
+        await showNpcForContext({ type: "apartment", npcId: "slot_1796609356507", apt: null });
       }
       if (renderAfter) renderUI(true);
     }
@@ -4729,19 +4931,9 @@
           } else {
             await crossfadeToScene(curKey, true, timing.fadeMs);
           }
-          if (curKey !== "b2_p1_30" && timing.holdMs > 0) {
+          if (timing.holdMs > 0) {
             await new Promise((r) => setTimeout(r, timing.holdMs));
           }
-        }
-
-        if (curKey === "b2_p1_30") {
-          const hadWalk = document.body.classList.contains("is-walking");
-          document.body.classList.remove("is-walking");
-          const b2HoldMs = getSceneTiming("b2_p1_30", getDefaultStepSec("stairStepSec"), 2.2).holdMs;
-          await showNpcForContext({ type: "hallway", npcId: "b2_slot_1796699405509" });
-          if (b2HoldMs > 0) await new Promise((r) => setTimeout(r, b2HoldMs));
-          hideNpc();
-          if (hadWalk) document.body.classList.add("is-walking");
         }
 
         if (nextFmv && window.FmvModule && typeof window.FmvModule.play === "function") {
@@ -4779,14 +4971,19 @@
       { room: "entrance", sheet: 5, icon: 6, caption: "Выход" }
     ];
 
-    async function navigateToRoomFromPanel(targetRoom) {
-      if (state.isWalking) return;
+    function ensureLightForMovement() {
       if (state.lightMode === "none") {
         setEventText("В кромешной темноте не пройти — сначала зажгите спичку или свечу!");
         addStoryCard(state.candlesCount > 0 ? "light_candle" : "light_match", true);
         renderUI(true);
-        return;
+        return false;
       }
+      return true;
+    }
+
+    async function navigateToRoomFromPanel(targetRoom) {
+      if (state.isWalking) return;
+      if (!ensureLightForMovement()) return;
       if (targetRoom === "toilet" && !state.toiletUsed) {
         clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
         resumeLightFromView();
@@ -4869,6 +5066,7 @@
           moves.push({
             id: "b2_move_up", sheet: 4, icon: 1, caption: `На ${state.landingFloor + 1} этаж`,
             action: async () => {
+              if (!ensureLightForMovement()) return;
               const nextF = state.landingFloor + 1;
               state.landingDir = "up";
               const seq = buildStairwellFrames(state.landingFloor, nextF, 2);
@@ -4882,6 +5080,7 @@
           moves.push({
             id: "b2_move_down", sheet: 4, icon: 2, caption: `На ${state.landingFloor - 1} этаж`,
             action: async () => {
+              if (!ensureLightForMovement()) return;
               const nextF = state.landingFloor - 1;
               state.landingDir = "down";
               const seq = buildStairwellFrames(state.landingFloor, nextF, 2);
@@ -4894,6 +5093,7 @@
         moves.push({
           id: "b2_move_return", sheet: 4, icon: 4, caption: "Вернуться к нашему дому",
           action: async () => {
+            if (!ensureLightForMovement()) return;
             clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
             state.activeDoorApt = null;
             state.landingDir = "down";
@@ -4977,6 +5177,7 @@
         moves.push({
           id: "move_up", sheet: 4, icon: 1, caption: `На ${state.landingFloor + 1} этаж`,
           action: async () => {
+            if (!ensureLightForMovement()) return;
             const nextF = state.landingFloor + 1;
             state.landingDir = "up";
             const seq = buildStairwellFrames(state.landingFloor, nextF, 1);
@@ -4990,6 +5191,7 @@
         moves.push({
           id: "move_down", sheet: 4, icon: 2, caption: `На ${state.landingFloor - 1} этаж`,
           action: async () => {
+            if (!ensureLightForMovement()) return;
             const nextF = state.landingFloor - 1;
             state.landingDir = "down";
             const seq = buildStairwellFrames(state.landingFloor, nextF, 1);
@@ -5002,6 +5204,7 @@
       moves.push({
         id: "move_outside", sheet: 4, icon: 4, caption: "Выйти на улицу",
         action: async () => {
+          if (!ensureLightForMovement()) return;
           clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
           state.activeDoorApt = null;
           state.landingDir = "down";
@@ -5268,7 +5471,7 @@
           setBackButtonTarget(null);
           await walkToRoom("entrance", false);
           state.neighborInsideForDice = true;
-          await showNpcForContext({ type: "apartment", npcKey: "neighbor", apt: null, pose: 1 });
+          await showNpcForContext({ type: "apartment", npcId: "slot_1796609356507", apt: null });
           setEventText("");
           renderUI(false);
           openOchkoMatch(1);
@@ -5471,7 +5674,7 @@
             addStoryCard("refuse_trade", true);
             addStoryCard("play_dice_neighbor", true);
             renderUI(true);
-            await playNpcSpeech("neighbor", "голос мужской");
+            await playNpcSpeech("голос мужской");
           } else {
             setEventText("На площадке пусто.");
             setBackButtonTarget("entrance", "Отойти от глазка");
@@ -5558,7 +5761,7 @@
           renderNeighborCenterOverlay(false);
           document.getElementById("bottom-hud").classList.add("hidden-hud");
           setEventText("Сосед вздохнул: «Ладно, можешь потом зайти ко мне в 20-ю квартиру сыграть в костяшки. Воду отключили — иди на колонку и загляни к бабушке в 17-ю!»");
-          await playNpcSpeech("neighbor", "голос мужской 2", [1, 5, 4, 7, 8]);
+          await playNpcSpeech("голос мужской 2");
           hideNpc();
           resumeLightFromView();
           await crossfadeToScene("entrance", false);
@@ -5607,6 +5810,7 @@
       room_exit_door: {
         sheet: 3, icon: 12, caption: "Выйти в подъезд",
         action: async () => {
+          if (!ensureLightForMovement()) return;
           if (!state.hasShoes) {
             addStoryCard("put_shoes", true);
             setEventText("Босиком в промёрзший подъезд нельзя — сначала нужно обуться!");
@@ -5631,6 +5835,7 @@
         sheet: 5, icon: 6, caption: "В кв. 22 (Домой)",
         action: async () => {
           if (state.isWalking) return;
+          if (!ensureLightForMovement()) return;
           clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
           state.activeDoorApt = null;
           removeStoryCard("play_dice_door"); removeStoryCard("leave_door_view");
@@ -6190,16 +6395,14 @@
       if (state.storyCardIds.includes("check_switch")) return "check_switch";
       if (state.lightMode === "none") return !state.firstCandleLit ? (state.candlesCount > 0 ? "light_candle" : "light_match") : null;
       if (state.lightMode === "intro" && state.storyCardIds.includes("light_match")) return "light_match";
-      if (state.logicalRoom === "landing") return null;
-      if (state.logicalRoom === "entrance") {
-        if (state.storyCardIds.includes("put_shoes") && !state.hasShoes) return "put_shoes";
-        if (state.storyCardIds.includes("put_coat") && state.hasShoes && !state.hasCoat) return "put_coat";
-      }
+      if (state.logicalRoom === "landing" || state.logicalRoom === "street_hub") return null;
       if (!state.robeDone) return "put_robe";
       if (!state.toiletUsed) return "go_toilet";
-      if (!state.candleFound) return state.logicalRoom === "junkroom" ? "room_search_junk" : null;
+      if (!state.candleFound) return "room_search_junk";
       if (!state.firstCandleLit && state.candlesCount > 0 && state.lightMode !== "candle" && state.lightMode !== "kerosene") return "light_candle";
       if (!state.radiatorTouched) return "touch_radiator";
+      if (state.storyCardIds.includes("put_shoes") && !state.hasShoes) return "put_shoes";
+      if (state.storyCardIds.includes("put_coat") && state.hasShoes && !state.hasCoat) return "put_coat";
       return null;
     }
 
@@ -6323,7 +6526,7 @@
       if (priorityId && CARDS_DB[priorityId]) {
         const canPlacePriority = r === "landing"
           ? (state.activeBuilding === 2 ? B2_ALLOWED_STORY_CARDS.has(priorityId) : LANDING_ALLOWED_STORY_CARDS.has(priorityId))
-          : isCardAllowedInApartmentRoom(priorityId, r);
+          : (r !== "street_hub");
         if (canPlacePriority) {
           const idx = ids.indexOf(priorityId);
           if (idx === -1) ids.unshift(priorityId);
