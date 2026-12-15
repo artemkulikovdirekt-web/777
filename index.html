@@ -13,7 +13,7 @@
       -webkit-tap-highlight-color: transparent; outline: none; -webkit-touch-callout: none;
     }
     button, a, .menu-item-btn, .choice-card, .shelf-item, .grim-btn, .scroll-arrow,
-    .inv-sub-btn, .brochure-close-btn, #backpack-btn, #fullscreen-btn, #menu-top-btn,
+    .inv-sub-btn, .brochure-close-btn, #backpack-btn, #fullscreen-btn, #menu-top-btn, #watch-top-btn,
     #intro-play-btn, [onclick] {
       -webkit-tap-highlight-color: transparent;
       outline: none;
@@ -306,6 +306,27 @@
       background: #1f1913; color: #d8c3a5; font: bold 10.5px/16px 'Georgia', serif; text-align: center;
       border: 1px solid #8c7352; border-radius: 3px;
     }
+    #watch-top-btn {
+      position: absolute; top: 75px; right: 20px; z-index: 18; width: 42px; height: 42px;
+      background: rgba(18, 16, 14, 0.86); border: 1px solid rgba(168, 138, 98, 0.48); border-radius: 6px;
+      padding: 7px; cursor: pointer; touch-action: manipulation;
+      display: none; align-items: center; justify-content: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.85);
+      transition: border-color 0.18s ease, transform 0.15s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    #watch-top-btn.visible { display: flex; }
+    #watch-top-btn svg {
+      width: 100%; height: 100%; stroke: #b89f7d; fill: none;
+      stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+      transition: stroke 0.18s ease, fill 0.18s ease;
+    }
+    #watch-top-btn svg .watch-center-dot { fill: #b89f7d; stroke: none; }
+    #watch-top-btn.active {
+      border-color: #2dd4bf;
+      box-shadow: 0 0 12px rgba(45, 212, 191, 0.45);
+    }
+    #watch-top-btn.active svg { stroke: #5eead4; }
+    #watch-top-btn.active svg .watch-center-dot { fill: #5eead4; }
     #fullscreen-btn {
       position: absolute; top: 19px; right: 80px; z-index: 120; width: 36px; height: 36px;
       background: rgba(8, 14, 17, 0.45); border: 1px solid rgba(45, 212, 191, 0.32); border-radius: 6px;
@@ -328,6 +349,10 @@
       #menu-top-btn:hover svg { stroke: #dfd0b8; }
       #backpack-btn:hover { border-color: #c9a368; background: #1b1714; transform: translateY(-1px); }
       #backpack-btn:hover svg { stroke: #dfd0b8; }
+      #watch-top-btn:hover { border-color: #c9a368; background: #1b1714; transform: translateY(-1px); }
+      #watch-top-btn:hover svg { stroke: #dfd0b8; }
+      #watch-top-btn.active:hover { border-color: #5eead4; box-shadow: 0 0 14px rgba(45, 212, 191, 0.58); }
+      #watch-top-btn.active:hover svg { stroke: #99f6e4; }
       #fullscreen-btn:hover {
         border-color: rgba(45, 212, 191, 0.76); background: rgba(10, 24, 28, 0.68);
         box-shadow: 0 0 12px rgba(45, 212, 191, 0.34); transform: translateY(-1px);
@@ -448,6 +473,7 @@
     body.ochko-match-open #menu-top-btn,
     body.ochko-match-open #settings-top-btn,
     body.ochko-match-open #backpack-btn,
+    body.ochko-match-open #watch-top-btn,
     body.ochko-match-open #diary-btn,
     body.ochko-match-open #diary-toast,
     body.ochko-match-open #sd-dialog-panel,
@@ -460,6 +486,7 @@
     body.ochko-box-open #menu-top-btn,
     body.ochko-box-open #settings-top-btn,
     body.ochko-box-open #backpack-btn,
+    body.ochko-box-open #watch-top-btn,
     body.ochko-box-open #diary-btn,
     body.ochko-box-open #diary-toast,
     body.ochko-box-open #sd-dialog-panel,
@@ -720,6 +747,17 @@
       <span id="backpack-badge">0</span>
     </button>
 
+    <button type="button" id="watch-top-btn" title="Посмотреть время (T)" aria-label="Посмотреть время" onclick="toggleWatchFromUI()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 2h6l-.7 3.2h-4.6L9 2z"/>
+        <path d="M9 22h6l-.7-3.2h-4.6L9 22z"/>
+        <circle cx="12" cy="12" r="6.8"/>
+        <line x1="12" y1="12" x2="12" y2="8.2"/>
+        <line x1="12" y1="12" x2="15" y2="12"/>
+        <circle cx="12" cy="12" r="0.85" class="watch-center-dot"/>
+      </svg>
+    </button>
+
     <button id="scene-back-btn" class="grim-btn" onclick="handleSceneBackBtn()">Отойти назад</button>
     <div id="neighbor-choice-overlay"></div>
     <div id="match-tutorial-hint">Зажмите спичку или свечу мышью и перетаскивайте по экрану, чтобы подсветить себе комнату</div>
@@ -782,6 +820,8 @@
 
   <script src="npc_rig_player.js"></script>
   <script src="npc_building2_db.js"></script>
+  <script src="time_system.js"></script>
+  <script src="npcs_narrative_db.js"></script>
   <script src="monster_rig_player.js"></script>
   <script src="dialog_ui.js"></script>
   <script src="cards_3d.js"></script>
@@ -1007,10 +1047,115 @@
       }
     }
 
+    const watchTopBtn = document.getElementById("watch-top-btn");
+
+    function isSettingsModalOpen() {
+      if (window.GameSettings && typeof window.GameSettings.isOpen === "function" && window.GameSettings.isOpen()) return true;
+      const sm = document.getElementById("settings-modal");
+      if (!sm) return false;
+      if (sm.classList.contains("visible") || sm.classList.contains("open")) return true;
+      const cs = window.getComputedStyle ? window.getComputedStyle(sm) : sm.style;
+      return cs && cs.display !== "none" && cs.visibility !== "hidden" && Number(cs.opacity || "1") > 0;
+    }
+
+    function isAnyBlockingModalOpenForWatch() {
+      return Boolean(
+        (window.DiaryModule && typeof window.DiaryModule.isOpen === "function" && window.DiaryModule.isOpen()) ||
+        isSettingsModalOpen() ||
+        document.getElementById("inventory-screen")?.classList.contains("visible") ||
+        document.getElementById("brochure-modal")?.classList.contains("visible") ||
+        document.getElementById("loot-center-modal")?.classList.contains("visible") ||
+        isOchkoModalOpen
+      );
+    }
+
+    function positionWatchTopBtn() {
+      if (!watchTopBtn) return;
+      const stageNode = document.getElementById("stage-16x9");
+      if (!stageNode) return;
+      const stageRect = stageNode.getBoundingClientRect();
+      const sc = (stageRect.width > 0 ? stageRect.width / 1280 : (typeof stageScale === "number" && stageScale > 0 ? stageScale : 1));
+      const toStageBox = (el) => {
+        if (!el) return null;
+        const cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+        if (cs && (cs.display === "none" || cs.visibility === "hidden")) return null;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return null;
+        return {
+          left: (r.left - stageRect.left) / sc,
+          right: (r.right - stageRect.left) / sc,
+          top: (r.top - stageRect.top) / sc,
+          bottom: (r.bottom - stageRect.top) / sc
+        };
+      };
+
+      const btnW = 42;
+      const btnH = 42;
+      let targetRight = 20;
+      let maxBottom = 65;
+
+      const rightColumnIds = ["backpack-btn", "diary-btn"];
+      rightColumnIds.forEach((id) => {
+        const box = toStageBox(document.getElementById(id));
+        if (box && box.left >= 1060) {
+          if (box.bottom > maxBottom) maxBottom = box.bottom;
+        }
+      });
+
+      let targetTop = Math.round(maxBottom + 10);
+      const targetLeft = 1280 - targetRight - btnW;
+      const targetRightEdge = 1280 - targetRight;
+
+      const avoidIds = ["fullscreen-btn", "settings-top-btn", "top-event-box"];
+      for (let pass = 0; pass < 3; pass++) {
+        let bumped = false;
+        avoidIds.forEach((id) => {
+          const box = toStageBox(document.getElementById(id));
+          if (!box) return;
+          const overlapX = targetLeft < box.right + 4 && targetRightEdge > box.left - 4;
+          const overlapY = targetTop < box.bottom + 4 && (targetTop + btnH) > box.top - 4;
+          if (overlapX && overlapY) {
+            targetTop = Math.round(box.bottom + 10);
+            bumped = true;
+          }
+        });
+        if (!bumped) break;
+      }
+
+      const nextRight = `${targetRight}px`;
+      const nextTop = `${Math.min(540, Math.max(10, targetTop))}px`;
+      if (watchTopBtn.style.right !== nextRight) watchTopBtn.style.right = nextRight;
+      if (watchTopBtn.style.top !== nextTop) watchTopBtn.style.top = nextTop;
+    }
+
+    function syncWatchTopBtnVisibility() {
+      if (!watchTopBtn) return;
+      const show = Boolean(
+        hasActiveGameSession &&
+        !isMenuOpen &&
+        !gameStarting &&
+        introGateDismissed &&
+        !isAnyBlockingModalOpenForWatch()
+      );
+      watchTopBtn.classList.toggle("visible", show);
+      if (show) positionWatchTopBtn();
+    }
+
+    function toggleWatchFromUI() {
+      if (!hasActiveGameSession || gameStarting || isUiBusy() || isAnyBlockingModalOpenForWatch()) return;
+      const sc = String(state.currentScene || "");
+      if (sc.startsWith("ev_peephole_") || sc === "ev_yard_window" || sc.startsWith("ev_in_window_")) return;
+      playCardSound("click");
+      if (window.HandsModule && typeof window.HandsModule.toggleWatch === "function") {
+        window.HandsModule.toggleWatch();
+      }
+    }
+
     function syncMenuTopBtnVisibility() {
       if (!menuTopBtn) return;
       const show = hasActiveGameSession && !isMenuOpen && !gameStarting && introGateDismissed;
       menuTopBtn.classList.toggle("visible", show);
+      syncWatchTopBtnVisibility();
     }
 
     const LOGO_CANDIDATES = ["лого.png", "Лого.png", "название.png", "Название.png", "текст фон.jpg", "Текст фон.jpg"];
@@ -1089,6 +1234,23 @@
         }
         return;
       }
+      if (!isMenuOpen && !gameStarting) {
+        const ae = document.activeElement;
+        const tag = ae && ae.tagName ? ae.tagName.toUpperCase() : "";
+        if (tag !== "INPUT" && tag !== "TEXTAREA") {
+          if (e.code === "KeyT") {
+            e.preventDefault();
+            toggleWatchFromUI();
+            return;
+          }
+          if (e.code === "Escape" && window.HandsModule && typeof window.HandsModule.isWatchRaised === "function" && window.HandsModule.isWatchRaised()) {
+            e.preventDefault();
+            window.HandsModule.hideWatch(false);
+            return;
+          }
+        }
+        return;
+      }
       if (!isMenuOpen || gameStarting) return;
       const visible = getVisibleMenuButtons();
       if (visible.length === 0) return;
@@ -1118,6 +1280,8 @@
     function openMainMenuFromGame() {
       if (!hasActiveGameSession || gameStarting || isUiBusy()) return;
       playCardSound("click");
+      if (window.TimeSystem && typeof window.TimeSystem.pause === "function") window.TimeSystem.pause("menu");
+      if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(true);
 
       const now = performance.now();
       if (state.neighborArrivalTimerId) {
@@ -1185,6 +1349,7 @@
     function continueGameFromMenu() {
       if (!hasActiveGameSession || !isMenuOpen || gameStarting) return;
       stopMenuMedia();
+      if (window.TimeSystem && typeof window.TimeSystem.resume === "function") window.TimeSystem.resume("menu");
 
       menuEl.classList.add("hidden");
       if (menuHideTimer) clearTimeout(menuHideTimer);
@@ -1339,6 +1504,7 @@
         carsEventScheduled: false, carsEventTriggered: false, carsEventPending: false, carsWindowLooked: false,
         gasMasksScheduled: false, gasMasksArrived: false, gasMasksPending: false, gasMasksVisited: false,
         inGasMasksPeephole: false, gasMasksRefused: false, gasMasksInApartment: false,
+        inGuard8Dialog: false, hasAdminPills: false,
         needsFoodForDice: false, needsStewOnlyForDice: false, activeBetType: "stew",
         candlesCount: 0, candleFound: false, candleHintShown: false, firstCandleLit: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
         hasBrochure2: false, hasTape: false, hasEmptyCan: false,
@@ -1359,6 +1525,14 @@
       if (window.SceneCamera && typeof window.SceneCamera.reset === "function") window.SceneCamera.reset();
       if (window.DiaryModule && typeof window.DiaryModule.reset === "function") window.DiaryModule.reset();
       if (window.HandsModule && typeof window.HandsModule.reset === "function") window.HandsModule.reset();
+      if (window.NpcNarrativeDB && typeof window.NpcNarrativeDB.initRun === "function") window.NpcNarrativeDB.initRun();
+      if (window.HandsModule && typeof window.HandsModule.setOutfit === "function") window.HandsModule.setOutfit("robe");
+      if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(true);
+      if (window.TimeSystem) {
+        if (typeof window.TimeSystem.reset === "function") window.TimeSystem.reset();
+        if (typeof window.TimeSystem.resume === "function") window.TimeSystem.resume("menu");
+        if (typeof window.TimeSystem.start === "function") window.TimeSystem.start();
+      }
       if (window.FmvModule && typeof window.FmvModule.stop === "function") window.FmvModule.stop();
       slotA.className = "scene-slot current";
       slotB.className = "scene-slot outgoing";
@@ -1540,6 +1714,10 @@
           const pushSlot = (id) => {
             if (id && chars[id] && !chars[id].hallwayOnly && !slotIds.includes(id)) slotIds.push(id);
           };
+          const peekedB2Slot = window.NpcNarrativeDB && typeof window.NpcNarrativeDB.peekSlotId === "function"
+            ? window.NpcNarrativeDB.peekSlotId(2, pair, window.TimeSystem?.getState?.())
+            : null;
+          if (peekedB2Slot) pushSlot(peekedB2Slot);
           if (doors.length > 0) {
             charIds.forEach((id) => {
               if (chars[id] && !chars[id].hallwayOnly && doors.some((d) => d.id === chars[id].assignedDoorId)) pushSlot(id);
@@ -1574,6 +1752,9 @@
             });
           });
         });
+        if (floorNum === 8) {
+          jobs.push({ npcId: "b2_slot_1796699405509", context: "hallway" });
+        }
       } else {
         const floorApts = { 5: [28, 29, 30], 4: [25, 26, 27], 3: [23, 24], 2: [19, 20, 21], 1: [16, 17, 18] }[floorNum] || [];
         floorApts.forEach((apt) => {
@@ -1737,6 +1918,7 @@
     async function startNewGameWithPreloader() {
       if (gameStarting) return;
       gameStarting = true;
+      if (window.TimeSystem && typeof window.TimeSystem.pause === "function") window.TimeSystem.pause("preloader");
 
       const preloader = document.getElementById("preloader-overlay");
       const barFill = document.getElementById("preloader-bar-fill");
@@ -1815,6 +1997,16 @@
       hasActiveGameSession = true;
       gameStarting = false;
       if (menuContinueBtn) menuContinueBtn.style.display = "";
+      if (window.NpcNarrativeDB && typeof window.NpcNarrativeDB.initRun === "function") window.NpcNarrativeDB.initRun();
+      if (window.HandsModule && typeof window.HandsModule.setOutfit === "function") window.HandsModule.setOutfit("robe");
+      if (window.TimeSystem) {
+        if (typeof window.TimeSystem.reset === "function") window.TimeSystem.reset();
+        if (typeof window.TimeSystem.resume === "function") {
+          window.TimeSystem.resume("menu");
+          window.TimeSystem.resume("preloader");
+        }
+        if (typeof window.TimeSystem.start === "function") window.TimeSystem.start();
+      }
       startNeighborArrivalCountdown();
       menuEl.classList.add("hidden");
       menuEl.style.display = "none";
@@ -2975,14 +3167,26 @@
       if (!chars) return null;
       const charIds = Object.keys(chars);
       if (charIds.length === 0) return null;
-      if (ctx.npcId && chars[ctx.npcId]) return { npcId: ctx.npcId, door: null, useNpcAssignedDoor: false };
+      if (ctx.type !== "door" && ctx.npcId && chars[ctx.npcId]) {
+        return { npcId: ctx.npcId, door: null, useNpcAssignedDoor: false };
+      }
 
       if (ctx.type === "door" && ctx.b2Pair) {
         return resolveRigSelectionForB2Pair(db, chars, charIds, String(ctx.b2Pair), ctx.selectedNpcId || null);
       }
 
       if (ctx.type === "door" && ctx.apt) {
-        return resolveRigSelectionForApt(db, chars, charIds, Number(ctx.apt));
+        const baseSel = resolveRigSelectionForApt(db, chars, charIds, Number(ctx.apt));
+        if (ctx.npcId && chars[ctx.npcId]) {
+          const sel = baseSel
+            ? { ...baseSel, npcId: ctx.npcId }
+            : { npcId: ctx.npcId, door: null, useNpcAssignedDoor: false, hasCustomDoor: false };
+          if (sel.door && chars[ctx.npcId].assignedDoorId !== sel.door.id) {
+            sel.useNpcAssignedDoor = false;
+          }
+          return sel;
+        }
+        return baseSel;
       }
 
       if (ctx.type === "peephole" || ctx.type === "apartment") {
@@ -3134,28 +3338,32 @@
       }
     }
 
-    async function showDoorNpc(apt) {
+    async function showDoorNpc(apt, encounter = null) {
       if (!INHABITED_DOOR_APTS.has(Number(apt))) return;
       if (!window.NpcRigPlayer || typeof window.NpcRigPlayer.show !== "function") return;
-      const emotion = (APT_DESCRIPTIONS[apt] && APT_DESCRIPTIONS[apt].emotion) || "neutral";
-      return showNpcForContext({
+      const emotion = (encounter && encounter.emotion) || (APT_DESCRIPTIONS[apt] && APT_DESCRIPTIONS[apt].emotion) || "neutral";
+      const ctx = {
         type: "door",
         apt: Number(apt),
         emotion,
         speechMode: "talk"
-      });
+      };
+      if (encounter && encounter.slotId) ctx.npcId = encounter.slotId;
+      return showNpcForContext(ctx);
     }
 
-    async function showBuilding2DoorNpc(pair) {
+    async function showBuilding2DoorNpc(pair, encounter = null) {
       if (B2_CLOSED_PAIRS.has(String(pair))) return;
       if (!window.NpcRigPlayer || typeof window.NpcRigPlayer.show !== "function") return;
-      const emotion = B2_DOOR_EMOTIONS[String(pair)] || "neutral";
-      return showNpcForContext({
+      const emotion = (encounter && encounter.emotion) || B2_DOOR_EMOTIONS[String(pair)] || "neutral";
+      const ctx = {
         type: "door",
         b2Pair: String(pair),
         emotion,
         speechMode: "talk"
-      });
+      };
+      if (encounter && encounter.slotId) ctx.selectedNpcId = encounter.slotId;
+      return showNpcForContext(ctx);
     }
 
     async function playDoorNpcVoice(isFemale = false, emotion = "neutral") {
@@ -3416,6 +3624,8 @@
     async function openBrochure(part) {
       if (isOpeningBrochure || isClosingBrochure) return;
       isOpeningBrochure = true;
+      if (window.TimeSystem && typeof window.TimeSystem.pause === "function") window.TimeSystem.pause("brochure");
+      if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(true);
       stopNpcSpeech();
       stopNpcRigOnly();
       try {
@@ -3446,6 +3656,7 @@
         }
         stopNpcRigOnly();
         document.getElementById("brochure-modal").classList.add("visible");
+        syncWatchTopBtnVisibility();
         renderUI(false);
       } finally {
         isOpeningBrochure = false;
@@ -3456,6 +3667,8 @@
       if (isClosingBrochure) return;
       isClosingBrochure = true;
       document.getElementById("brochure-modal").classList.remove("visible");
+      if (window.TimeSystem && typeof window.TimeSystem.resume === "function") window.TimeSystem.resume("brochure");
+      syncWatchTopBtnVisibility();
       try {
         if (!state.isWalking && state.currentScene === "ev_defense") {
           const returnScene = sceneBeforeBrochure || resolveRoomSceneKey(state.logicalRoom);
@@ -3506,6 +3719,7 @@
       carsEventScheduled: false, carsEventTriggered: false, carsEventPending: false, carsWindowLooked: false,
       gasMasksScheduled: false, gasMasksArrived: false, gasMasksPending: false, gasMasksVisited: false,
       inGasMasksPeephole: false, gasMasksRefused: false, gasMasksInApartment: false,
+      inGuard8Dialog: false, hasAdminPills: false,
       needsFoodForDice: false, needsStewOnlyForDice: false, activeBetType: "stew",
       candlesCount: 0, candleFound: false, candleHintShown: false, firstCandleLit: false, hasCandle: false, hasDiceSet: false, hasBrochure1: false, hasDiceRules: false,
       hasBrochure2: false, hasTape: false, hasEmptyCan: false,
@@ -3765,10 +3979,12 @@
       });
       playCardSound("shuffle");
       modal.classList.add("visible");
+      syncWatchTopBtnVisibility();
     }
 
     function closeLootModal() {
       document.getElementById("loot-center-modal").classList.remove("visible");
+      syncWatchTopBtnVisibility();
       updateBackpackBadge();
       if (!state.isWalking && state.currentScene === "ev_search_junk") {
         crossfadeToScene(resolveRoomSceneKey(state.logicalRoom), false);
@@ -3780,14 +3996,19 @@
       if (!hasActiveGameSession || gameStarting || isUiBusy()) return;
       if (document.getElementById("loot-center-modal")?.classList.contains("visible")) return;
       if (document.getElementById("brochure-modal")?.classList.contains("visible")) return;
+      if (window.TimeSystem && typeof window.TimeSystem.pause === "function") window.TimeSystem.pause("inventory");
+      if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(true);
       stopNpcSpeech();
       stopNpcRigOnly();
       renderInventoryGrid();
       document.getElementById("inventory-screen").classList.add("visible");
+      syncWatchTopBtnVisibility();
       playCardSound("click");
     }
     function closeInventoryScreen(skipNpcRestore = false) {
       document.getElementById("inventory-screen").classList.remove("visible");
+      if (window.TimeSystem && typeof window.TimeSystem.resume === "function") window.TimeSystem.resume("inventory");
+      syncWatchTopBtnVisibility();
       if (!skipNpcRestore && activeNpcContext && !isOverlayModalBlockingNpc()) {
         showNpcForContext(activeNpcContext);
       }
@@ -4001,6 +4222,13 @@
       const isBoxMode = ((payload.mode || "box") === "box");
       // Полная пауза основного файла и остановка речи (риг NPC в режиме матча оставляем живым)
       isOchkoModalOpen = true;
+      if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(true);
+      if (isMatchMode) {
+        if (window.TimeSystem && typeof window.TimeSystem.setSlowdown === "function") window.TimeSystem.setSlowdown(true, 0.25);
+      } else if (isBoxMode) {
+        if (window.TimeSystem && typeof window.TimeSystem.pause === "function") window.TimeSystem.pause("ochko_box");
+      }
+      syncWatchTopBtnVisibility();
       if (isMatchMode) {
         setNpcEmotion("neutral");
         if (wrap) {
@@ -4128,6 +4356,11 @@
       isOchkoModalOpen = false;
       ochkoMatchReady = false;
       pendingOchkoMessage = null;
+      if (window.TimeSystem) {
+        if (typeof window.TimeSystem.resume === "function") window.TimeSystem.resume("ochko_box");
+        if (typeof window.TimeSystem.setSlowdown === "function") window.TimeSystem.setSlowdown(false);
+      }
+      syncWatchTopBtnVisibility();
       if (typeof darkCanvas !== "undefined" && darkCanvas) darkCanvas.style.opacity = "";
       updateFlameVisibility();
       syncStaticLightingState();
@@ -4154,6 +4387,11 @@
       }
       isOchkoModalOpen = false;
       ochkoMatchReady = false;
+      if (window.TimeSystem) {
+        if (typeof window.TimeSystem.resume === "function") window.TimeSystem.resume("ochko_box");
+        if (typeof window.TimeSystem.setSlowdown === "function") window.TimeSystem.setSlowdown(false);
+      }
+      syncWatchTopBtnVisibility();
       if (typeof darkCanvas !== "undefined" && darkCanvas) darkCanvas.style.opacity = "";
       pendingOchkoMessage = null;
       ochkoIframeReady = false;
@@ -4642,6 +4880,9 @@
 
       state.activeDoorApt = null;
       state.inPeepholeDialog = false;
+      state.inGuard8Dialog = false;
+      clearGuard8Cards();
+      removeStoryCard("ask_rebel_password");
       removeStoryCard("play_dice_door");
       removeStoryCard("leave_door_view");
       setBackButtonTarget(null);
@@ -4870,9 +5111,12 @@
 
     async function walkToRoom(targetRoom, renderAfter = true) {
       if (state.isWalking) return;
+      if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
       clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
       resumeLightFromView();
-      state.activeDoorApt = null; state.inPeepholeDialog = false;
+      state.activeDoorApt = null; state.inPeepholeDialog = false; state.inGuard8Dialog = false;
+      clearGuard8Cards();
+      removeStoryCard("ask_rebel_password");
       removeStoryCard("play_dice_door"); removeStoryCard("leave_door_view");
       if (state.logicalRoom === targetRoom) {
         const sc = resolveRoomSceneKey(targetRoom);
@@ -4944,8 +5188,11 @@
     }
 
     async function playStairwellSequence(frames, renderAfter = true) {
+      if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
       clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
-      state.activeDoorApt = null; state.inPeepholeDialog = false;
+      state.activeDoorApt = null; state.inPeepholeDialog = false; state.inGuard8Dialog = false;
+      clearGuard8Cards();
+      removeStoryCard("ask_rebel_password");
       removeStoryCard("play_dice_door"); removeStoryCard("leave_door_view");
       state.isWalking = true;
       document.body.classList.add("is-walking");
@@ -5265,6 +5512,42 @@
       }
     }
 
+    function clearGuard8Cards() {
+      removeStoryCard("guard8_password");
+      removeStoryCard("guard8_search");
+      removeStoryCard("guard8_enter_29_30");
+      removeStoryCard("guard8_leave");
+    }
+
+    function exitGuard8Dialog(clearText = true, renderAfter = true) {
+      state.inGuard8Dialog = false;
+      state.activeDoorApt = null;
+      clearGuard8Cards();
+      hideNpc();
+      if (clearText) setEventText("");
+      if (renderAfter) renderUI(true);
+    }
+
+    async function startGuard8Encounter() {
+      if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
+      state.inGuard8Dialog = true;
+      state.activeDoorApt = "b2_guard_8";
+      clearGuard8Cards();
+      await showNpcForContext({ type: "hallway", npcId: "b2_slot_1796699405509", emotion: "angry", speechMode: "talk" });
+      const flags = (window.NpcNarrativeDB && typeof window.NpcNarrativeDB.getRunFlags === "function")
+        ? window.NpcNarrativeDB.getRunFlags()
+        : { hasResistancePassword: false, guard8Blocked: false };
+      const res = (window.NpcNarrativeDB && typeof window.NpcNarrativeDB.evaluateGuard8 === "function")
+        ? window.NpcNarrativeDB.evaluateGuard8("greet", { hasPassword: Boolean(flags.hasResistancePassword), hasPills: Boolean(state.hasAdminPills) })
+        : { text: "«Стоять! Дальше к 29–30 прохода нет. Кто такой и зачем к старшему лезешь? Карманы выворачивай к досмотру — или пароль называй.»" };
+      setEventText(res.text, { speaker: "ОХРАННИК СОПРОТИВЛЕНИЯ • 8 ЭТАЖ", speakerKind: "npc" });
+      playDoorNpcVoice(false, "angry");
+      addStoryCard("guard8_leave", true);
+      if (!flags.guard8Blocked) addStoryCard("guard8_search", true);
+      if (flags.hasResistancePassword) addStoryCard("guard8_password", true);
+      renderUI(true);
+    }
+
     const CARDS_DB = {
       check_switch: {
         sheet: 1, icon: 3, caption: "Включить свет",
@@ -5480,6 +5763,7 @@
       room_look_window: {
         sheet: 1, icon: 4, caption: "Посмотреть в окно",
         action: async () => {
+          if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
           if (state.logicalRoom !== "kitchen") await walkToRoom("kitchen", false);
           clearAutoReturn();
           pauseLightForView();
@@ -5636,6 +5920,7 @@
       room_peephole: {
         sheet: 3, icon: 15, caption: "Посмотреть в глазок",
         action: async () => {
+          if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
           const isGasMasks = state.gasMasksArrived && !state.gasMasksVisited;
           const someoneKnocking = state.isKnocking || !state.neighborVisited || isGasMasks;
           if (state.logicalRoom !== "entrance") {
@@ -5731,12 +6016,13 @@
         sheet: 5, icon: 6, caption: "Продолжить",
         action: async () => {
           state.gasMasksInApartment = false;
+          state.hasAdminPills = true;
           removeStoryCard("gasmask_finish_visit");
           hideNpc();
           if (window.MonsterRigPlayer && typeof window.MonsterRigPlayer.clearCache === "function") {
             window.MonsterRigPlayer.clearCache();
           }
-          setEventText("");
+          setEventText("Перед уходом старший в противогазе молча сунул тебе в карман бумажный блистер белых таблеток без маркировки: «Принимать по предписанию штаба ЧС. При отказе — изоляция».", { speaker: "ОПЕРАТИВНАЯ ГРУППА ГО", speakerKind: "narration" });
           renderUI(true);
         }
       },
@@ -5788,6 +6074,7 @@
           playSnd2("одежда", 0.9);
           await showActionCloseup("ev_dress", false, true);
           state.hasCoat = true;
+          if (window.HandsModule && typeof window.HandsModule.setOutfit === "function") window.HandsModule.setOutfit("coat");
           setEventText("");
           renderUI(true);
         }
@@ -5838,6 +6125,9 @@
           if (!ensureLightForMovement()) return;
           clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
           state.activeDoorApt = null;
+          state.inGuard8Dialog = false;
+          clearGuard8Cards();
+          removeStoryCard("ask_rebel_password");
           removeStoryCard("play_dice_door"); removeStoryCard("leave_door_view");
           state.isWalking = true;
           renderUI(false);
@@ -5883,11 +6173,79 @@
           openOchkoMatch(oppId);
         }
       },
+      ask_rebel_password: {
+        sheet: 3, icon: 4, caption: "Спросить про 9-этажку",
+        action: async () => {
+          if (window.NpcNarrativeDB && typeof window.NpcNarrativeDB.setRunFlag === "function") {
+            window.NpcNarrativeDB.setRunFlag("hasResistancePassword", true);
+          }
+          removeStoryCard("ask_rebel_password");
+          setNpcEmotion("neutral");
+          playDoorNpcVoice(false, "neutral");
+          const grantText = (window.NpcNarrativeDB && typeof window.NpcNarrativeDB.getPasswordGrantText === "function")
+            ? window.NpcNarrativeDB.getPasswordGrantText()
+            : "«Тише, слушай сюда. На восьмом этаже в девятиэтажке у 29–30 стоит наш человек. Если с порога начнёт шмонать или не пустит — скажи ему пароль: „Буран-13“. Своих он пропустит без лишних вопросов.»";
+          setEventText(grantText, { speaker: "ДЕМБЕЛЬ • КВ. 19", speakerKind: "npc" });
+          renderUI(true);
+        }
+      },
+      guard8_password: {
+        sheet: 3, icon: 4, caption: "Назвать пароль «Буран-13»",
+        action: async () => {
+          const res = (window.NpcNarrativeDB && typeof window.NpcNarrativeDB.evaluateGuard8 === "function")
+            ? window.NpcNarrativeDB.evaluateGuard8("password", { hasPassword: true })
+            : { passed: true, text: "«„Буран-13“? Значит, от парня из пятиэтажки. Ладно, проходи к старшему, только руки держи на виду.»" };
+          setNpcEmotion("neutral");
+          playDoorNpcVoice(false, "neutral");
+          setEventText(res.text, { speaker: "ОХРАННИК СОПРОТИВЛЕНИЯ • 8 ЭТАЖ", speakerKind: "npc" });
+          removeStoryCard("guard8_password");
+          removeStoryCard("guard8_search");
+          addStoryCard("guard8_enter_29_30", true);
+          renderUI(true);
+        }
+      },
+      guard8_search: {
+        sheet: 2, icon: 1, caption: "Дать осмотреть карманы",
+        action: async () => {
+          const res = (window.NpcNarrativeDB && typeof window.NpcNarrativeDB.evaluateGuard8 === "function")
+            ? window.NpcNarrativeDB.evaluateGuard8("search", { hasPills: Boolean(state.hasAdminPills) })
+            : { passed: !state.hasAdminPills, text: "" };
+          removeStoryCard("guard8_search");
+          if (res.passed) {
+            setNpcEmotion("neutral");
+            playDoorNpcVoice(false, "neutral");
+            setEventText(res.text, { speaker: "ОХРАННИК СОПРОТИВЛЕНИЯ • 8 ЭТАЖ", speakerKind: "npc" });
+            removeStoryCard("guard8_password");
+            addStoryCard("guard8_enter_29_30", true);
+          } else {
+            setNpcEmotion("angry");
+            playDoorNpcVoice(false, "angry");
+            setEventText(res.text, { speaker: "ОХРАННИК СОПРОТИВЛЕНИЯ • 8 ЭТАЖ", speakerKind: "npc" });
+          }
+          renderUI(true);
+        }
+      },
+      guard8_enter_29_30: {
+        sheet: 3, icon: 12, caption: "Пройти к кв. 29–30",
+        action: async () => {
+          exitGuard8Dialog(false, false);
+          if (CARDS_DB["b2_knock_29-30"] && typeof CARDS_DB["b2_knock_29-30"].action === "function") {
+            await CARDS_DB["b2_knock_29-30"].action();
+          }
+        }
+      },
+      guard8_leave: {
+        sheet: 5, icon: 6, caption: "Отойти назад",
+        action: async () => {
+          exitGuard8Dialog(true);
+        }
+      },
       leave_door_view: {
         sheet: 5, icon: 6, caption: "Отойти от двери",
         action: async () => {
           hideNpc();
           state.activeDoorApt = null;
+          removeStoryCard("ask_rebel_password");
           removeStoryCard("play_dice_door"); removeStoryCard("leave_door_view");
           removeStoryCard("take_granny_cans"); removeStoryCard("give_granny_water");
           if (state.needsFoodForDice) addStoryCard("go_take_stew", true);
@@ -6207,7 +6565,16 @@
       CARDS_DB[`knock_${apt}`] = {
         sheet: 3, icon: 12, caption: `Постучать в кв. ${apt}`,
         action: async () => {
+          if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
           const info = APT_DESCRIPTIONS[apt];
+          const timeState = window.TimeSystem ? window.TimeSystem.getState() : { day: 1, phase: "night" };
+          const enc = window.NpcNarrativeDB
+            ? window.NpcNarrativeDB.resolveEncounter(1, apt, timeState, {
+                grannyHelped: state.grannyHelped,
+                grannyCansFilled: state.grannyCansFilled,
+                hasGrannyCans: state.hasGrannyCans
+              })
+            : null;
           if (info && info.inhabited) preloadSceneKeysLazy([`door_${apt}_open`]);
           state.isWalking = true; renderUI(false);
           try {
@@ -6223,23 +6590,36 @@
             if (info.inhabited) {
               playDoorCreakSound();
               await crossfadeToScene(`door_${apt}_open`, false);
-              await showDoorNpc(apt);
+              await showDoorNpc(apt, enc);
             }
           } finally {
             state.isWalking = false;
           }
-          setEventText(info.text);
-          if (info.inhabited) playDoorNpcVoice(apt === 17, info.emotion || "neutral");
+
+          if (!info.inhabited) {
+            setEventText((enc && enc.closedText) || info.text);
+            setBackButtonTarget(resolveRoomSceneKey("landing"), "Отойти от двери");
+            return;
+          }
+
+          const speakerOpts = enc && enc.speaker ? { speaker: enc.speaker, speakerKind: "npc" } : undefined;
+          setEventText(enc ? enc.text : info.text, speakerOpts);
+          playDoorNpcVoice(Boolean(enc ? enc.isFemale : apt === 17), enc ? enc.emotion : (info.emotion || "neutral"));
 
           if (apt === 20) state.neighborVisited = true;
 
+          removeStoryCard("ask_rebel_password");
           if (info.type === "granny") {
             state.activeDoorApt = apt;
             removeStoryCard("play_dice_door"); addStoryCard("leave_door_view", true);
             if (!state.hasGrannyCans && !state.grannyHelped) addStoryCard("take_granny_cans", true);
             else if (state.hasGrannyCans && state.grannyCansFilled && !state.grannyHelped) {
               addStoryCard("give_granny_water", true);
-              setEventText("«Принёс водички! Дай Бог тебе здоровья, передавай бидоны!»");
+              setNpcEmotion("happy");
+              setEventText(
+                enc ? enc.text : "«Принёс водички! Дай Бог тебе здоровья, передавай бидоны!»",
+                speakerOpts
+              );
             }
             state.actOffset = 0; renderUI(true);
           } else if (info.type === "dice" || info.type === "dice_4") {
@@ -6250,6 +6630,9 @@
             state.activeDoorApt = apt;
             removeStoryCard("play_dice_door"); removeStoryCard("take_granny_cans"); removeStoryCard("give_granny_water");
             addStoryCard("leave_door_view", true);
+            if (apt === 19 && !window.NpcNarrativeDB?.getRunFlags?.().hasResistancePassword) {
+              addStoryCard("ask_rebel_password", true);
+            }
             state.actOffset = 0; renderUI(true);
           } else {
             setBackButtonTarget(resolveRoomSceneKey("landing"), "Отойти от двери");
@@ -6259,8 +6642,8 @@
     });
 
 
-    /* 12.0. ДВЕРИ 9-ЭТАЖНОГО ДОМА (18 ДВЕРЕЙ: ЗАКРЫТЫ 13-14 И 21-22, ОСТАЛЬНЫЕ 16 ОТКРЫТЫ) */
-    const B2_CLOSED_PAIRS = new Set(["13-14", "21-22"]);
+    /* 12.0. ДВЕРИ 9-ЭТАЖНОГО ДОМА (18 ДВЕРЕЙ: ЗАКРЫТЫ 13-14, 19-20 И 21-22, ОСТАЛЬНЫЕ 15 ОТКРЫТЫ) */
+    const B2_CLOSED_PAIRS = new Set(["13-14", "19-20", "21-22"]);
     const B2_DOOR_TEXTS = {
       "1-2": "«На первом этаже дует из подвала, мы уже все щели тряпками забили.»",
       "3-4": "«В вашем доме тоже света нет? Говорят, вся ветка встала.»",
@@ -6294,6 +6677,15 @@
       CARDS_DB[`b2_knock_${pair}`] = {
         sheet: 3, icon: 12, caption: `Кв. ${pair} (${sideLabel})`,
         action: async () => {
+          if (pair === "29-30" && !window.NpcNarrativeDB?.getRunFlags?.().guard8Passed) {
+            await startGuard8Encounter();
+            return;
+          }
+          if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
+          const timeState = window.TimeSystem ? window.TimeSystem.getState() : { day: 1, phase: "night" };
+          const enc = window.NpcNarrativeDB
+            ? window.NpcNarrativeDB.resolveEncounter(2, pair, timeState)
+            : null;
           if (!isClosed) preloadSceneKeysLazy([`b2_door_${pair}_open`]);
           state.isWalking = true; renderUI(false);
           try {
@@ -6308,20 +6700,23 @@
             if (!isClosed) {
               playDoorCreakSound();
               await crossfadeToScene(`b2_door_${pair}_open`, false);
-              await showBuilding2DoorNpc(pair);
+              await showBuilding2DoorNpc(pair, enc);
             }
           } finally {
             state.isWalking = false;
           }
-          setEventText(B2_DOOR_TEXTS[pair] || "");
-          if (!isClosed) playDoorNpcVoice(false, B2_DOOR_EMOTIONS[String(pair)] || "neutral");
           if (!isClosed) {
+            const speakerOpts = enc && enc.speaker ? { speaker: enc.speaker, speakerKind: "npc" } : undefined;
+            setEventText(enc ? enc.text : (B2_DOOR_TEXTS[pair] || ""), speakerOpts);
+            playDoorNpcVoice(Boolean(enc && enc.isFemale), (enc && enc.emotion) || B2_DOOR_EMOTIONS[String(pair)] || "neutral");
             state.activeDoorApt = `b2_${pair}`;
+            removeStoryCard("ask_rebel_password");
             removeStoryCard("play_dice_door"); removeStoryCard("take_granny_cans"); removeStoryCard("give_granny_water");
             addStoryCard("leave_door_view", true);
             state.actOffset = 0;
             renderUI(true);
           } else {
+            setEventText((enc && enc.closedText) || B2_DOOR_TEXTS[pair] || "");
             setBackButtonTarget(resolveRoomSceneKey("landing"), "Отойти от двери");
           }
         }
@@ -6408,6 +6803,7 @@
 
     function isNeighborCenterChoiceActive() {
       if (state.logicalRoom === "street_hub" && !state.isWalking) return true;
+      if (state.inGuard8Dialog) return true;
       if (state.inPeepholeDialog) return true;
       if (state.inGasMasksPeephole || state.gasMasksInApartment) return true;
       if (state.logicalRoom === "landing" && state.activeDoorApt) return true;
@@ -6418,6 +6814,10 @@
       const ids = [];
       if (state.logicalRoom === "street_hub") {
         ids.push("street_go_water", "street_go_building2");
+      } else if (state.inGuard8Dialog) {
+        ["guard8_password", "guard8_search", "guard8_enter_29_30", "guard8_leave"].forEach((id) => {
+          if (state.storyCardIds.includes(id) && !ids.includes(id)) ids.push(id);
+        });
       } else if (state.inGasMasksPeephole) {
         ["gasmask_open_door", "gasmask_refuse_door"].forEach((id) => {
           if (state.storyCardIds.includes(id) && !ids.includes(id)) ids.push(id);
@@ -6431,7 +6831,7 @@
         });
       } else if (state.logicalRoom === "landing" && state.activeDoorApt) {
         if (state.storyCardIds.includes("go_take_stew")) ids.push("go_take_stew");
-        ["play_dice_door", "take_granny_cans", "give_granny_water", "leave_door_view"].forEach((id) => {
+        ["ask_rebel_password", "play_dice_door", "take_granny_cans", "give_granny_water", "leave_door_view"].forEach((id) => {
           if (state.storyCardIds.includes(id) && !ids.includes(id)) ids.push(id);
         });
       }
@@ -6473,6 +6873,8 @@
         const apartmentExcluded = new Set([
           "play_dice_neighbor", "refuse_trade",
           "gasmask_open_door", "gasmask_refuse_door", "gasmask_finish_visit",
+          "ask_rebel_password",
+          "guard8_password", "guard8_search", "guard8_enter_29_30", "guard8_leave",
           "play_dice_door", "take_granny_cans", "give_granny_water", "leave_door_view"
         ]);
         state.storyCardIds.forEach((id) => {
@@ -7403,6 +7805,58 @@
       }
     }
 
+    if (window.HandsModule && typeof window.HandsModule.onWatchChange === "function") {
+      window.HandsModule.onWatchChange((arg) => {
+        const isRaised = (arg && typeof arg === "object") ? Boolean(arg.raised) : Boolean(arg);
+        const b = document.getElementById("watch-top-btn");
+        if (b) b.classList.toggle("active", isRaised);
+      });
+    }
+    if (window.TimeSystem && typeof window.TimeSystem.on === "function") {
+      window.TimeSystem.on("pause", () => {
+        syncWatchTopBtnVisibility();
+      });
+    }
+    if (typeof MutationObserver !== "undefined") {
+      let watchObsScheduled = false;
+      const scheduleWatchBtnSync = () => {
+        if (watchObsScheduled) return;
+        watchObsScheduled = true;
+        requestAnimationFrame(() => {
+          watchObsScheduled = false;
+          positionWatchTopBtn();
+          syncWatchTopBtnVisibility();
+        });
+      };
+      const watchedUiNodes = typeof WeakSet !== "undefined" ? new WeakSet() : null;
+      const WATCHED_UI_IDS = ["diary-btn", "settings-top-btn", "settings-modal", "diary-overlay", "diary-backdrop", "diary-modal"];
+      const uiAttrObs = new MutationObserver(scheduleWatchBtnSync);
+      const attachUiNodeObserver = (el) => {
+        if (!el || (watchedUiNodes && watchedUiNodes.has(el))) return;
+        if (watchedUiNodes) watchedUiNodes.add(el);
+        uiAttrObs.observe(el, { attributes: true, attributeFilter: ["class", "style"] });
+      };
+      const bindKnownUiNodeObservers = () => {
+        for (let i = 0; i < WATCHED_UI_IDS.length; i++) {
+          attachUiNodeObserver(document.getElementById(WATCHED_UI_IDS[i]));
+        }
+      };
+      bindKnownUiNodeObservers();
+
+      const stageChildObs = new MutationObserver(() => {
+        bindKnownUiNodeObservers();
+        scheduleWatchBtnSync();
+      });
+      if (stageEl) {
+        stageChildObs.observe(stageEl, { childList: true, subtree: false });
+      }
+      const bodyClassObs = new MutationObserver(scheduleWatchBtnSync);
+      if (document.body) {
+        bodyClassObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+      }
+    }
+    window.addEventListener("resize", positionWatchTopBtn, { passive: true });
+
     updateStageScale();
     applyBackgroundToSlot(slotA, "bedroom");
     updateFlameVisibility();
@@ -7411,6 +7865,7 @@
     syncStaticLightingState();
     syncFlameIntervalState();
     syncMenuTopBtnVisibility();
+    positionWatchTopBtn();
   </script>
 </body>
 </html>

@@ -1,10 +1,11 @@
 /* ============================================================================
- * KOLA PATHOGEN — hands_module.js (Этап 4)
- * Полностью автономный модуль рук от первого лица (1-в-1 по руки ред.html):
- *   - Рука со спичкой (спичка.png) + чирк по дуге сбоку (arc_side, 1500ms)
- *   - Рука со свечой (руки.png, crop 0..62%) + 2-ручный поджиг (side_smooth)
- *   - Кулак (руки.png, crop 47..100%) + 5-слойный 3D-стук (frantic, 4 удара)
- *   - Гибридный цикл (rAF только во время анимаций, 0% CPU в покое/меню/скрытии)
+ * KOLA PATHOGEN — hands_module.js
+ * Автономный модуль рук от первого лица:
+ *   - Рука со спичкой (robe / coat) + чирк по дуге сбоку (arc_side, 1500ms) + тушение с дымом
+ *   - Рука со свечой (robe / coat, crop 0..62%) + 2-ручный поджиг (side_smooth)
+ *   - Кулак (crop 47..100%) + 5-слойный 3D-стук (urgent, 4 удара)
+ *   - 3D-наручные часы (robe / coat): часовая и минутная стрелки + круглое стекло + блик
+ *   - Гибридный цикл (rAF только во время анимаций/часов, 0% CPU в покое/меню/скрытии)
  * ========================================================================== */
 (function () {
   "use strict";
@@ -13,25 +14,46 @@
   window.__KOLA_HANDS_MODULE_LOADED__ = true;
 
   /* --------------------------------------------------------------------------
-   * 0. ТОЧНЫЕ КАЛИБРОВКИ (НЕ ИЗМЕНЯТЬ!)
+   * 0. ТОЧНЫЕ КАЛИБРОВКИ (только robe и coat)
    * ------------------------------------------------------------------------ */
   const HAND_CALIBRATION = {
     "match": {
-      "x": 684, "y": 742, "scale": 0.96, "scaleX": 1, "scaleY": 1,
-      "rotZ": 0, "rotX": 0, "rotY": 0, "perspective": 900, "flipX": false,
-      "pivotX": 50, "pivotY": 75,
-      "crop": [0, 0, 100, 100],
-      "prop": { "x": 16, "y": -123, "scale": 1.16, "rotate": 13, "layer": "back", "clipBottom": 26 },
-      "light": { "offsetX": 6, "offsetY": 8, "radius": 134 },
-      "anim": { "preset": "arc_side", "durationMs": 1500 }
+      "robe": {
+        "x": 774, "y": 685, "scale": 0.66, "scaleX": 1, "scaleY": 1,
+        "rotZ": 0, "rotX": 0, "rotY": 0, "perspective": 900, "flipX": false,
+        "pivotX": 50, "pivotY": 75,
+        "crop": [0, 0, 100, 100],
+        "prop": { "x": 42, "y": -141, "scale": 1.49, "rotate": 13, "layer": "back", "clipBottom": 26 },
+        "light": { "offsetX": 6, "offsetY": 8, "radius": 134 },
+        "anim": { "preset": "arc_side", "durationMs": 1500 }
+      },
+      "coat": {
+        "x": 786, "y": 726, "scale": 0.9, "scaleX": 1, "scaleY": 1,
+        "rotZ": 0, "rotX": 0, "rotY": 0, "perspective": 900, "flipX": false,
+        "pivotX": 50, "pivotY": 75,
+        "crop": [0, 0, 100, 100],
+        "prop": { "x": 17, "y": -132, "scale": 1.13, "rotate": 13, "layer": "back", "clipBottom": 26 },
+        "light": { "offsetX": 6, "offsetY": 8, "radius": 134 },
+        "anim": { "preset": "arc_side", "durationMs": 1500 }
+      }
     },
     "candle": {
-      "x": 635, "y": 779, "scale": 1.01, "scaleX": 1, "scaleY": 1,
-      "rotZ": 1, "rotX": 0, "rotY": 0, "perspective": 900, "flipX": false,
-      "pivotX": 50, "pivotY": 78,
-      "crop": [0, 0, 62, 100],
-      "prop": { "x": 25, "y": -146, "scale": 1.01, "rotate": -1, "layer": "front", "clipBottom": 17 },
-      "light": { "offsetX": 0, "offsetY": 0, "radius": 218 }
+      "robe": {
+        "x": 679, "y": 777, "scale": 1.01, "scaleX": 1, "scaleY": 1,
+        "rotZ": 1, "rotX": 0, "rotY": 0, "perspective": 900, "flipX": false,
+        "pivotX": 50, "pivotY": 78,
+        "crop": [0, 0, 62, 100],
+        "prop": { "x": 25, "y": -146, "scale": 1.01, "rotate": -1, "layer": "front", "clipBottom": 17 },
+        "light": { "offsetX": 0, "offsetY": 0, "radius": 218 }
+      },
+      "coat": {
+        "x": 681, "y": 771, "scale": 1.01, "scaleX": 1, "scaleY": 1,
+        "rotZ": 1, "rotX": 0, "rotY": 0, "perspective": 900, "flipX": false,
+        "pivotX": 50, "pivotY": 78,
+        "crop": [0, 0, 62, 100],
+        "prop": { "x": 25, "y": -146, "scale": 1.01, "rotate": -1, "layer": "front", "clipBottom": 17 },
+        "light": { "offsetX": 0, "offsetY": 0, "radius": 218 }
+      }
     },
     "candleIgnite": {
       "preset": "side_smooth",
@@ -40,14 +62,60 @@
       "timing": { "approachMs": 650, "wickLitMs": 720, "holdMs": 420, "retractMs": 680 }
     },
     "knock": {
-      "preset": "frantic",
-      "count": 4, "hitMs": 160, "pauseMs": 20, "arcLift": 11,
+      "preset": "urgent",
+      "count": 4, "hitMs": 240, "pauseMs": 45, "arcLift": 16,
       "perspective": 820, "flipX": false, "pivotX": 50, "pivotY": 100,
       "crop": [47, 0, 100, 100],
       "poses": {
         "start":  { "x": 755, "y": 1220, "z": 0,   "scale": 1.18, "scaleX": 1,    "scaleY": 1,    "rotZ": -3, "rotX": -6, "rotY": 0 },
-        "windup": { "x": 633, "y": 570,  "z": 32,  "scale": 1.2,  "scaleX": 1,    "scaleY": 1,    "rotZ": -2, "rotX": -8, "rotY": 0 },
+        "windup": { "x": 671, "y": 568,  "z": 32,  "scale": 1.2,  "scaleX": 1,    "scaleY": 1,    "rotZ": -2, "rotX": -8, "rotY": 0 },
         "hit":    { "x": 644, "y": 573,  "z": -70, "scale": 1.12, "scaleX": 1.02, "scaleY": 0.98, "rotZ": 1,  "rotX": 12, "rotY": 0 }
+      }
+    },
+    "watch": {
+      "robe": {
+        "perspective": 950, "flipX": false, "pivotX": 55, "pivotY": 72,
+        "erasePartsCorner": true,
+        "cropHand": [10.5, 21.5, 100, 100],
+        "cropHour": [3.7, 8.2, 6.1, 20.6],
+        "cropMinute": [8.1, 4.2, 10.1, 20.4],
+        "cropGlass": [16, 4, 27.2, 23.4],
+        "dial": { "x": 58.64, "y": 48.99, "zeroAngle": 12 },
+        "hourHand": { "scale": 0.62, "offsetX": 0, "offsetY": 0, "pivotX": 49.3, "pivotY": 86.4 },
+        "minuteHand": { "scale": 0.56, "offsetX": 0, "offsetY": 0, "pivotX": 50.1, "pivotY": 88.6 },
+        "glass": { "scale": 0.96, "offsetX": 0, "offsetY": 0, "rotate": 0, "trimEdge": 0, "opacity": 100, "blendMode": "screen", "glareIntensity": 35, "handShadow": 45 },
+        "light": { "offsetX": 0, "offsetY": 0, "radius": 205 },
+        "poses": {
+          "hidden":  { "x": 1220, "y": 940, "z": -60, "scale": 1.75, "scaleX": 1, "scaleY": 1, "rotZ": 26, "rotX": 28,  "rotY": -34 },
+          "view":    { "x": 860,  "y": 545, "z": 45,  "scale": 1.95, "scaleX": 1, "scaleY": 1, "rotZ": 0,  "rotX": -6,  "rotY": -8  },
+          "closeup": { "x": 760,  "y": 470, "z": 145, "scale": 2.18, "scaleX": 1, "scaleY": 1, "rotZ": -4, "rotX": -10, "rotY": -3  }
+        }
+      },
+      "coat": {
+        "perspective": 950, "flipX": false, "pivotX": 55, "pivotY": 72,
+        "erasePartsCorner": true,
+        "cropHand": [19.5, 23.5, 100, 100],
+        "cropHour": [3.7, 8.2, 6.1, 20.6],
+        "cropMinute": [8.1, 4.2, 10.1, 20.4],
+        "cropGlass": [16, 4, 27.2, 23.4],
+        "dial": { "x": 64.2, "y": 54.81, "zeroAngle": 12 },
+        "hourHand": { "scale": 0.62, "offsetX": 0, "offsetY": 0, "pivotX": 49.3, "pivotY": 86.4 },
+        "minuteHand": { "scale": 0.56, "offsetX": 0, "offsetY": 0, "pivotX": 50.1, "pivotY": 88.6 },
+        "glass": { "scale": 0.96, "offsetX": 0, "offsetY": 0, "rotate": 0, "trimEdge": 0, "opacity": 100, "blendMode": "screen", "glareIntensity": 35, "handShadow": 45 },
+        "light": { "offsetX": 0, "offsetY": 0, "radius": 205 },
+        "poses": {
+          "hidden":  { "x": 1220, "y": 940, "z": -60, "scale": 1.75, "scaleX": 1, "scaleY": 1, "rotZ": 26, "rotX": 28,  "rotY": -34 },
+          "view":    { "x": 860,  "y": 545, "z": 45,  "scale": 1.95, "scaleX": 1, "scaleY": 1, "rotZ": 0,  "rotX": -6,  "rotY": -8  },
+          "closeup": { "x": 760,  "y": 470, "z": 145, "scale": 2.18, "scaleX": 1, "scaleY": 1, "rotZ": -4, "rotX": -10, "rotY": -3  }
+        }
+      },
+      "anim": {
+        "preset": "living_glance",
+        "raiseMs": 580,
+        "holdMs": 2400,
+        "lowerMs": 480,
+        "breathAmp": 50,
+        "mouseParallax": 55
       }
     }
   };
@@ -55,6 +123,8 @@
   const STAGE_W = 1280;
   const STAGE_H = 720;
   const KEROSENE_RADIUS_640 = 285;
+  const WATCH_BASE_WIDTH = 560;
+  const WATCH_MAX_CANVAS_W = 960;
 
   const HANDS_STORAGE_KEY = "kola_hands_settings_v1";
   const VALID_WALK_BOBS = ["off", "soft", "natural", "heavy"];
@@ -97,32 +167,80 @@
 
   const handsSettings = loadHandsSettings();
 
-  const MATCH_IMG_CANDIDATES = ["спичка.png", "Спичка.png", "руки/спичка.png", "руки/Спичка.png"];
-  const HANDS_SHEET_CANDIDATES = ["руки.png", "Руки.png", "руки/руки.png", "руки/Руки.png"];
+  const ASSET_CANDIDATES = {
+    match: {
+      robe: ["спичка 1.png", "спичка.png", "руки/спичка 1.png"],
+      coat: ["спичка 2.png", "руки/спичка 2.png", "спичка 1.png", "спичка.png"]
+    },
+    candle: {
+      robe: ["свеча 1.png", "руки.png", "руки/свеча 1.png"],
+      coat: ["свеча 2.png", "руки/свеча 2.png", "свеча 1.png", "руки.png"]
+    },
+    knock: ["свеча 2.png", "руки/свеча 2.png", "руки.png", "руки/руки.png"],
+    watch: {
+      robe: ["часы 1.png", "руки/часы 1.png", "часы 1.jpeg", "часы 1.jpg"],
+      coat: ["часы 2.png", "руки/часы 2.png", "часы 2.jpeg", "часы 2.jpg", "часы 1.png"]
+    }
+  };
 
-  const FRANTIC_SPEC = {
-    depthBoost: 1.20,
+  const URGENT_SPEC = {
+    depthBoost: 1.06,
     strikeFrac: 0.46,
-    contactFrac: 0.12,
-    retractKeep: 0.80,
-    squashAmp: 0.042,
-    reboundZ: 18,
-    impactPx: 6.4,
-    parallaxZoom: 0.024,
-    blurMax: 1.9,
-    darkHit: 0.80
+    contactFrac: 0.11,
+    retractKeep: 0.82,
+    squashAmp: 0.030,
+    reboundZ: 14,
+    impactPx: 4.2,
+    parallaxZoom: 0.016,
+    blurMax: 1.4,
+    darkHit: 0.85
   };
 
   /* --------------------------------------------------------------------------
-   * 1. СОСТОЯНИЕ МОДУЛЯ И РЕСУРСЫ
+   * 1. СОСТОЯНИЕ МОДУЛЯ, ДЕДУПЛИКАЦИЯ ЗАГРУЗОК И РЕСУРСЫ
    * ------------------------------------------------------------------------ */
   let isInitialized = false;
   let preloadPromise = null;
+  let currentOutfit = "robe"; // "robe" | "coat"
+
+  const loadedImageByUrl = new Map();
+  const failedUrlSet = new Set();
 
   const croppedAssets = {
-    match: { url: "", canvas: null, ready: false },
-    candle: { url: "", canvas: null, ready: false },
+    match: {
+      robe: { url: "", canvas: null, ready: false },
+      coat: { url: "", canvas: null, ready: false }
+    },
+    candle: {
+      robe: { url: "", canvas: null, ready: false },
+      coat: { url: "", canvas: null, ready: false }
+    },
     knock: { url: "", canvas: null, ready: false }
+  };
+
+  const watchAssets = {
+    robe: {
+      ready: false,
+      sheetW: 2720,
+      sheetH: 1530,
+      handCanvas: null,
+      hourCanvas: null,
+      minuteCanvas: null,
+      hourShadowCanvas: null,
+      minuteShadowCanvas: null,
+      glassCanvas: null
+    },
+    coat: {
+      ready: false,
+      sheetW: 2720,
+      sheetH: 1530,
+      handCanvas: null,
+      hourCanvas: null,
+      minuteCanvas: null,
+      hourShadowCanvas: null,
+      minuteShadowCanvas: null,
+      glassCanvas: null
+    }
   };
 
   // DOM-ссылки
@@ -149,6 +267,14 @@
   let igniterImgEl = null;
   let igniterFallbackCanvas = null;
 
+  // DOM-ссылки наручных часов (отдельный слой z-index: 6)
+  let watchLayerEl = null;
+  let watchPerspEl = null;
+  let watchRigEl = null;
+  let watchWrapEl = null;
+  let watchCanvasEl = null;
+  let watchCanvasCtx = null;
+
   // Текущее состояние отрисовки
   const state = {
     mode: "none", // "match" | "candle" | "kerosene" | "none" | "intro"
@@ -167,7 +293,7 @@
   const lightState = {
     x1280: 640,
     y1280: 360,
-    radius640: HAND_CALIBRATION.match.light.radius,
+    radius640: HAND_CALIBRATION.match.robe.light.radius,
     igniteScale: 1,
     active: false
   };
@@ -179,6 +305,18 @@
   let rafId = null;
   let fallbackIntervalId = null;
 
+  // Состояние часов
+  let watchState = "hidden"; // "hidden" | "raising" | "held" | "lowering" | "cycle"
+  let watchAnimStart = 0;
+  let watchRaiseProgress = 0;
+  let watchFromProgress = 0;
+  let manualWatchMinutes = null;
+  let watchMouseNormX = 0;
+  let watchMouseNormY = 0;
+  let watchSmoothMouseX = 0;
+  let watchSmoothMouseY = 0;
+  const watchChangeListeners = new Set();
+
   // Состояние плавного покачивания руки при ходьбе
   let isWalkingNow = false;
   let walkBlend = 0;
@@ -186,7 +324,7 @@
   let walkObserver = null;
 
   /* --------------------------------------------------------------------------
-   * 2. МАТЕМАТИКА И 1-В-1 РЕНДЕР ПРОПОВ ИЗ руки ред.html
+   * 2. МАТЕМАТИКА И 1-В-1 РЕНДЕР ПРОПОВ
    * ------------------------------------------------------------------------ */
   function lerp(a, b, t) { return a + (b - a) * t; }
   function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
@@ -199,6 +337,24 @@
   function easeInOutCubic(t) {
     t = clamp01(t);
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+  function easeOutBack(t, c1) {
+    t = clamp01(t);
+    const k = c1 !== undefined ? c1 : 1.70158;
+    const c3 = k + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + k * Math.pow(t - 1, 2);
+  }
+
+  function getMatchCalib(outfit) {
+    return HAND_CALIBRATION.match[outfit || currentOutfit] || HAND_CALIBRATION.match.robe;
+  }
+
+  function getCandleCalib(outfit) {
+    return HAND_CALIBRATION.candle[outfit || currentOutfit] || HAND_CALIBRATION.candle.robe;
+  }
+
+  function getWatchCalib(outfit) {
+    return HAND_CALIBRATION.watch[outfit || currentOutfit] || HAND_CALIBRATION.watch.robe;
   }
 
   function drawRealisticFlame(ctx, x, y, scale, t) {
@@ -390,6 +546,15 @@
         display: none;
       }
 
+      #hands-watch-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+        overflow: hidden;
+        display: none;
+      }
+
       .hands-rig-persp {
         position: absolute;
         left: 0;
@@ -431,6 +596,17 @@
         display: block;
       }
 
+      #hands-watch-canvas {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+        z-index: 2;
+      }
+
       .hands-prop-holder {
         position: absolute;
         left: 50%;
@@ -466,7 +642,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 4. ПОСТРОЕНИЕ DOM-СЛОЁВ ВНУТРИ #stage-16x9 (ДО #darkness-canvas)
+   * 4. ПОСТРОЕНИЕ DOM-СЛОЁВ ВНУТРИ #stage-16x9
    * ------------------------------------------------------------------------ */
   function createRigMarkup(prefix) {
     const persp = document.createElement("div");
@@ -544,23 +720,103 @@
     overlayLayerEl.appendChild(primaryPerspEl);
     overlayLayerEl.appendChild(igniterPerspEl);
 
+    // Отдельный слой часов (z-index: 6, поверх #darkness-canvas, под #vignette и HUD)
+    watchLayerEl = document.createElement("div");
+    watchLayerEl.id = "hands-watch-layer";
+
+    watchPerspEl = document.createElement("div");
+    watchPerspEl.id = "hands-watch-persp";
+    watchPerspEl.className = "hands-rig-persp";
+
+    watchRigEl = document.createElement("div");
+    watchRigEl.id = "hands-watch-rig";
+    watchRigEl.className = "hands-rig-container";
+
+    watchWrapEl = document.createElement("div");
+    watchWrapEl.id = "hands-watch-wrap";
+    watchWrapEl.className = "hand-visual-wrap";
+
+    watchCanvasEl = document.createElement("canvas");
+    watchCanvasEl.id = "hands-watch-canvas";
+    watchCanvasEl.width = WATCH_BASE_WIDTH;
+    watchCanvasEl.height = 315;
+    watchCanvasCtx = watchCanvasEl.getContext("2d");
+
+    watchWrapEl.appendChild(watchCanvasEl);
+    watchRigEl.appendChild(watchWrapEl);
+    watchPerspEl.appendChild(watchRigEl);
+    watchLayerEl.appendChild(watchPerspEl);
+
     if (darknessCanvas && darknessCanvas.parentNode === stageEl) {
       stageEl.insertBefore(knockShadowCanvas, darknessCanvas);
       stageEl.insertBefore(overlayLayerEl, darknessCanvas);
+      if (darknessCanvas.nextSibling) {
+        stageEl.insertBefore(watchLayerEl, darknessCanvas.nextSibling);
+      } else {
+        stageEl.appendChild(watchLayerEl);
+      }
     } else {
       stageEl.appendChild(knockShadowCanvas);
       stageEl.appendChild(overlayLayerEl);
+      stageEl.appendChild(watchLayerEl);
     }
 
     if (document.body) {
       document.body.classList.add("hands-module-active");
     }
+
+    // Параллакс мыши для поднятых часов
+    window.addEventListener("pointermove", (e) => {
+      if (watchState === "hidden" || !stageEl) return;
+      const rect = stageEl.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return;
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      watchMouseNormX = Math.max(-1, Math.min(1, nx));
+      watchMouseNormY = Math.max(-1, Math.min(1, ny));
+    }, { passive: true });
+
+    window.addEventListener("pointerleave", () => {
+      watchMouseNormX = 0;
+      watchMouseNormY = 0;
+    }, { passive: true });
+
     return true;
   }
 
   /* --------------------------------------------------------------------------
-   * 5. ЗАГРУЗКА И ТОЧНАЯ ОБРЕЗКА ПРОЗРАЧНЫХ PNG ПО crop: [x1, y1, x2, y2]
+   * 5. ДЕДУПЛИЦИРОВАННАЯ ЗАГРУЗКА PNG/JPEG, BFS FLOOD-FILL И НАРЕЗКА ЧАСОВ
    * ------------------------------------------------------------------------ */
+  function loadSingleUrlDedup(rawPath) {
+    const url = encodeURI(rawPath);
+    if (failedUrlSet.has(url)) {
+      return Promise.resolve(null);
+    }
+    if (loadedImageByUrl.has(url)) {
+      return loadedImageByUrl.get(url);
+    }
+    const p = new Promise((resolve) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        const done = () => resolve({ img, url });
+        if (typeof img.decode === "function") {
+          img.decode().then(done).catch(done);
+        } else {
+          done();
+        }
+      };
+      img.onerror = () => {
+        failedUrlSet.add(url);
+        loadedImageByUrl.delete(url);
+        resolve(null);
+      };
+      img.src = url;
+    });
+    loadedImageByUrl.set(url, p);
+    return p;
+  }
+
   function loadFirstValidImage(candidates) {
     return new Promise((resolve) => {
       let idx = 0;
@@ -569,22 +825,119 @@
           resolve(null);
           return;
         }
-        const url = encodeURI(candidates[idx++]);
-        const img = new Image();
-        img.decoding = "async";
-        img.onload = () => {
-          const done = () => resolve({ img, url });
-          if (typeof img.decode === "function") {
-            img.decode().then(done).catch(done);
+        loadSingleUrlDedup(candidates[idx++]).then((res) => {
+          if (res && res.img) {
+            resolve(res);
           } else {
-            done();
+            tryNext();
           }
-        };
-        img.onerror = tryNext;
-        img.src = url;
+        });
       }
       tryNext();
     });
+  }
+
+  /**
+   * Удаляет только внешний белый фон через BFS flood-fill строго от границ изображения.
+   * Если углы уже прозрачные (alpha < 10) — оригинальный альфа-канал PNG не трогается.
+   */
+  function removeOuterWhiteBgBFS(canvas) {
+    const w = canvas.width;
+    const h = canvas.height;
+    if (w < 2 || h < 2) return;
+    const ctx = canvas.getContext("2d");
+    let imgData;
+    try {
+      imgData = ctx.getImageData(0, 0, w, h);
+    } catch (_) {
+      return;
+    }
+    const d = imgData.data;
+
+    const corners = [
+      0,
+      (w - 1) * 4,
+      (h - 1) * w * 4,
+      ((h - 1) * w + (w - 1)) * 4
+    ];
+
+    let whiteCorners = 0;
+    for (let i = 0; i < corners.length; i++) {
+      const off = corners[i];
+      const a = d[off + 3];
+      if (a < 10) return; // Уже прозрачный PNG — не трогаем
+      const minRgb = Math.min(d[off], d[off + 1], d[off + 2]);
+      if (a >= 240 && minRgb >= 232) {
+        whiteCorners++;
+      }
+    }
+    if (whiteCorners === 0) return;
+
+    const tol = 28;
+    const minWhite = 255 - tol;
+    const total = w * h;
+    const visited = new Uint8Array(total);
+    const removed = new Uint8Array(total);
+    const queue = new Int32Array(total);
+    let head = 0;
+    let tail = 0;
+
+    function isBorderWhite(pxIdx) {
+      const off = pxIdx * 4;
+      const a = d[off + 3];
+      if (a < 10) return true;
+      return d[off] >= minWhite && d[off + 1] >= minWhite && d[off + 2] >= minWhite;
+    }
+
+    function enqueue(pxIdx) {
+      if (visited[pxIdx]) return;
+      if (!isBorderWhite(pxIdx)) return;
+      visited[pxIdx] = 1;
+      queue[tail++] = pxIdx;
+    }
+
+    for (let x = 0; x < w; x++) {
+      enqueue(x);
+      enqueue((h - 1) * w + x);
+    }
+    for (let y = 1; y < h - 1; y++) {
+      enqueue(y * w);
+      enqueue(y * w + (w - 1));
+    }
+
+    while (head < tail) {
+      const cur = queue[head++];
+      removed[cur] = 1;
+      d[cur * 4 + 3] = 0;
+
+      const cx = cur % w;
+      const cy = (cur - cx) / w;
+      if (cx > 0) enqueue(cur - 1);
+      if (cx < w - 1) enqueue(cur + 1);
+      if (cy > 0) enqueue(cur - w);
+      if (cy < h - 1) enqueue(cur + w);
+    }
+
+    // Мягкое 1px сглаживание на границе между удалённым белым фоном и контуром
+    const softMin = minWhite - 22;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const idx = y * w + x;
+        if (removed[idx]) continue;
+        if (removed[idx - 1] || removed[idx + 1] || removed[idx - w] || removed[idx + w]) {
+          const off = idx * 4;
+          const minC = Math.min(d[off], d[off + 1], d[off + 2]);
+          if (minC > softMin) {
+            const k = clamp01((minWhite - minC) / Math.max(1, minWhite - softMin));
+            d[off + 3] = Math.round(d[off + 3] * k);
+          }
+        }
+      }
+    }
+
+    try {
+      ctx.putImageData(imgData, 0, 0);
+    } catch (_) {}
   }
 
   function buildCroppedAsset(loaded, cropArr) {
@@ -594,10 +947,6 @@
     const y1 = Math.max(0, Math.min(99, cropArr[1]));
     const x2 = Math.max(x1 + 1, Math.min(100, cropArr[2]));
     const y2 = Math.max(y1 + 1, Math.min(100, cropArr[3]));
-
-    if (x1 === 0 && y1 === 0 && x2 === 100 && y2 === 100) {
-      return { url: loaded.url, canvas: null, ready: true };
-    }
 
     const sx = Math.round((x1 / 100) * img.naturalWidth);
     const sy = Math.round((y1 / 100) * img.naturalHeight);
@@ -609,18 +958,115 @@
     c.height = sh;
     const ctx = c.getContext("2d");
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    removeOuterWhiteBgBFS(c);
 
     try {
       const dataUrl = c.toDataURL("image/png");
       return { url: dataUrl, canvas: null, ready: true };
     } catch (_) {
-      // Фолбэк для file:// при строгом CORS: храним готовый offscreen canvas
       return { url: "", canvas: c, ready: true };
     }
   }
 
-  function applyAssetToSlot(slotKey, imgEl, wrapEl, isIgniter) {
-    const asset = croppedAssets[slotKey];
+  function bakeShadowCanvas(srcCanvas) {
+    if (!srcCanvas) return null;
+    const sc = document.createElement("canvas");
+    sc.width = srcCanvas.width;
+    sc.height = srcCanvas.height;
+    const sCtx = sc.getContext("2d");
+    sCtx.drawImage(srcCanvas, 0, 0);
+    sCtx.globalCompositeOperation = "source-in";
+    sCtx.fillStyle = "#000000";
+    sCtx.fillRect(0, 0, sc.width, sc.height);
+    sCtx.globalCompositeOperation = "source-over";
+    return sc;
+  }
+
+  function sliceWatchSheet(loaded, wCfg) {
+    if (!loaded || !loaded.img) {
+      return {
+        ready: false,
+        sheetW: 2720,
+        sheetH: 1530,
+        handCanvas: null,
+        hourCanvas: null,
+        minuteCanvas: null,
+        hourShadowCanvas: null,
+        minuteShadowCanvas: null,
+        glassCanvas: null
+      };
+    }
+
+    const img = loaded.img;
+    const sheetW = img.naturalWidth;
+    const sheetH = img.naturalHeight;
+
+    // Если исходный лист JPG/белый фон — очищаем один раз целиком через BFS от границ
+    const fullCanvas = document.createElement("canvas");
+    fullCanvas.width = sheetW;
+    fullCanvas.height = sheetH;
+    const fullCtx = fullCanvas.getContext("2d");
+    fullCtx.drawImage(img, 0, 0);
+    removeOuterWhiteBgBFS(fullCanvas);
+
+    function cutRect(cropArr) {
+      const x1 = Math.max(0, Math.min(99.5, cropArr[0]));
+      const y1 = Math.max(0, Math.min(99.5, cropArr[1]));
+      const x2 = Math.max(x1 + 0.5, Math.min(100, cropArr[2]));
+      const y2 = Math.max(y1 + 0.5, Math.min(100, cropArr[3]));
+      const sx = Math.round((x1 / 100) * sheetW);
+      const sy = Math.round((y1 / 100) * sheetH);
+      const sw = Math.max(2, Math.round(((x2 - x1) / 100) * sheetW));
+      const sh = Math.max(2, Math.round(((y2 - y1) / 100) * sheetH));
+      const c = document.createElement("canvas");
+      c.width = sw;
+      c.height = sh;
+      c.getContext("2d").drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+      return { canvas: c, sx, sy, sw, sh };
+    }
+
+    const handRes = cutRect(wCfg.cropHand);
+    const hourRes = cutRect(wCfg.cropHour);
+    const minRes = cutRect(wCfg.cropMinute);
+    const glassRes = cutRect(wCfg.cropGlass);
+
+    if (wCfg.erasePartsCorner) {
+      const hCtx = handRes.canvas.getContext("2d");
+      const pad = 4;
+      const parts = [hourRes, minRes, glassRes];
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        const rx = p.sx - handRes.sx - pad;
+        const ry = p.sy - handRes.sy - pad;
+        const rw = p.sw + pad * 2;
+        const rh = p.sh + pad * 2;
+        if (rx + rw > 0 && ry + rh > 0 && rx < handRes.sw && ry < handRes.sh) {
+          hCtx.clearRect(rx, ry, rw, rh);
+        }
+      }
+    }
+
+    return {
+      ready: true,
+      sheetW,
+      sheetH,
+      handCanvas: handRes.canvas,
+      hourCanvas: hourRes.canvas,
+      minuteCanvas: minRes.canvas,
+      hourShadowCanvas: bakeShadowCanvas(hourRes.canvas),
+      minuteShadowCanvas: bakeShadowCanvas(minRes.canvas),
+      glassCanvas: glassRes.canvas
+    };
+  }
+
+  function getCroppedSlot(type, outfit) {
+    if (type === "knock") return croppedAssets.knock;
+    const o = outfit || currentOutfit;
+    return (croppedAssets[type] && croppedAssets[type][o]) || (croppedAssets[type] && croppedAssets[type].robe) || null;
+  }
+
+  function applyAssetToSlot(type, outfit, imgEl, wrapEl, isIgniter) {
+    const asset = getCroppedSlot(type, outfit);
     let fbCanvas = isIgniter ? igniterFallbackCanvas : primaryFallbackCanvas;
 
     if (!asset || !asset.ready) {
@@ -654,39 +1100,50 @@
   function preloadAssets() {
     if (preloadPromise) return preloadPromise;
     preloadPromise = Promise.all([
-      loadFirstValidImage(MATCH_IMG_CANDIDATES),
-      loadFirstValidImage(HANDS_SHEET_CANDIDATES)
-    ]).then(([matchLoaded, handsLoaded]) => {
-      croppedAssets.match = buildCroppedAsset(matchLoaded, HAND_CALIBRATION.match.crop);
-      croppedAssets.candle = buildCroppedAsset(handsLoaded, HAND_CALIBRATION.candle.crop);
-      croppedAssets.knock = buildCroppedAsset(handsLoaded, HAND_CALIBRATION.knock.crop);
+      loadFirstValidImage(ASSET_CANDIDATES.match.robe),
+      loadFirstValidImage(ASSET_CANDIDATES.match.coat),
+      loadFirstValidImage(ASSET_CANDIDATES.candle.robe),
+      loadFirstValidImage(ASSET_CANDIDATES.candle.coat),
+      loadFirstValidImage(ASSET_CANDIDATES.knock),
+      loadFirstValidImage(ASSET_CANDIDATES.watch.robe),
+      loadFirstValidImage(ASSET_CANDIDATES.watch.coat)
+    ]).then(([mRobe, mCoat, cRobe, cCoat, knockImg, wRobe, wCoat]) => {
+      croppedAssets.match.robe = buildCroppedAsset(mRobe, HAND_CALIBRATION.match.robe.crop);
+      croppedAssets.match.coat = buildCroppedAsset(mCoat, HAND_CALIBRATION.match.coat.crop);
+      croppedAssets.candle.robe = buildCroppedAsset(cRobe, HAND_CALIBRATION.candle.robe.crop);
+      croppedAssets.candle.coat = buildCroppedAsset(cCoat, HAND_CALIBRATION.candle.coat.crop);
+      croppedAssets.knock = buildCroppedAsset(knockImg, HAND_CALIBRATION.knock.crop);
 
-      // Обновляем отображение, если руки уже активны
+      watchAssets.robe = sliceWatchSheet(wRobe, HAND_CALIBRATION.watch.robe);
+      watchAssets.coat = sliceWatchSheet(wCoat, HAND_CALIBRATION.watch.coat);
+
       state.activePrimaryAssetKey = "";
       state.activeIgniterAssetReady = false;
-      if (state.visible || (activeAnim && activeAnim.type === "knock")) {
+      if (state.visible || (activeAnim && activeAnim.type === "knock") || watchState !== "hidden") {
         renderCurrentFrame(performance.now());
       }
       return {
-        match: croppedAssets.match.ready,
-        candle: croppedAssets.candle.ready,
-        knock: croppedAssets.knock.ready
+        match: croppedAssets.match.robe.ready || croppedAssets.match.coat.ready,
+        candle: croppedAssets.candle.robe.ready || croppedAssets.candle.coat.ready,
+        knock: croppedAssets.knock.ready,
+        watch: watchAssets.robe.ready || watchAssets.coat.ready
       };
     });
     return preloadPromise;
   }
 
   /* --------------------------------------------------------------------------
-   * 6. ТРАНСФОРМЫ РИГА И ПРОЕКЦИЯ ТОЧКИ ПЛАМЕНИ (1-В-1 С руки ред.html)
+   * 6. ТРАНСФОРМЫ РИГА И ПРОЕКЦИЯ ТОЧКИ ПЛАМЕНИ
    * ------------------------------------------------------------------------ */
-  function applyRigTransform(perspEl, rigEl, propHolderEl, opts) {
+  function applyRigTransform(perspEl, rigEl, wrapEl, propHolderEl, opts) {
+    const w = opts.boxW || 360;
+    const h = opts.boxH || 360;
+
     perspEl.style.left = `${opts.x.toFixed(1)}px`;
     perspEl.style.top = `${opts.y.toFixed(1)}px`;
     perspEl.style.perspective = opts.useScenePerspective ? "none" : `${opts.perspective}px`;
     perspEl.style.transformStyle = opts.useScenePerspective ? "preserve-3d" : "flat";
 
-    const w = 360;
-    const h = 360;
     const pivPxX = (opts.pivotX / 100) * w;
     const pivPxY = (opts.pivotY / 100) * h;
 
@@ -695,6 +1152,11 @@
     rigEl.style.width = `${w}px`;
     rigEl.style.height = `${h}px`;
     rigEl.style.transformOrigin = `${opts.pivotX}% ${opts.pivotY}%`;
+
+    if (wrapEl) {
+      wrapEl.style.width = `${w}px`;
+      wrapEl.style.height = `${h}px`;
+    }
 
     const sx = opts.scale * opts.scaleX * (opts.flipX ? -1 : 1);
     const sy = opts.scale * opts.scaleY;
@@ -771,8 +1233,8 @@
   }
 
   function computeExactCandleTouchPivot(burnProgress) {
-    const c = HAND_CALIBRATION.candle;
-    const m = HAND_CALIBRATION.match;
+    const c = getCandleCalib();
+    const m = getMatchCalib();
     const ci = HAND_CALIBRATION.candleIgnite;
     const p = clamp01(burnProgress);
 
@@ -813,6 +1275,7 @@
       state.visible &&
       (state.mode === "match" || state.mode === "candle") &&
       !activeAnim &&
+      watchState === "hidden" &&
       !isUiPaused()
     );
   }
@@ -832,6 +1295,9 @@
     };
   }
 
+  /* --------------------------------------------------------------------------
+   * 7. АНИМАЦИИ: СПИЧКА / ТУШЕНИЕ / СВЕЧА / СТУК (URGENT) / 3D-ЧАСЫ
+   * ------------------------------------------------------------------------ */
   function evalMatchExtinguishAnim(now) {
     const a = activeAnim;
     const shakeMs = 260;
@@ -858,20 +1324,9 @@
     const smokeProgress = clamp01(elapsed / 400);
     const done = elapsed >= totalMs;
 
-    return {
-      dx,
-      dy,
-      dRotZ,
-      flameScale,
-      igniteLightScale,
-      smokeProgress,
-      done
-    };
+    return { dx, dy, dRotZ, flameScale, igniteLightScale, smokeProgress, done };
   }
 
-  /* --------------------------------------------------------------------------
-   * 7. 3 АНИМАЦИИ (MATCH arc_side / CANDLE side_smooth / KNOCK frantic)
-   * ------------------------------------------------------------------------ */
   function evalMatchAnim(now) {
     const a = activeAnim;
     const duration = Math.max(120, a.duration);
@@ -879,7 +1334,6 @@
     let dx = 0, dy = 0, dRotZ = 0, dRotX = 0, dRotY = 0, dScale = 1;
     let flameScale = 1, igniteLightScale = 1;
 
-    // Точный пресет arc_side из руки ред.html
     if (p < 0.42) {
       const k = p / 0.42;
       const e = easeInOutCubic(k);
@@ -928,7 +1382,6 @@
     const touchX = exactTouch.x;
     const touchY = exactTouch.y;
 
-    // Точный пресет side_smooth из руки ред.html с аналитическим попаданием в фитиль
     if (elapsed < approachMs) {
       const k = clamp01(elapsed / approachMs);
       const e = easeInOutCubic(k);
@@ -986,7 +1439,7 @@
     const pStart = kCfg.poses.start;
     const pWind = kCfg.poses.windup;
     const pHit = kCfg.poses.hit;
-    const spec = FRANTIC_SPEC;
+    const spec = URGENT_SPEC;
     const arcLift = Math.max(0, Math.min(45, kCfg.arcLift));
 
     const enterMs = 240;
@@ -1046,7 +1499,6 @@
     };
     const startPoseZ = { ...pStart, translateZ: pStart.z || 0 };
 
-    // Отдача двери/камеры на 120мс после каждого удара
     let doorShakeX = 0, doorShakeY = 0, doorImpactPulse = 0;
     for (let i = 0; i < segments.length; i++) {
       const dtImpact = elapsed - segments[i].strikeEndAbs;
@@ -1237,7 +1689,387 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 8. ОЧИСТКА СТУКА И ГЛАВНЫЙ КАДР РЕНДЕРА
+   * 8. НАРУЧНЫЕ ЧАСЫ (6-СЛОЙНЫЙ КОМПОЗИТ БЕЗ CSS-ФИЛЬТРОВ В 60FPS + LIVING_GLANCE)
+   * ------------------------------------------------------------------------ */
+  function notifyWatchChange() {
+    const payload = {
+      state: watchState,
+      visible: watchState !== "hidden",
+      raised: watchState === "raising" || watchState === "held" || watchState === "cycle"
+    };
+    const snapshot = Array.from(watchChangeListeners);
+    for (let i = 0; i < snapshot.length; i++) {
+      try { snapshot[i](payload); } catch (_) {}
+    }
+  }
+
+  function setWatchStateInternal(nextState) {
+    if (watchState === nextState) return;
+    watchState = nextState;
+    notifyWatchChange();
+  }
+
+  function getWatchFloatMinutes() {
+    if (manualWatchMinutes !== null && Number.isFinite(manualWatchMinutes)) {
+      return manualWatchMinutes;
+    }
+    if (window.TimeSystem && typeof window.TimeSystem.getFloatMinutes === "function") {
+      const m = window.TimeSystem.getFloatMinutes();
+      if (Number.isFinite(m)) return m;
+    }
+    return 210; // 03:30 fallback
+  }
+
+  function getWatchBoxDims(wCfg, wAsset) {
+    let aspect = 0.52;
+    if (wAsset && wAsset.handCanvas && wAsset.handCanvas.width > 0) {
+      aspect = wAsset.handCanvas.height / wAsset.handCanvas.width;
+    } else {
+      const ch = wCfg.cropHand;
+      const sw = Math.max(1, (ch[2] - ch[0]) * 27.2);
+      const sh = Math.max(1, (ch[3] - ch[1]) * 15.3);
+      aspect = sh / sw;
+    }
+    const w = WATCH_BASE_WIDTH;
+    const h = Math.max(140, Math.round(w * aspect));
+    return { w, h };
+  }
+
+  function renderWatchComposite(wCfg, wAsset, glareShift) {
+    if (!watchCanvasEl || !watchCanvasCtx) return;
+    const dims = getWatchBoxDims(wCfg, wAsset);
+    const hasSprite = Boolean(wAsset && wAsset.ready && wAsset.handCanvas);
+
+    const targetW = hasSprite ? Math.min(WATCH_MAX_CANVAS_W, wAsset.handCanvas.width) : dims.w;
+    const targetH = hasSprite
+      ? Math.max(100, Math.round(targetW * (wAsset.handCanvas.height / wAsset.handCanvas.width)))
+      : dims.h;
+
+    if (watchCanvasEl.width !== targetW || watchCanvasEl.height !== targetH) {
+      watchCanvasEl.width = targetW;
+      watchCanvasEl.height = targetH;
+    }
+
+    const ctx = watchCanvasCtx;
+    ctx.clearRect(0, 0, targetW, targetH);
+
+    const ch = wCfg.cropHand;
+    const cropSpanX = Math.max(0.5, ch[2] - ch[0]);
+    const cropSpanY = Math.max(0.5, ch[3] - ch[1]);
+    const dialX = ((wCfg.dial.x - ch[0]) / cropSpanX) * targetW;
+    const dialY = ((wCfg.dial.y - ch[1]) / cropSpanY) * targetH;
+
+    const sheetW = hasSprite ? wAsset.sheetW : 2720;
+    const croppedSheetW = (cropSpanX / 100) * sheetW;
+    const resScale = targetW / Math.max(1, croppedSheetW);
+
+    // Строго без секундной стрелки!
+    const floatMinutes = getWatchFloatMinutes();
+    const totalMin = ((floatMinutes % 1440) + 1440) % 1440;
+    const hours = Math.floor(totalMin / 60);
+    const minutes = totalMin - hours * 60;
+    const hourAngleRad = ((wCfg.dial.zeroAngle + ((hours % 12) + minutes / 60) * 30) * Math.PI) / 180;
+    const minAngleRad = ((wCfg.dial.zeroAngle + minutes * 6) * Math.PI) / 180;
+
+    const glassDiamPx = hasSprite && wAsset.glassCanvas
+      ? Math.max(wAsset.glassCanvas.width, wAsset.glassCanvas.height) * resScale * wCfg.glass.scale
+      : 284 * resScale * wCfg.glass.scale;
+    const glassR = Math.max(12, glassDiamPx * 0.5);
+
+    // Слой 1: Правая рука с пустым циферблатом
+    if (hasSprite) {
+      ctx.drawImage(wAsset.handCanvas, 0, 0, targetW, targetH);
+    } else {
+      ctx.save();
+      ctx.fillStyle = currentOutfit === "robe" ? "#3b352f" : "#1d232b";
+      ctx.beginPath();
+      ctx.rect(targetW * 0.08, targetH * 0.24, targetW * 0.86, targetH * 0.58);
+      ctx.fill();
+      ctx.fillStyle = "#c8bba2";
+      ctx.beginPath();
+      ctx.arc(dialX, dialY, glassR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawHandLayer(canvasImg, handCfg, angleRad, isShadow, isMinute) {
+      const hx = dialX + handCfg.offsetX * resScale + (isShadow ? 3.5 * resScale : 0);
+      const hy = dialY + handCfg.offsetY * resScale + (isShadow ? 4.5 * resScale : 0);
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(angleRad);
+      if (canvasImg) {
+        const dw = canvasImg.width * resScale * handCfg.scale;
+        const dh = canvasImg.height * resScale * handCfg.scale;
+        const px = (handCfg.pivotX / 100) * dw;
+        const py = (handCfg.pivotY / 100) * dh;
+        if (isShadow) {
+          ctx.globalAlpha = (wCfg.glass.handShadow / 100) * 0.58;
+        }
+        ctx.drawImage(canvasImg, -px, -py, dw, dh);
+      } else {
+        const len = glassR * (isMinute ? 0.80 : 0.54);
+        const thick = isMinute ? 3.2 : 4.8;
+        ctx.fillStyle = isShadow
+          ? `rgba(0,0,0,${((wCfg.glass.handShadow / 100) * 0.55).toFixed(3)})`
+          : "#181512";
+        ctx.beginPath();
+        ctx.moveTo(-thick * 0.65, len * 0.16);
+        ctx.lineTo(-thick * 0.35, -len);
+        ctx.lineTo(0, -len - 4);
+        ctx.lineTo(thick * 0.35, -len);
+        ctx.lineTo(thick * 0.65, len * 0.16);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Слой 2: Предзапечённые тени стрелок (без CSS-фильтров в 60fps!)
+    if (wCfg.glass.handShadow > 0) {
+      drawHandLayer(hasSprite ? wAsset.hourShadowCanvas : null, wCfg.hourHand, hourAngleRad, true, false);
+      drawHandLayer(hasSprite ? wAsset.minuteShadowCanvas : null, wCfg.minuteHand, minAngleRad, true, true);
+    }
+
+    // Слой 3: Часовая стрелка
+    drawHandLayer(hasSprite ? wAsset.hourCanvas : null, wCfg.hourHand, hourAngleRad, false, false);
+
+    // Слой 4: Минутная стрелка (поверх часовой)
+    drawHandLayer(hasSprite ? wAsset.minuteCanvas : null, wCfg.minuteHand, minAngleRad, false, true);
+
+    // Слой 5: Круглое стекло с маской
+    const gx = dialX + wCfg.glass.offsetX * resScale;
+    const gy = dialY + wCfg.glass.offsetY * resScale;
+    const trimFactor = 1 - Math.max(0, Math.min(18, wCfg.glass.trimEdge)) / 100;
+    const clipR = Math.max(8, glassR * trimFactor);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(gx, gy, clipR, 0, Math.PI * 2);
+    ctx.clip();
+
+    if (wCfg.glass.opacity > 0) {
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.rotate((wCfg.glass.rotate * Math.PI) / 180);
+      ctx.globalAlpha = clamp01(wCfg.glass.opacity / 100);
+      ctx.globalCompositeOperation = wCfg.glass.blendMode || "screen";
+      if (hasSprite && wAsset.glassCanvas) {
+        const gw = wAsset.glassCanvas.width * resScale * wCfg.glass.scale;
+        const gh = wAsset.glassCanvas.height * resScale * wCfg.glass.scale;
+        ctx.drawImage(wAsset.glassCanvas, -gw * 0.5, -gh * 0.5, gw, gh);
+      } else {
+        const gGrad = ctx.createRadialGradient(-clipR * 0.3, -clipR * 0.3, clipR * 0.1, 0, 0, clipR);
+        gGrad.addColorStop(0, "rgba(255,255,255,0.22)");
+        gGrad.addColorStop(0.65, "rgba(210,230,245,0.06)");
+        gGrad.addColorStop(1, "rgba(0,0,0,0.28)");
+        ctx.fillStyle = gGrad;
+        ctx.fillRect(-clipR, -clipR, clipR * 2, clipR * 2);
+      }
+      ctx.restore();
+    }
+
+    // Слой 6: Живой диагональный блик по стеклу
+    const glareAmt = clamp01(wCfg.glass.glareIntensity / 100);
+    if (glareAmt > 0.005) {
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.rotate(-0.55);
+      const shiftPx = Math.max(-clipR * 1.4, Math.min(clipR * 1.4, (glareShift || 0) * clipR * 0.025));
+      const bandW = clipR * 0.58;
+      const glGrad = ctx.createLinearGradient(shiftPx - bandW, 0, shiftPx + bandW, 0);
+      glGrad.addColorStop(0.0, "rgba(255, 250, 238, 0)");
+      glGrad.addColorStop(0.35, `rgba(255, 250, 238, ${(glareAmt * 0.18).toFixed(3)})`);
+      glGrad.addColorStop(0.50, `rgba(255, 252, 245, ${(glareAmt * 0.44).toFixed(3)})`);
+      glGrad.addColorStop(0.65, `rgba(255, 245, 225, ${(glareAmt * 0.16).toFixed(3)})`);
+      glGrad.addColorStop(1.0, "rgba(255, 250, 238, 0)");
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = glGrad;
+      ctx.fillRect(-clipR * 1.5, -clipR * 1.5, clipR * 3, clipR * 3);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function blendWatchPoses(A, B, t) {
+    return {
+      x: lerp(A.x, B.x, t),
+      y: lerp(A.y, B.y, t),
+      z: lerp(A.z || 0, B.z || 0, t),
+      scale: lerp(A.scale, B.scale, t),
+      scaleX: lerp(A.scaleX, B.scaleX, t),
+      scaleY: lerp(A.scaleY, B.scaleY, t),
+      rotZ: lerp(A.rotZ, B.rotZ, t),
+      rotX: lerp(A.rotX, B.rotX, t),
+      rotY: lerp(A.rotY, B.rotY, t)
+    };
+  }
+
+  function evalAndRenderWatch(now) {
+    if (!watchLayerEl || !watchPerspEl || !watchRigEl || !watchWrapEl) return;
+
+    if (watchState === "hidden") {
+      watchRaiseProgress = 0;
+      watchLayerEl.style.display = "none";
+      return;
+    }
+
+    // Авто-скрытие при паузе (меню/дневник/Очко/скрытая вкладка)
+    if (isUiPaused()) {
+      hideWatch(true);
+      return;
+    }
+
+    const wCfg = getWatchCalib();
+    const wAsset = watchAssets[currentOutfit] || watchAssets.robe;
+    const animCfg = HAND_CALIBRATION.watch.anim;
+    const pHidden = wCfg.poses.hidden;
+    const pView = wCfg.poses.view;
+
+    const rMs = Math.max(150, animCfg.raiseMs || 580);
+    const hMs = Math.max(250, animCfg.holdMs || 2400);
+    const lMs = Math.max(150, animCfg.lowerMs || 480);
+    const elapsed = Math.max(0, now - watchAnimStart);
+    const t = now * 0.001;
+
+    watchSmoothMouseX += (watchMouseNormX - watchSmoothMouseX) * 0.14;
+    watchSmoothMouseY += (watchMouseNormY - watchSmoothMouseY) * 0.14;
+
+    const breathK = (animCfg.breathAmp || 50) / 100;
+    const mouseK = (animCfg.mouseParallax || 55) / 100;
+
+    const breathY = Math.sin(t * 2.15) * 6.5 * breathK + Math.cos(t * 1.1) * 2.2 * breathK;
+    const breathX = Math.sin(t * 1.35 + 0.8) * 3.2 * breathK;
+    const breathRotZ = Math.sin(t * 1.65) * 1.35 * breathK;
+    const breathRotX = Math.cos(t * 2.05) * 1.4 * breathK;
+    const breathRotY = Math.sin(t * 1.45) * 1.6 * breathK;
+
+    let pose = { ...pView };
+    let allowParallax = false;
+
+    if (watchState === "raising") {
+      const u = clamp01(elapsed / rMs);
+      const uFrom = lerp(watchFromProgress, 1, u);
+      const k = easeOutBack(uFrom, 0.65);
+      pose = blendWatchPoses(pHidden, pView, k);
+      const arc = Math.sin(uFrom * Math.PI);
+      pose.y -= arc * 34;
+      pose.x -= arc * 18;
+      const lead = easeOutCubic(Math.min(1, uFrom * 1.28));
+      pose.rotY = lerp(pHidden.rotY, pView.rotY, lead);
+      pose.rotX = lerp(pHidden.rotX, pView.rotX, lead);
+      watchRaiseProgress = easeOutCubic(uFrom);
+      if (u >= 1) {
+        watchRaiseProgress = 1;
+        setWatchStateInternal("held");
+      }
+    } else if (watchState === "held") {
+      pose = { ...pView };
+      pose.x += breathX;
+      pose.y += breathY;
+      pose.rotZ += breathRotZ;
+      pose.rotX += breathRotX;
+      pose.rotY += breathRotY;
+      watchRaiseProgress = 1;
+      allowParallax = true;
+    } else if (watchState === "lowering") {
+      const u = clamp01(elapsed / lMs);
+      const k = easeInOutCubic(u);
+      const startP = watchFromProgress > 0 ? watchFromProgress : 1;
+      const eff = lerp(startP, 0, k);
+      pose = blendWatchPoses(pHidden, pView, eff);
+      pose.rotX += Math.sin(u * Math.PI) * 9;
+      watchRaiseProgress = eff;
+      if (u >= 1) {
+        watchRaiseProgress = 0;
+        watchLayerEl.style.display = "none";
+        setWatchStateInternal("hidden");
+        return;
+      }
+    } else if (watchState === "cycle") {
+      const total = rMs + hMs + lMs;
+      if (elapsed < rMs) {
+        const u = clamp01(elapsed / rMs);
+        const k = easeOutBack(u, 0.65);
+        pose = blendWatchPoses(pHidden, pView, k);
+        const arc = Math.sin(u * Math.PI);
+        pose.y -= arc * 34;
+        pose.x -= arc * 18;
+        const lead = easeOutCubic(Math.min(1, u * 1.28));
+        pose.rotY = lerp(pHidden.rotY, pView.rotY, lead);
+        pose.rotX = lerp(pHidden.rotX, pView.rotX, lead);
+        watchRaiseProgress = easeOutCubic(u);
+      } else if (elapsed < rMs + hMs) {
+        pose = { ...pView };
+        pose.x += breathX;
+        pose.y += breathY;
+        pose.rotZ += breathRotZ;
+        pose.rotX += breathRotX;
+        pose.rotY += breathRotY;
+        watchRaiseProgress = 1;
+        allowParallax = true;
+      } else if (elapsed < total) {
+        const u = clamp01((elapsed - rMs - hMs) / lMs);
+        const k = easeInOutCubic(u);
+        pose = blendWatchPoses(pView, pHidden, k);
+        pose.rotX += Math.sin(u * Math.PI) * 9;
+        watchRaiseProgress = 1 - k;
+      } else {
+        watchRaiseProgress = 0;
+        watchLayerEl.style.display = "none";
+        setWatchStateInternal("hidden");
+        return;
+      }
+    }
+
+    if (allowParallax && mouseK > 0.005) {
+      pose.x += watchSmoothMouseX * 22 * mouseK;
+      pose.y += watchSmoothMouseY * 16 * mouseK;
+      pose.rotY += watchSmoothMouseX * 9.5 * mouseK;
+      pose.rotX -= watchSmoothMouseY * 7.5 * mouseK;
+    }
+
+    const glareShift = (pose.rotY * 2.2 - pose.rotX * 1.8 + pose.rotZ * 0.7) + watchSmoothMouseX * 18 * mouseK;
+    renderWatchComposite(wCfg, wAsset, glareShift);
+
+    const dims = getWatchBoxDims(wCfg, wAsset);
+    watchLayerEl.style.display = "block";
+    watchLayerEl.style.perspective = `${wCfg.perspective}px`;
+    watchLayerEl.style.perspectiveOrigin = "50% 48%";
+
+    applyRigTransform(watchPerspEl, watchRigEl, watchWrapEl, null, {
+      x: pose.x,
+      y: pose.y,
+      scale: pose.scale,
+      scaleX: pose.scaleX,
+      scaleY: pose.scaleY,
+      rotZ: pose.rotZ,
+      rotX: pose.rotX,
+      rotY: pose.rotY,
+      perspective: wCfg.perspective,
+      useScenePerspective: true,
+      flipX: wCfg.flipX,
+      pivotX: wCfg.pivotX,
+      pivotY: wCfg.pivotY,
+      dragX: 0,
+      dragY: 0,
+      translateZ: pose.z || 0,
+      tiltDeg: 0,
+      boxW: dims.w,
+      boxH: dims.h,
+      prop: null
+    });
+
+    // Подсветка/приглушение часов в темноте (БЕЗ сдвига или зума .layer-bg!)
+    const hasLightOn = state.mode === "match" || state.mode === "candle" || state.mode === "kerosene";
+    watchWrapEl.style.filter = hasLightOn
+      ? "brightness(1.0) contrast(1.02)"
+      : "brightness(0.62) contrast(1.12)";
+  }
+
+  /* --------------------------------------------------------------------------
+   * 9. ОЧИСТКА СТУКА И ГЛАВНЫЙ КАДР РЕНДЕРА
    * ------------------------------------------------------------------------ */
   function getCurrentSceneLayerBg() {
     const slotA = document.getElementById("slot-a");
@@ -1285,6 +2117,19 @@
     if (window.DiaryModule && typeof window.DiaryModule.isOpen === "function" && window.DiaryModule.isOpen()) {
       return true;
     }
+    if (window.GameSettings && typeof window.GameSettings.isOpen === "function" && window.GameSettings.isOpen()) {
+      return true;
+    }
+    const settingsModal = document.getElementById("settings-modal");
+    if (settingsModal && (settingsModal.classList.contains("visible") || settingsModal.classList.contains("open"))) {
+      return true;
+    }
+    const invScreen = document.getElementById("inventory-screen");
+    if (invScreen && invScreen.classList.contains("visible")) return true;
+    const broModal = document.getElementById("brochure-modal");
+    if (broModal && broModal.classList.contains("visible")) return true;
+    const lootModal = document.getElementById("loot-center-modal");
+    if (lootModal && lootModal.classList.contains("visible")) return true;
     const menuTopBtn = document.getElementById("menu-top-btn");
     if (menuTopBtn && !menuTopBtn.classList.contains("visible")) return true;
     return false;
@@ -1294,10 +2139,16 @@
     if (!isInitialized || !overlayLayerEl) return;
     const t = now * 0.001;
 
+    // 0) Сначала обновляем 3D-часы, чтобы знать точный watchRaiseProgress для разводки двух правых рук
+    evalAndRenderWatch(now);
+
+    const watchDropY = watchRaiseProgress > 0.001 ? watchRaiseProgress * 360 : 0;
+    const watchDropX = watchRaiseProgress > 0.001 ? watchRaiseProgress * 65 : 0;
+
     // 1) Активный 5-слойный стук кулаком (приоритет над спичкой/свечой)
     if (activeAnim && activeAnim.type === "knock") {
       if (state.activePrimaryAssetKey !== "knock") {
-        applyAssetToSlot("knock", primaryImgEl, primaryWrapEl, false);
+        applyAssetToSlot("knock", "coat", primaryImgEl, primaryWrapEl, false);
         state.activePrimaryAssetKey = "knock";
       }
       igniterPerspEl.style.display = "none";
@@ -1312,7 +2163,6 @@
         cleanupKnockEffects();
         state.activePrimaryAssetKey = "";
         stopRafLoop();
-        // Восстанавливаем предыдущий видимый режим (спичка/свеча)
         if (state.visible && (state.mode === "match" || state.mode === "candle")) {
           renderCurrentFrame(now);
           ensureIdleFallbackInterval();
@@ -1326,7 +2176,7 @@
       overlayLayerEl.style.perspective = `${kCfg.perspective}px`;
       overlayLayerEl.style.perspectiveOrigin = "50% 45%";
 
-      applyRigTransform(primaryPerspEl, primaryRigEl, primaryPropHolderEl, {
+      applyRigTransform(primaryPerspEl, primaryRigEl, primaryWrapEl, primaryPropHolderEl, {
         x: pose.x,
         y: pose.y,
         scale: pose.scale,
@@ -1381,16 +2231,17 @@
         return;
       }
 
-      if (state.activePrimaryAssetKey !== "match") {
-        applyAssetToSlot("match", primaryImgEl, primaryWrapEl, false);
-        state.activePrimaryAssetKey = "match";
+      const assetKey = `match:${currentOutfit}`;
+      if (state.activePrimaryAssetKey !== assetKey) {
+        applyAssetToSlot("match", currentOutfit, primaryImgEl, primaryWrapEl, false);
+        state.activePrimaryAssetKey = assetKey;
       }
       overlayLayerEl.style.display = "block";
       overlayLayerEl.style.perspective = "none";
       overlayLayerEl.style.perspectiveOrigin = "50% 50%";
       igniterPerspEl.style.display = "none";
 
-      const m = HAND_CALIBRATION.match;
+      const m = getMatchCalib();
       const extBurn = typeof activeAnim.burnProgress === "number" ? activeAnim.burnProgress : state.burnProgress;
       const flamePt = drawMatchProp(
         primaryPropCtx,
@@ -1403,9 +2254,9 @@
         extRes.smokeProgress
       );
 
-      applyRigTransform(primaryPerspEl, primaryRigEl, primaryPropHolderEl, {
-        x: m.x + extRes.dx,
-        y: m.y + extRes.dy,
+      applyRigTransform(primaryPerspEl, primaryRigEl, primaryWrapEl, primaryPropHolderEl, {
+        x: m.x + extRes.dx + watchDropX,
+        y: m.y + extRes.dy + watchDropY,
         scale: m.scale,
         scaleX: m.scaleX,
         scaleY: m.scaleY,
@@ -1457,13 +2308,14 @@
     overlayLayerEl.style.perspectiveOrigin = "50% 50%";
 
     if (state.mode === "match") {
-      if (state.activePrimaryAssetKey !== "match") {
-        applyAssetToSlot("match", primaryImgEl, primaryWrapEl, false);
-        state.activePrimaryAssetKey = "match";
+      const assetKey = `match:${currentOutfit}`;
+      if (state.activePrimaryAssetKey !== assetKey) {
+        applyAssetToSlot("match", currentOutfit, primaryImgEl, primaryWrapEl, false);
+        state.activePrimaryAssetKey = assetKey;
       }
       igniterPerspEl.style.display = "none";
 
-      const m = HAND_CALIBRATION.match;
+      const m = getMatchCalib();
       let animRes = { dx: 0, dy: 0, dRotZ: 0, dRotX: 0, dRotY: 0, dScale: 1, flameScale: 1, igniteLightScale: 1, done: true };
       if (activeAnim && activeAnim.type === "match") {
         animRes = evalMatchAnim(now);
@@ -1471,9 +2323,9 @@
 
       const bob = computeWalkBobOffset(now);
       const flamePt = drawMatchProp(primaryPropCtx, 140, 180, state.burnProgress, animRes.flameScale, m.prop.clipBottom, t, 0);
-      applyRigTransform(primaryPerspEl, primaryRigEl, primaryPropHolderEl, {
-        x: m.x + animRes.dx + bob.dx,
-        y: m.y + animRes.dy + bob.dy,
+      applyRigTransform(primaryPerspEl, primaryRigEl, primaryWrapEl, primaryPropHolderEl, {
+        x: m.x + animRes.dx + bob.dx + watchDropX,
+        y: m.y + animRes.dy + bob.dy + watchDropY,
         scale: m.scale * animRes.dScale,
         scaleX: m.scaleX,
         scaleY: m.scaleY,
@@ -1493,8 +2345,14 @@
       });
 
       const stageFlame = getPropPointInStage(primaryPropCanvas, flamePt.flameX, flamePt.flameY);
-      lightState.x1280 = stageFlame.x + m.light.offsetX;
-      lightState.y1280 = stageFlame.y + m.light.offsetY;
+      let lx = stageFlame.x + m.light.offsetX;
+      let ly = stageFlame.y + m.light.offsetY;
+      if (watchRaiseProgress > 0.05) {
+        lx = lerp(lx, 840, watchRaiseProgress);
+        ly = lerp(ly, 520, watchRaiseProgress);
+      }
+      lightState.x1280 = lx;
+      lightState.y1280 = ly;
       lightState.radius640 = m.light.radius;
       lightState.igniteScale = animRes.igniteLightScale;
       lightState.active = animRes.flameScale > 0.01;
@@ -1503,13 +2361,14 @@
 
     // 4) Рука со свечой (+ двухручный поджиг спичкой)
     if (state.mode === "candle") {
-      if (state.activePrimaryAssetKey !== "candle") {
-        applyAssetToSlot("candle", primaryImgEl, primaryWrapEl, false);
-        state.activePrimaryAssetKey = "candle";
+      const assetKey = `candle:${currentOutfit}`;
+      if (state.activePrimaryAssetKey !== assetKey) {
+        applyAssetToSlot("candle", currentOutfit, primaryImgEl, primaryWrapEl, false);
+        state.activePrimaryAssetKey = assetKey;
       }
 
-      const c = HAND_CALIBRATION.candle;
-      const m = HAND_CALIBRATION.match;
+      const c = getCandleCalib();
+      const m = getMatchCalib();
       const ci = HAND_CALIBRATION.candleIgnite;
 
       let wickGrow = 1;
@@ -1534,9 +2393,9 @@
 
       const bob = computeWalkBobOffset(now);
       const candlePt = drawCandleProp(primaryPropCtx, 140, 180, state.burnProgress, wickGrow, c.prop.clipBottom, t);
-      applyRigTransform(primaryPerspEl, primaryRigEl, primaryPropHolderEl, {
-        x: c.x + bob.dx,
-        y: c.y + bob.dy,
+      applyRigTransform(primaryPerspEl, primaryRigEl, primaryWrapEl, primaryPropHolderEl, {
+        x: c.x + bob.dx + watchDropX,
+        y: c.y + bob.dy + watchDropY,
         scale: c.scale,
         scaleX: c.scaleX,
         scaleY: c.scaleY,
@@ -1556,16 +2415,19 @@
       });
 
       const candleStageFlame = getPropPointInStage(primaryPropCanvas, candlePt.flameX, candlePt.flameY);
+      let lx = candleStageFlame.x + c.light.offsetX;
+      let ly = candleStageFlame.y + c.light.offsetY;
 
       if (showIgniter && igPose) {
-        if (!state.activeIgniterAssetReady && croppedAssets.match.ready) {
-          applyAssetToSlot("match", igniterImgEl, igniterWrapEl, true);
+        const matchSlot = getCroppedSlot("match", currentOutfit);
+        if (!state.activeIgniterAssetReady && matchSlot && matchSlot.ready) {
+          applyAssetToSlot("match", currentOutfit, igniterImgEl, igniterWrapEl, true);
           state.activeIgniterAssetReady = true;
         }
         igniterPerspEl.style.display = "block";
 
-        const matchPt = drawMatchProp(igniterPropCtx, 140, 180, 0.08, 0.92, m.prop.clipBottom, t);
-        applyRigTransform(igniterPerspEl, igniterRigEl, igniterPropHolderEl, {
+        const matchPt = drawMatchProp(igniterPropCtx, 140, 180, 0.08, 0.92, m.prop.clipBottom, t, 0);
+        applyRigTransform(igniterPerspEl, igniterRigEl, igniterWrapEl, igniterPropHolderEl, {
           x: igPose.x,
           y: igPose.y,
           scale: igPose.scale,
@@ -1588,18 +2450,20 @@
 
         const igStageFlame = getPropPointInStage(igniterPropCanvas, matchPt.flameX, matchPt.flameY);
         if (wickGrow < 0.15) {
-          lightState.x1280 = igStageFlame.x + c.light.offsetX;
-          lightState.y1280 = igStageFlame.y + c.light.offsetY;
-        } else {
-          lightState.x1280 = candleStageFlame.x + c.light.offsetX;
-          lightState.y1280 = candleStageFlame.y + c.light.offsetY;
+          lx = igStageFlame.x + c.light.offsetX;
+          ly = igStageFlame.y + c.light.offsetY;
         }
       } else {
         igniterPerspEl.style.display = "none";
-        lightState.x1280 = candleStageFlame.x + c.light.offsetX;
-        lightState.y1280 = candleStageFlame.y + c.light.offsetY;
       }
 
+      if (watchRaiseProgress > 0.05) {
+        lx = lerp(lx, 840, watchRaiseProgress);
+        ly = lerp(ly, 520, watchRaiseProgress);
+      }
+
+      lightState.x1280 = lx;
+      lightState.y1280 = ly;
       lightState.radius640 = c.light.radius;
       lightState.igniteScale = igniteLightScale;
       lightState.active = wickGrow > 0.01 || showIgniter;
@@ -1607,7 +2471,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 9. ГИБРИДНЫЙ ЦИКЛ (rAF ТОЛЬКО ДЛЯ АНИМАЦИЙ + 75мс ФОЛБЭК В ПОКОЕ)
+   * 10. ГИБРИДНЫЙ ЦИКЛ (rAF ДЛЯ АНИМАЦИЙ И ЧАСОВ + 75мс ФОЛБЭК В ПОКОЕ)
    * ------------------------------------------------------------------------ */
   function stopRafLoop() {
     if (rafId !== null) {
@@ -1624,6 +2488,7 @@
   }
 
   function needsRafLoop() {
+    if (watchState !== "hidden" && !isUiPaused()) return true;
     if (activeAnim) return true;
     if (shouldWalkBobNow()) return true;
     if (walkBlend > 0.001 && state.visible && (state.mode === "match" || state.mode === "candle") && !isUiPaused()) {
@@ -1647,7 +2512,6 @@
         return;
       }
       const now = performance.now();
-      // Перерисовываем только если игра сама не вызвала syncFrame за последние 150мс
       if (now - state.lastExternalSyncAt >= 150) {
         renderCurrentFrame(now);
       }
@@ -1671,7 +2535,7 @@
       walkBlend = Math.max(0, walkBlend - dt / 220);
     }
 
-    if (!activeAnim && !wantBob && walkBlend <= 0.001) {
+    if (!activeAnim && watchState === "hidden" && !wantBob && walkBlend <= 0.001) {
       walkBlend = 0;
       lastWalkTickTime = 0;
       if (state.visible && (state.mode === "match" || state.mode === "candle")) {
@@ -1691,14 +2555,16 @@
         activeAnim.type === "candleIgnite"
       )
     );
+    const wasWatchVisible = watchState !== "hidden" || watchRaiseProgress > 0.001;
     const wasWalkBobbing = walkBlend > 0.001 && (!activeAnim || activeAnim.type !== "knock");
 
     renderCurrentFrame(now);
 
-    if ((wasLightingAnim || wasWalkBobbing) && typeof state.onLightingUpdate === "function") {
-      try {
-        state.onLightingUpdate(now);
-      } catch (_) {}
+    if (
+      (wasLightingAnim || wasWalkBobbing || (wasWatchVisible && (state.mode === "match" || state.mode === "candle"))) &&
+      typeof state.onLightingUpdate === "function"
+    ) {
+      try { state.onLightingUpdate(now); } catch (_) {}
     }
 
     if (needsRafLoop() && !document.hidden) {
@@ -1729,8 +2595,116 @@
   });
 
   /* --------------------------------------------------------------------------
-   * 10. ПУБЛИЧНЫЙ API window.HandsModule
+   * 11. ПУБЛИЧНЫЙ API window.HandsModule
    * ------------------------------------------------------------------------ */
+  function setOutfit(outfit) {
+    const norm = (outfit === "coat" || outfit === "jacket") ? "coat" : "robe";
+    if (currentOutfit === norm) return currentOutfit;
+    currentOutfit = norm;
+    state.activePrimaryAssetKey = "";
+    state.activeIgniterAssetReady = false;
+    if (isInitialized && (state.visible || watchState !== "hidden")) {
+      renderCurrentFrame(performance.now());
+    }
+    return currentOutfit;
+  }
+
+  function getOutfit() {
+    return currentOutfit;
+  }
+
+  function toggleWatch() {
+    if (!isInitialized) init();
+    preloadAssets();
+    if (activeAnim && activeAnim.type === "knock") return;
+    if (isUiPaused()) return;
+
+    const now = performance.now();
+    if (watchState === "hidden" || watchState === "lowering") {
+      watchFromProgress = watchRaiseProgress;
+      watchAnimStart = now;
+      setWatchStateInternal("raising");
+    } else {
+      watchFromProgress = watchRaiseProgress;
+      watchAnimStart = now;
+      setWatchStateInternal("lowering");
+    }
+    renderCurrentFrame(now);
+    startRafLoop();
+  }
+
+  function playWatchCycle() {
+    if (!isInitialized) init();
+    preloadAssets();
+    if (activeAnim && activeAnim.type === "knock") return;
+    if (isUiPaused()) return;
+
+    const now = performance.now();
+    watchFromProgress = 0;
+    watchAnimStart = now;
+    setWatchStateInternal("cycle");
+    renderCurrentFrame(now);
+    startRafLoop();
+  }
+
+  function hideWatch(immediate) {
+    if (watchState === "hidden" && watchRaiseProgress === 0) return;
+    const now = performance.now();
+    if (immediate) {
+      watchRaiseProgress = 0;
+      watchFromProgress = 0;
+      if (watchLayerEl) watchLayerEl.style.display = "none";
+      setWatchStateInternal("hidden");
+      if (isInitialized && state.visible && (state.mode === "match" || state.mode === "candle")) {
+        renderCurrentFrame(now);
+        if (typeof state.onLightingUpdate === "function") {
+          try { state.onLightingUpdate(now); } catch (_) {}
+        }
+      }
+      if (!needsRafLoop()) {
+        stopRafLoop();
+        ensureIdleFallbackInterval();
+      }
+      return;
+    }
+
+    if (watchState !== "lowering") {
+      watchFromProgress = watchRaiseProgress;
+      watchAnimStart = now;
+      setWatchStateInternal("lowering");
+      renderCurrentFrame(now);
+      startRafLoop();
+    }
+  }
+
+  function isWatchVisible() {
+    return watchState !== "hidden";
+  }
+
+  function isWatchRaised() {
+    return watchState === "raising" || watchState === "held" || watchState === "cycle";
+  }
+
+  function onWatchChange(cb) {
+    if (typeof cb === "function") watchChangeListeners.add(cb);
+  }
+
+  function offWatchChange(cb) {
+    watchChangeListeners.delete(cb);
+  }
+
+  function setWatchTime(floatMinutesOrNull) {
+    if (floatMinutesOrNull === null || floatMinutesOrNull === undefined) {
+      manualWatchMinutes = null;
+    } else {
+      const n = Number(floatMinutesOrNull);
+      manualWatchMinutes = Number.isFinite(n) ? n : null;
+    }
+    if (isInitialized && watchState !== "hidden") {
+      renderCurrentFrame(performance.now());
+    }
+  }
+
   function syncFrame(opts) {
     if (!isInitialized) init();
     const o = opts && typeof opts === "object" ? opts : {};
@@ -1760,10 +2734,8 @@
       state.onLightingUpdate = o.onLightingUpdate;
     }
 
-    // Во время стука не перебиваем кулак (запомнили mode/visible и восстановим после стука)
     if (activeAnim && activeAnim.type === "knock") return;
 
-    // Во время тушения спички даём анимации доиграть, если только не зажгли новый свет
     if (activeAnim && activeAnim.type === "matchExtinguish") {
       if (state.visible && (state.mode === "match" || state.mode === "candle")) {
         activeAnim = null;
@@ -1775,7 +2747,7 @@
     if (!state.visible) {
       if (activeAnim) {
         activeAnim = null;
-        stopRafLoop();
+        if (!needsRafLoop()) stopRafLoop();
       }
       walkBlend = 0;
       stopFallbackInterval();
@@ -1797,7 +2769,7 @@
     if (!state.visible) {
       if (activeAnim) {
         activeAnim = null;
-        stopRafLoop();
+        if (!needsRafLoop()) stopRafLoop();
       }
       walkBlend = 0;
       stopFallbackInterval();
@@ -1819,14 +2791,15 @@
     const now = typeof nowOverride === "number" ? nowOverride : performance.now();
     if (activeAnim && activeAnim.type === "knock") stopKnock();
 
+    const m = getMatchCalib();
     state.mode = "match";
     state.visible = true;
     state.lastMatchBurnProgress = 0;
     activeAnim = {
       type: "match",
-      preset: HAND_CALIBRATION.match.anim.preset,
+      preset: m.anim.preset,
       startTime: now,
-      duration: HAND_CALIBRATION.match.anim.durationMs
+      duration: m.anim.durationMs
     };
     renderCurrentFrame(now);
     startRafLoop();
@@ -1875,6 +2848,7 @@
   function playKnock(opts) {
     if (!isInitialized) init();
     preloadAssets();
+    hideWatch(true);
     if (activeAnim && activeAnim.type === "knock") {
       stopKnock();
     }
@@ -1901,7 +2875,7 @@
     if (!wasKnock && !knockResolve) return;
 
     activeAnim = null;
-    stopRafLoop();
+    if (!needsRafLoop()) stopRafLoop();
     cleanupKnockEffects();
     state.activePrimaryAssetKey = "";
 
@@ -1926,6 +2900,9 @@
 
   function reset() {
     stopKnock();
+    hideWatch(true);
+    currentOutfit = "robe";
+    manualWatchMinutes = null;
     activeAnim = null;
     walkBlend = 0;
     lastWalkTickTime = 0;
@@ -1941,16 +2918,18 @@
     state.smoothTorchY = 0;
     state.tiltDeg = 0;
     state.activePrimaryAssetKey = "";
+    state.activeIgniterAssetReady = false;
 
     lightState.x1280 = 640;
     lightState.y1280 = 360;
-    lightState.radius640 = HAND_CALIBRATION.match.light.radius;
+    lightState.radius640 = HAND_CALIBRATION.match.robe.light.radius;
     lightState.igniteScale = 1;
     lightState.active = false;
 
     if (overlayLayerEl) overlayLayerEl.style.display = "none";
     if (igniterPerspEl) igniterPerspEl.style.display = "none";
     if (knockShadowCanvas) knockShadowCanvas.style.display = "none";
+    if (watchLayerEl) watchLayerEl.style.display = "none";
   }
 
   function syncWalkBobSettingsButtons() {
@@ -2059,11 +3038,21 @@
     getLightState,
     setWalkBob,
     getSettings: () => ({ walkBob: handsSettings.walkBob }),
+    setOutfit,
+    getOutfit,
+    toggleWatch,
+    playWatchCycle,
+    hideWatch,
+    isWatchVisible,
+    isWatchRaised,
+    onWatchChange,
+    offWatchChange,
+    setWatchTime,
     reset
   };
 
   /* --------------------------------------------------------------------------
-   * 11. ИНИЦИАЛИЗАЦИЯ
+   * 12. ИНИЦИАЛИЗАЦИЯ
    * ------------------------------------------------------------------------ */
   function init() {
     if (isInitialized) return;
