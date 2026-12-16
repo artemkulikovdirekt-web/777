@@ -197,6 +197,21 @@
     #vignette.fullbright {
       background: radial-gradient(ellipse at center, transparent 74%, rgba(0, 0, 0, 0.35) 100%);
     }
+    #survival-fx-overlay {
+      position: absolute; inset: 0; z-index: 6; pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease, box-shadow 0.6s ease, background 0.6s ease;
+    }
+    #sleep-fade-overlay {
+      position: absolute; inset: 0; z-index: 90; pointer-events: none;
+      background: #020305; opacity: 0;
+      transition: opacity 0.55s ease;
+    }
+    body.dialog-side-left #sd-dialog-panel,
+    body.dialog-side-left #sd-reopen-tab {
+      left: 18px !important;
+      right: auto !important;
+    }
 
     /* СПРАЙТЫ NPC И ШКАФ */
     #npc-layer {
@@ -353,6 +368,21 @@
       #watch-top-btn:hover svg { stroke: #dfd0b8; }
       #watch-top-btn.active:hover { border-color: #5eead4; box-shadow: 0 0 14px rgba(45, 212, 191, 0.58); }
       #watch-top-btn.active:hover svg { stroke: #99f6e4; }
+    }
+    @keyframes watchHintPulse {
+      0%, 100% {
+        box-shadow: 0 0 8px rgba(212, 175, 110, 0.35), 0 0 0 0 rgba(212, 175, 110, 0.55);
+        border-color: #d4af6e;
+      }
+      50% {
+        box-shadow: 0 0 18px rgba(235, 198, 130, 0.85), 0 0 0 7px rgba(212, 175, 110, 0);
+        border-color: #f3d79e;
+      }
+    }
+    #watch-top-btn.watch-hint-pulse {
+      animation: watchHintPulse 1.35s ease-in-out infinite;
+    }
+    @media (hover: hover) and (pointer: fine) {
       #fullscreen-btn:hover {
         border-color: rgba(45, 212, 191, 0.76); background: rgba(10, 24, 28, 0.68);
         box-shadow: 0 0 12px rgba(45, 212, 191, 0.34); transform: translateY(-1px);
@@ -798,6 +828,8 @@
 
     <canvas id="darkness-canvas" width="640" height="360"></canvas>
     <div id="vignette"></div>
+    <div id="survival-fx-overlay"></div>
+    <div id="sleep-fade-overlay"></div>
 
     <div id="top-event-box">
       <div id="narrative-text">Просыпаешься посреди ночи. В квартире странно холодно, пересохло в горле — хочется пить и нужно в туалет.</div>
@@ -822,6 +854,8 @@
   <script src="npc_building2_db.js"></script>
   <script src="time_system.js"></script>
   <script src="npcs_narrative_db.js"></script>
+  <script src="economy_barter.js"></script>
+  <script src="peephole_factions.js"></script>
   <script src="monster_rig_player.js"></script>
   <script src="dialog_ui.js"></script>
   <script src="cards_3d.js"></script>
@@ -829,6 +863,7 @@
   <script src="hands_module.js"></script>
   <script src="timings_config.js"></script>
   <script src="fmv_module.js"></script>
+  <script src="audio_system.js"></script>
   <script>
     /* 0. СБРОС ПРОГРЕССА КОСТЕЙ */
     const DEFAULT_OWNED_COUNTS = [6, 0, 0, 0, 0, 0, 0, 0];
@@ -898,7 +933,8 @@
         state.isWalking || cardActivatingLock || cabinetTakeLock ||
         isOchkoModalOpen || isOpeningBrochure || isClosingBrochure || isMenuOpen ||
         Boolean(window.GameSettings && typeof window.GameSettings.isOpen === "function" && window.GameSettings.isOpen()) ||
-        Boolean(window.DiaryModule && typeof window.DiaryModule.isOpen === "function" && window.DiaryModule.isOpen())
+        Boolean(window.DiaryModule && typeof window.DiaryModule.isOpen === "function" && window.DiaryModule.isOpen()) ||
+        Boolean(window.EconomyBarter && typeof window.EconomyBarter.isBarterOpen === "function" && window.EconomyBarter.isBarterOpen())
       );
     }
 
@@ -947,58 +983,18 @@
       ensureMenuVideoPlaying(false);
     }
 
-    const MENU_AUDIO_CANDIDATES = [
-      "аудиофон.mp3", "Аудиофон.mp3", "АУДИОФОН.mp3",
-      "АУДИО/аудиофон.mp3", "АУДИО/Аудиофон.mp3", "АУДИО/АУДИОФОН.mp3",
-      "АУДИО 2/аудиофон.mp3", "АУДИО 2/Аудиофон.mp3", "АУДИО 2/АУДИОФОН.mp3",
-      "аудиофон.ogg", "аудиофон.wav"
-    ];
-    let menuAudio = null;
-    let menuAudioIdx = 0;
-    let menuAudioFadeTimer = null;
-
-    function cancelMenuAudioFade() {
-      if (menuAudioFadeTimer) {
-        clearInterval(menuAudioFadeTimer);
-        menuAudioFadeTimer = null;
-      }
-    }
-
-    function initMenuBackgroundAudio() {
-      if (menuAudio || !isMenuOpen || !introGateDismissed) return;
-      menuAudio = new Audio();
-      menuAudio.loop = true;
-      menuAudio.volume = 0.65;
-      menuAudio.addEventListener("error", () => {
-        if (!isMenuOpen) return;
-        menuAudioIdx++;
-        if (menuAudioIdx < MENU_AUDIO_CANDIDATES.length) {
-          menuAudio.src = encodeURI(MENU_AUDIO_CANDIDATES[menuAudioIdx]);
-          menuAudio.load();
-          menuAudio.play().catch(() => {});
-        }
-      });
-      menuAudio.src = encodeURI(MENU_AUDIO_CANDIDATES[0]);
-      menuAudio.play().catch(() => {});
-    }
-
     function ensureMenuAudioPlaying() {
       if (!isMenuOpen || !introGateDismissed) return;
-      cancelMenuAudioFade();
-      if (!menuAudio) {
-        initMenuBackgroundAudio();
-      } else {
-        menuAudio.volume = 0.65;
-        if (menuAudio.paused) menuAudio.play().catch(() => {});
+      if (window.AudioSystem && typeof window.AudioSystem.ensureMenuAudioPlaying === "function") {
+        window.AudioSystem.ensureMenuAudioPlaying();
       }
       ensureMenuVideoPlaying(false);
     }
 
     function unlockAudioContext() {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-      } catch (e) {}
+      if (window.AudioSystem && typeof window.AudioSystem.unlockAudioContext === "function") {
+        window.AudioSystem.unlockAudioContext();
+      }
     }
 
     function enterMainMenuFromGate() {
@@ -1030,21 +1026,7 @@
       if (menuVideo) {
         try { menuVideo.pause(); } catch (e) {}
       }
-      if (menuAudio) {
-        cancelMenuAudioFade();
-        menuAudioFadeTimer = setInterval(() => {
-          if (!menuAudio || isMenuOpen) {
-            cancelMenuAudioFade();
-            return;
-          }
-          if (menuAudio.volume > 0.06) {
-            menuAudio.volume = Math.max(0, menuAudio.volume - 0.06);
-          } else {
-            cancelMenuAudioFade();
-            try { menuAudio.pause(); } catch (e) {}
-          }
-        }, 50);
-      }
+      window.AudioSystem?.stopMenuAudioFade?.();
     }
 
     const watchTopBtn = document.getElementById("watch-top-btn");
@@ -1065,6 +1047,7 @@
         document.getElementById("inventory-screen")?.classList.contains("visible") ||
         document.getElementById("brochure-modal")?.classList.contains("visible") ||
         document.getElementById("loot-center-modal")?.classList.contains("visible") ||
+        Boolean(window.EconomyBarter && typeof window.EconomyBarter.isBarterOpen === "function" && window.EconomyBarter.isBarterOpen()) ||
         isOchkoModalOpen
       );
     }
@@ -1110,10 +1093,21 @@
       watchTopBtn.style.right = "auto";
     }
 
+    let watchPulseTimer = null;
+
+    function clearWatchHintPulse() {
+      if (watchPulseTimer) {
+        clearTimeout(watchPulseTimer);
+        watchPulseTimer = null;
+      }
+      if (watchTopBtn) watchTopBtn.classList.remove("watch-hint-pulse");
+    }
+
     function syncWatchTopBtnVisibility() {
       if (!watchTopBtn) return;
       const show = Boolean(
         hasActiveGameSession &&
+        state.robeDone &&
         !isMenuOpen &&
         !gameStarting &&
         introGateDismissed &&
@@ -1124,9 +1118,10 @@
     }
 
     function toggleWatchFromUI() {
-      if (!hasActiveGameSession || gameStarting || isUiBusy() || isAnyBlockingModalOpenForWatch()) return;
+      if (!hasActiveGameSession || !state.robeDone || gameStarting || isUiBusy() || isAnyBlockingModalOpenForWatch()) return;
       const sc = String(state.currentScene || "");
       if (sc.startsWith("ev_peephole_") || sc === "ev_yard_window" || sc.startsWith("ev_in_window_")) return;
+      clearWatchHintPulse();
       playCardSound("click");
       if (window.HandsModule && typeof window.HandsModule.toggleWatch === "function") {
         window.HandsModule.toggleWatch();
@@ -1308,6 +1303,8 @@
       pausedBlizzardBeforeMenu = isBlizzardLoopActive();
       pausedZilBeforeMenu = isZilLoopActive();
       stopSnowStepsLoop();
+      stopStairStepsLoop();
+      stopActiveFootstep();
       stopBlizzardLoop(0);
       stopZilLoop(0);
 
@@ -1446,8 +1443,19 @@
       pausedWindowFmvBeforeMenu = false;
       pausedNpcContextBeforeMenu = null;
       stopSnowStepsLoop();
+      stopStairStepsLoop();
+      stopActiveFootstep();
       stopBlizzardLoop(0);
       stopZilLoop(0);
+      clearWatchHintPulse();
+      lastKeroseneTickNow = 0;
+      document.body.classList.remove("dialog-side-left");
+      if (window.EconomyBarter && typeof window.EconomyBarter.reset === "function") {
+        window.EconomyBarter.reset();
+      }
+      if (window.PeepholeFactions && typeof window.PeepholeFactions.reset === "function") {
+        window.PeepholeFactions.reset();
+      }
       Object.keys(b2DoorRotationIndex).forEach((k) => delete b2DoorRotationIndex[k]);
       sceneBeforeBrochure = null;
 
@@ -1497,13 +1505,14 @@
         doorSealed: false, windowsTaped: false,
         hasShoes: false, hasCoat: false, carpetsTaken: false, carpetsHung: false, stoveBuilt: false,
         junkSearches: 0, activeBuilding: 1, landingFloor: 3, landingDir: "down",
-        activeDoorApt: null, activeOpponentId: 1,
+        activeDoorApt: null, activeDoorContext: null, activeOpponentId: 1,
         oppProgress: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 },
         isWalking: false, isKnocking: false, activeSlot: "a",
         stewCount: 3, potatoStage: 5, invStew: 0, invPotato: 0,
         actOffset: 0, movOffset: 0, autoReturnTimer: null, backBtnTarget: null,
         storyCardIds: ["check_switch"]
       });
+      updateSurvivalFxOverlay();
 
       setBackButtonTarget(null);
       if (window.SceneCamera && typeof window.SceneCamera.reset === "function") window.SceneCamera.reset();
@@ -2007,939 +2016,53 @@
       }, 460);
     }
 
-    /* 2. ЗВУКОВОЙ ДВИЖОК */
-    let stepBareToggle = 0, stepShoesToggle = 0, doorCreakToggle = 0, knockTimerId = null, knockToggle = 0, audioCtx = null;
-    let lastCardHoverSoundTime = 0;
-    const resolvedAudioCache = new Map();
-
-    // Точки для будущей подмены синтезированных звуков карточек на .mp3 ассеты
-    // Например: hover: "АУДИО/карта_шелест.mp3", shuffle: "АУДИО/карта_перетасовка.mp3"
-    const CARD_SOUND_MP3_ASSETS = {
-      hover: null,
-      shuffle: null,
-      flip: null,
-      deal: null,
-      click: null
-    };
-
-    function playCardNoiseBurst(startTime, dur, freqStart, freqEnd, qVal, gainVal, decayPow) {
-      const sampleCount = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
-      const buf = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        const t = i / data.length;
-        data[i] = (Math.random() * 2 - 1) * Math.sin(t * Math.PI) * Math.pow(1 - t, decayPow);
-      }
-      const src = audioCtx.createBufferSource();
-      src.buffer = buf;
-      const flt = audioCtx.createBiquadFilter();
-      flt.type = "bandpass";
-      flt.frequency.setValueAtTime(freqStart, startTime);
-      flt.frequency.exponentialRampToValueAtTime(freqEnd, startTime + dur);
-      flt.Q.value = qVal;
-      const gain = audioCtx.createGain();
-      gain.gain.setValueAtTime(gainVal, startTime);
-      src.connect(flt);
-      flt.connect(gain);
-      gain.connect(audioCtx.destination);
-      src.start(startTime);
-    }
-
-    function playCardSound(type) {
-      if (type === "hover") {
-        const nowMs = performance.now();
-        if (nowMs - lastCardHoverSoundTime < 55) return;
-        lastCardHoverSoundTime = nowMs;
-      }
-
-      // Если задан внешний mp3-ассет для этого типа звука — воспроизводим его
-      const customAsset = CARD_SOUND_MP3_ASSETS[type];
-      if (customAsset) {
-        try {
-          const a = new Audio(encodeURI(customAsset));
-          a.volume = type === "hover" ? 0.45 : (type === "shuffle" ? 0.65 : 0.75);
-          a.play().catch(() => {});
-          return;
-        } catch (e) {}
-      }
-
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const t0 = audioCtx.currentTime;
-
-        if (type === "hover") {
-          playCardNoiseBurst(t0, 0.042, 1350, 2350, 2.0, 0.22, 1.9);
-          return;
-        }
-        if (type === "shuffle") {
-          for (let i = 0; i < 4; i++) {
-            const offset = i * 0.045;
-            const pitchJitter = 1 + (i - 1.5) * 0.08;
-            playCardNoiseBurst(t0 + offset, 0.052, 820 * pitchJitter, 1850 * pitchJitter, 1.55, 0.32, 1.7);
-          }
-          return;
-        }
-
-        const dur = type === "flip" ? 0.11 : (type === "deal" ? 0.065 : 0.03);
-        const fStart = type === "flip" ? 650 : 950;
-        const fEnd = type === "flip" ? 1950 : 1400;
-        const gVal = type === "flip" ? 0.55 : 0.35;
-        const dPow = type === "flip" ? 1.15 : 2.2;
-        playCardNoiseBurst(t0, dur, fStart, fEnd, 1.4, gVal, dPow);
-      } catch (e) {}
-    }
-
-    function playAudioSmart(folders, names, vol = 0.85, onAudioCreated = null) {
-      const fList = Array.isArray(folders) ? folders : [folders];
-      const nList = Array.isArray(names) ? names : [names];
-      const cacheKey = `${fList.join("|")}::${nList.join("|")}`;
-
-      if (resolvedAudioCache.has(cacheKey)) {
-        const cachedPath = resolvedAudioCache.get(cacheKey);
-        if (!cachedPath) return Promise.resolve(false);
-        return new Promise((res) => {
-          const a = new Audio(cachedPath);
-          a.volume = vol;
-          if (typeof onAudioCreated === "function") onAudioCreated(a);
-          a.onended = () => res(true);
-          a.onerror = () => res(false);
-          a.play().catch(() => res(false));
-        });
-      }
-
-      const queue = [];
-      for (const f of fList) {
-        for (const n of nList) {
-          const cap = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
-          [n, n.toUpperCase(), n.toLowerCase(), cap].forEach((variant) => {
-            const path = encodeURI(`${f}/${variant}.mp3`);
-            if (!queue.includes(path)) queue.push(path);
-          });
-        }
-      }
-      return new Promise((res) => {
-        let idx = 0;
-        function tryNext() {
-          if (idx >= queue.length) {
-            resolvedAudioCache.set(cacheKey, null);
-            return res(false);
-          }
-          const path = queue[idx++];
-          const a = new Audio(path);
-          a.volume = vol;
-          if (typeof onAudioCreated === "function") onAudioCreated(a);
-          a.onended = () => res(true);
-          a.onerror = () => tryNext();
-          a.play().then(() => {
-            resolvedAudioCache.set(cacheKey, path);
-          }).catch(() => tryNext());
-        }
-        tryNext();
+    /* 2. ЗВУКОВОЙ ДВИЖОК (МОСТ К audio_system.js) */
+    let knockToggle = 0;
+    if (window.AudioSystem && typeof window.AudioSystem.init === "function") {
+      window.AudioSystem.init({
+        getFootstepContext: () => ({ logicalRoom: state.logicalRoom, hasShoes: state.hasShoes }),
+        setKnocking: (v) => { state.isKnocking = Boolean(v); },
+        isKnocking: () => Boolean(state.isKnocking),
+        isMenuOpen: () => Boolean(isMenuOpen),
+        isMenuReadyForAudio: () => Boolean(isMenuOpen && introGateDismissed)
       });
     }
 
-    const playSnd1 = (n, v = 0.85, onAudio = null) => playAudioSmart(["АУДИО", "АУДИО 2"], n, v, onAudio);
-    const playSnd2 = (n, v = 0.85, onAudio = null) => playAudioSmart(["АУДИО 2", "АУДИО"], n, v, onAudio);
-
-    function buildAudioQueueSmart(folders, names) {
-      const fList = Array.isArray(folders) ? folders : [folders];
-      const nList = Array.isArray(names) ? names : [names];
-      const cacheKey = `${fList.join("|")}::${nList.join("|")}`;
-      if (resolvedAudioCache.has(cacheKey)) {
-        const cached = resolvedAudioCache.get(cacheKey);
-        return { cacheKey, queue: cached ? [cached] : [] };
-      }
-      const queue = [];
-      for (const f of fList) {
-        for (const n of nList) {
-          const cap = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
-          [n, n.toUpperCase(), n.toLowerCase(), cap].forEach((variant) => {
-            const path = encodeURI(`${f}/${variant}.mp3`);
-            if (!queue.includes(path)) queue.push(path);
-          });
-        }
-      }
-      return { cacheKey, queue };
-    }
-
-    const decodedLoopBuffers = new Map();
-    const pendingDecodedLoopBuffers = new Map();
-    const MAX_DECODED_LOOP_BUFFERS = 4;
-
-    function ensureLoopAudioCtx() {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx && audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
-          audioCtx.resume().catch(() => {});
-        }
-        return audioCtx || null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function decodeAudioDataCompat(ctx, arrBuf) {
-      return new Promise((resolve, reject) => {
-        let settled = false;
-        const ok = (buf) => { if (!settled) { settled = true; resolve(buf); } };
-        const fail = (err) => { if (!settled) { settled = true; reject(err); } };
-        try {
-          const maybePromise = ctx.decodeAudioData(arrBuf, ok, fail);
-          if (maybePromise && typeof maybePromise.then === "function") {
-            maybePromise.then(ok, fail);
-          }
-        } catch (err) {
-          fail(err);
-        }
-      });
-    }
-
-    function trimAudioBufferSilence(buffer, threshold = 0.008) {
-      const numCh = buffer.numberOfChannels || 1;
-      const len = buffer.length || 0;
-      const sr = buffer.sampleRate || 44100;
-      let firstIdx = len;
-      let lastIdx = -1;
-
-      for (let ch = 0; ch < numCh; ch++) {
-        const data = buffer.getChannelData(ch);
-        for (let i = 0; i < len && i < firstIdx; i++) {
-          if (Math.abs(data[i]) >= threshold) {
-            firstIdx = i;
-            break;
-          }
-        }
-        for (let i = len - 1; i >= 0 && i > lastIdx; i--) {
-          if (Math.abs(data[i]) >= threshold) {
-            lastIdx = i;
-            break;
-          }
-        }
-      }
-
-      if (firstIdx >= len || lastIdx <= firstIdx) {
-        return { buffer, startSec: 0, endSec: buffer.duration };
-      }
-      const startSec = firstIdx / sr;
-      const endSec = Math.min(buffer.duration, (lastIdx + 1) / sr);
-      if (endSec - startSec < 0.05) {
-        return { buffer, startSec: 0, endSec: buffer.duration };
-      }
-      return { buffer, startSec, endSec };
-    }
-
-    async function loadDecodedLoopBuffer(folders, name) {
-      const { cacheKey, queue } = buildAudioQueueSmart(folders, name);
-      if (decodedLoopBuffers.has(cacheKey)) return decodedLoopBuffers.get(cacheKey);
-      if (pendingDecodedLoopBuffers.has(cacheKey)) return pendingDecodedLoopBuffers.get(cacheKey);
-      if (!queue.length || typeof window.fetch !== "function") return null;
-
-      const ctx = ensureLoopAudioCtx();
-      if (!ctx) return null;
-
-      const task = (async () => {
-        for (let i = 0; i < queue.length; i++) {
-          const url = queue[i];
-          try {
-            const res = await window.fetch(url);
-            if (!res || !res.ok) continue;
-            const arrBuf = await res.arrayBuffer();
-            if (!arrBuf || arrBuf.byteLength === 0) continue;
-            const decoded = await decodeAudioDataCompat(ctx, arrBuf);
-            if (!decoded || !Number.isFinite(decoded.duration) || decoded.duration <= 0) continue;
-            resolvedAudioCache.set(cacheKey, url);
-            const entry = trimAudioBufferSilence(decoded, 0.008);
-            if (decodedLoopBuffers.size >= MAX_DECODED_LOOP_BUFFERS && !decodedLoopBuffers.has(cacheKey)) {
-              const oldestKey = decodedLoopBuffers.keys().next().value;
-              if (oldestKey !== undefined) decodedLoopBuffers.delete(oldestKey);
-            }
-            decodedLoopBuffers.set(cacheKey, entry);
-            return entry;
-          } catch (e) {}
-        }
-        return null;
-      })();
-
-      pendingDecodedLoopBuffers.set(cacheKey, task);
-      try {
-        return await task;
-      } finally {
-        pendingDecodedLoopBuffers.delete(cacheKey);
-      }
-    }
-
-    let blizzardAudio = null;
-    let blizzardFadeTimer = null;
-    let blizzardWanted = false;
-    let blizzardSessionToken = 0;
-    let blizzardMasterGain = null;
-    let blizzardScheduleTimer = null;
-    const blizzardActiveSources = new Set();
-
-    function isBlizzardLoopActive() {
-      return Boolean(blizzardWanted);
-    }
-
-    function clearBlizzardFadeTimer() {
-      if (blizzardFadeTimer !== null) {
-        clearInterval(blizzardFadeTimer);
-        blizzardFadeTimer = null;
-      }
-    }
-
-    function clearBlizzardScheduleTimer() {
-      if (blizzardScheduleTimer !== null) {
-        clearTimeout(blizzardScheduleTimer);
-        blizzardScheduleTimer = null;
-      }
-    }
-
-    function stopBlizzardFallbackAudio(fadeMs) {
-      clearBlizzardFadeTimer();
-      const a = blizzardAudio;
-      if (!a) return;
-      if (!fadeMs || fadeMs <= 0) {
-        a.onerror = null;
-        try { a.pause(); a.currentTime = 0; } catch (e) {}
-        blizzardAudio = null;
-        return;
-      }
-      const startVol = a.volume;
-      const steps = Math.max(1, Math.round(fadeMs / 30));
-      let step = 0;
-      blizzardFadeTimer = setInterval(() => {
-        if (blizzardWanted || blizzardAudio !== a) {
-          clearBlizzardFadeTimer();
-          return;
-        }
-        step++;
-        a.volume = Math.max(0, startVol * (1 - step / steps));
-        if (step >= steps) {
-          clearBlizzardFadeTimer();
-          a.onerror = null;
-          try { a.pause(); a.currentTime = 0; } catch (e) {}
-          if (blizzardAudio === a) blizzardAudio = null;
-        }
-      }, 30);
-    }
-
-    function startBlizzardFallbackAudio(myToken) {
-      const targetVol = 0.85;
-      if (blizzardAudio) {
-        blizzardAudio.volume = targetVol;
-        if (blizzardAudio.paused) blizzardAudio.play().catch(() => {});
-        return;
-      }
-      const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО 2", "АУДИО"], "СИЛЬНАЯ МЕТЕЛЬ");
-      if (!queue.length) return;
-      let idx = 0;
-      function tryNext() {
-        if (!blizzardWanted || myToken !== blizzardSessionToken) return;
-        if (idx >= queue.length) {
-          resolvedAudioCache.set(cacheKey, null);
-          return;
-        }
-        const path = queue[idx++];
-        const a = new window.Audio(path);
-        a.loop = true;
-        a.volume = 0;
-        let failed = false;
-        const onFail = () => {
-          if (failed) return;
-          failed = true;
-          a.onerror = null;
-          tryNext();
-        };
-        a.onerror = onFail;
-        a.play().then(() => {
-          resolvedAudioCache.set(cacheKey, path);
-          if (!blizzardWanted || myToken !== blizzardSessionToken || (blizzardAudio && blizzardAudio !== a)) {
-            a.onerror = null;
-            try { a.pause(); a.currentTime = 0; } catch (e) {}
-            return;
-          }
-          blizzardAudio = a;
-          clearBlizzardFadeTimer();
-          let step = 0;
-          const steps = 10;
-          blizzardFadeTimer = setInterval(() => {
-            if (!blizzardAudio || blizzardAudio !== a || !blizzardWanted || myToken !== blizzardSessionToken) {
-              clearBlizzardFadeTimer();
-              return;
-            }
-            step++;
-            a.volume = Math.min(targetVol, (targetVol * step) / steps);
-            if (step >= steps) {
-              a.volume = targetVol;
-              clearBlizzardFadeTimer();
-            }
-          }, 30);
-        }).catch(onFail);
-      }
-      tryNext();
-    }
-
-    function startBlizzardLoop() {
-      const wasActiveWeb = Boolean(blizzardWanted && blizzardMasterGain && blizzardActiveSources.size > 0);
-      const wasActiveFallback = Boolean(blizzardWanted && blizzardAudio && !blizzardAudio.paused);
-      if (wasActiveWeb || wasActiveFallback) return;
-
-      blizzardWanted = true;
-      clearBlizzardFadeTimer();
-      clearBlizzardScheduleTimer();
-      const myToken = ++blizzardSessionToken;
-      const ctx = ensureLoopAudioCtx();
-
-      if (!ctx) {
-        startBlizzardFallbackAudio(myToken);
-        return;
-      }
-
-      loadDecodedLoopBuffer(["АУДИО 2", "АУДИО"], "СИЛЬНАЯ МЕТЕЛЬ").then((entry) => {
-        if (!blizzardWanted || myToken !== blizzardSessionToken) return;
-        if (!entry || !entry.buffer || !audioCtx) {
-          startBlizzardFallbackAudio(myToken);
-          return;
-        }
-
-        const c = audioCtx;
-        if (c.state === "suspended" && typeof c.resume === "function") {
-          c.resume().catch(() => {});
-        }
-
-        const overlapSec = 0.18;
-        const startSec = entry.startSec;
-        const endSec = entry.endSec;
-        const sliceDur = Math.max(0.25, endSec - startSec);
-        const fadeSec = Math.min(overlapSec, sliceDur * 0.4);
-
-        const masterGain = c.createGain();
-        const now = c.currentTime;
-        masterGain.gain.setValueAtTime(0, now);
-        masterGain.gain.linearRampToValueAtTime(0.85, now + 0.25);
-        masterGain.connect(c.destination);
-        blizzardMasterGain = masterGain;
-
-        function scheduleBlizzardSlice(when) {
-          if (!blizzardWanted || myToken !== blizzardSessionToken || blizzardMasterGain !== masterGain) return;
-          const startAt = Math.max(c.currentTime + 0.015, when);
-          const src = c.createBufferSource();
-          src.buffer = entry.buffer;
-          const sliceGain = c.createGain();
-          sliceGain.gain.setValueAtTime(0, startAt);
-          sliceGain.gain.linearRampToValueAtTime(1, startAt + fadeSec);
-          sliceGain.gain.setValueAtTime(1, Math.max(startAt + fadeSec, startAt + sliceDur - fadeSec));
-          sliceGain.gain.linearRampToValueAtTime(0, startAt + sliceDur);
-
-          src.connect(sliceGain);
-          sliceGain.connect(masterGain);
-          blizzardActiveSources.add(src);
-          src.onended = () => {
-            blizzardActiveSources.delete(src);
-            try { src.disconnect(); } catch (e) {}
-            try { sliceGain.disconnect(); } catch (e) {}
-          };
-
-          try {
-            src.start(startAt, startSec, sliceDur);
-          } catch (e) {
-            blizzardActiveSources.delete(src);
-            return;
-          }
-
-          const nextStartAt = startAt + sliceDur - fadeSec;
-          const waitMs = Math.max(20, Math.round((nextStartAt - c.currentTime - 0.12) * 1000));
-          clearBlizzardScheduleTimer();
-          blizzardScheduleTimer = setTimeout(() => {
-            blizzardScheduleTimer = null;
-            scheduleBlizzardSlice(nextStartAt);
-          }, waitMs);
-        }
-
-        scheduleBlizzardSlice(now + 0.02);
-      });
-    }
-
-    function stopBlizzardLoop(fadeMs = 380) {
-      blizzardWanted = false;
-      blizzardSessionToken++;
-      clearBlizzardScheduleTimer();
-
-      const masterGain = blizzardMasterGain;
-      blizzardMasterGain = null;
-      const sourcesToStop = Array.from(blizzardActiveSources);
-      blizzardActiveSources.clear();
-
-      if (masterGain && audioCtx) {
-        const c = audioCtx;
-        const now = c.currentTime;
-        const stopAllWeb = () => {
-          sourcesToStop.forEach((src) => {
-            src.onended = null;
-            try { src.stop(0); } catch (e) {}
-            try { src.disconnect(); } catch (e) {}
-          });
-          try { masterGain.disconnect(); } catch (e) {}
-        };
-
-        if (!fadeMs || fadeMs <= 0) {
-          try {
-            masterGain.gain.cancelScheduledValues(now);
-            masterGain.gain.setValueAtTime(0, now);
-          } catch (e) {}
-          stopAllWeb();
-        } else {
-          const fadeSec = fadeMs / 1000;
-          try {
-            masterGain.gain.cancelScheduledValues(now);
-            masterGain.gain.setValueAtTime(Math.max(0, masterGain.gain.value), now);
-            masterGain.gain.linearRampToValueAtTime(0, now + fadeSec);
-          } catch (e) {}
-          setTimeout(stopAllWeb, fadeMs + 35);
-        }
-      } else if (sourcesToStop.length > 0) {
-        sourcesToStop.forEach((src) => {
-          src.onended = null;
-          try { src.stop(0); } catch (e) {}
-          try { src.disconnect(); } catch (e) {}
-        });
-      }
-
-      stopBlizzardFallbackAudio(fadeMs);
-    }
-
-    let zilAudio = null;
-    let zilFadeTimer = null;
-    let zilWanted = false;
-    let zilSessionToken = 0;
-    let zilMasterGain = null;
-    let zilScheduleTimer = null;
-    const zilActiveSources = new Set();
-
-    function isZilLoopActive() {
-      return Boolean(zilWanted);
-    }
-
-    function clearZilFadeTimer() {
-      if (zilFadeTimer !== null) {
-        clearInterval(zilFadeTimer);
-        zilFadeTimer = null;
-      }
-    }
-
-    function clearZilScheduleTimer() {
-      if (zilScheduleTimer !== null) {
-        clearTimeout(zilScheduleTimer);
-        zilScheduleTimer = null;
-      }
-    }
-
-    function stopZilFallbackAudio(fadeMs) {
-      clearZilFadeTimer();
-      const a = zilAudio;
-      if (!a) return;
-      if (!fadeMs || fadeMs <= 0) {
-        a.onerror = null;
-        try { a.pause(); a.currentTime = 0; } catch (e) {}
-        zilAudio = null;
-        return;
-      }
-      const startVol = a.volume;
-      const steps = Math.max(1, Math.round(fadeMs / 30));
-      let step = 0;
-      zilFadeTimer = setInterval(() => {
-        if (zilWanted || zilAudio !== a) {
-          clearZilFadeTimer();
-          return;
-        }
-        step++;
-        a.volume = Math.max(0, startVol * (1 - step / steps));
-        if (step >= steps) {
-          clearZilFadeTimer();
-          a.onerror = null;
-          try { a.pause(); a.currentTime = 0; } catch (e) {}
-          if (zilAudio === a) zilAudio = null;
-        }
-      }, 30);
-    }
-
-    function startZilFallbackAudio(myToken) {
-      const targetVol = 0.72;
-      if (zilAudio) {
-        zilAudio.volume = targetVol;
-        if (zilAudio.paused) zilAudio.play().catch(() => {});
-        return;
-      }
-      const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО", "АУДИО 2"], "зил звук");
-      if (!queue.length) return;
-      let idx = 0;
-      function tryNext() {
-        if (!zilWanted || myToken !== zilSessionToken) return;
-        if (idx >= queue.length) {
-          resolvedAudioCache.set(cacheKey, null);
-          return;
-        }
-        const path = queue[idx++];
-        const a = new window.Audio(path);
-        a.loop = true;
-        a.volume = 0;
-        let failed = false;
-        const onFail = () => {
-          if (failed) return;
-          failed = true;
-          a.onerror = null;
-          tryNext();
-        };
-        a.onerror = onFail;
-        a.play().then(() => {
-          resolvedAudioCache.set(cacheKey, path);
-          if (!zilWanted || myToken !== zilSessionToken || (zilAudio && zilAudio !== a)) {
-            a.onerror = null;
-            try { a.pause(); a.currentTime = 0; } catch (e) {}
-            return;
-          }
-          zilAudio = a;
-          clearZilFadeTimer();
-          let step = 0;
-          const steps = 10;
-          zilFadeTimer = setInterval(() => {
-            if (!zilAudio || zilAudio !== a || !zilWanted || myToken !== zilSessionToken) {
-              clearZilFadeTimer();
-              return;
-            }
-            step++;
-            a.volume = Math.min(targetVol, (targetVol * step) / steps);
-            if (step >= steps) {
-              a.volume = targetVol;
-              clearZilFadeTimer();
-            }
-          }, 30);
-        }).catch(onFail);
-      }
-      tryNext();
-    }
-
-    function startZilLoop() {
-      const wasActiveWeb = Boolean(zilWanted && zilMasterGain && zilActiveSources.size > 0);
-      const wasActiveFallback = Boolean(zilWanted && zilAudio && !zilAudio.paused);
-      if (wasActiveWeb || wasActiveFallback) return;
-
-      zilWanted = true;
-      clearZilFadeTimer();
-      clearZilScheduleTimer();
-      const myToken = ++zilSessionToken;
-      const ctx = ensureLoopAudioCtx();
-
-      if (!ctx) {
-        startZilFallbackAudio(myToken);
-        return;
-      }
-
-      loadDecodedLoopBuffer(["АУДИО", "АУДИО 2"], "зил звук").then((entry) => {
-        if (!zilWanted || myToken !== zilSessionToken) return;
-        if (!entry || !entry.buffer || !audioCtx) {
-          startZilFallbackAudio(myToken);
-          return;
-        }
-
-        const c = audioCtx;
-        if (c.state === "suspended" && typeof c.resume === "function") {
-          c.resume().catch(() => {});
-        }
-
-        const overlapSec = 0.18;
-        const startSec = entry.startSec;
-        const endSec = entry.endSec;
-        const sliceDur = Math.max(0.25, endSec - startSec);
-        const fadeSec = Math.min(overlapSec, sliceDur * 0.4);
-
-        const masterGain = c.createGain();
-        const now = c.currentTime;
-        masterGain.gain.setValueAtTime(0, now);
-        masterGain.gain.linearRampToValueAtTime(0.72, now + 0.25);
-        masterGain.connect(c.destination);
-        zilMasterGain = masterGain;
-
-        function scheduleZilSlice(when) {
-          if (!zilWanted || myToken !== zilSessionToken || zilMasterGain !== masterGain) return;
-          const startAt = Math.max(c.currentTime + 0.015, when);
-          const src = c.createBufferSource();
-          src.buffer = entry.buffer;
-          const sliceGain = c.createGain();
-          sliceGain.gain.setValueAtTime(0, startAt);
-          sliceGain.gain.linearRampToValueAtTime(1, startAt + fadeSec);
-          sliceGain.gain.setValueAtTime(1, Math.max(startAt + fadeSec, startAt + sliceDur - fadeSec));
-          sliceGain.gain.linearRampToValueAtTime(0, startAt + sliceDur);
-
-          src.connect(sliceGain);
-          sliceGain.connect(masterGain);
-          zilActiveSources.add(src);
-          src.onended = () => {
-            zilActiveSources.delete(src);
-            try { src.disconnect(); } catch (e) {}
-            try { sliceGain.disconnect(); } catch (e) {}
-          };
-
-          try {
-            src.start(startAt, startSec, sliceDur);
-          } catch (e) {
-            zilActiveSources.delete(src);
-            return;
-          }
-
-          const nextStartAt = startAt + sliceDur - fadeSec;
-          const waitMs = Math.max(20, Math.round((nextStartAt - c.currentTime - 0.12) * 1000));
-          clearZilScheduleTimer();
-          zilScheduleTimer = setTimeout(() => {
-            zilScheduleTimer = null;
-            scheduleZilSlice(nextStartAt);
-          }, waitMs);
-        }
-
-        scheduleZilSlice(now + 0.02);
-      });
-    }
-
-    function stopZilLoop(fadeMs = 380) {
-      zilWanted = false;
-      zilSessionToken++;
-      clearZilScheduleTimer();
-
-      const masterGain = zilMasterGain;
-      zilMasterGain = null;
-      const sourcesToStop = Array.from(zilActiveSources);
-      zilActiveSources.clear();
-
-      if (masterGain && audioCtx) {
-        const c = audioCtx;
-        const now = c.currentTime;
-        const stopAllWeb = () => {
-          sourcesToStop.forEach((src) => {
-            src.onended = null;
-            try { src.stop(0); } catch (e) {}
-            try { src.disconnect(); } catch (e) {}
-          });
-          try { masterGain.disconnect(); } catch (e) {}
-        };
-
-        if (!fadeMs || fadeMs <= 0) {
-          try {
-            masterGain.gain.cancelScheduledValues(now);
-            masterGain.gain.setValueAtTime(0, now);
-          } catch (e) {}
-          stopAllWeb();
-        } else {
-          const fadeSec = fadeMs / 1000;
-          try {
-            masterGain.gain.cancelScheduledValues(now);
-            masterGain.gain.setValueAtTime(Math.max(0, masterGain.gain.value), now);
-            masterGain.gain.linearRampToValueAtTime(0, now + fadeSec);
-          } catch (e) {}
-          setTimeout(stopAllWeb, fadeMs + 35);
-        }
-      } else if (sourcesToStop.length > 0) {
-        sourcesToStop.forEach((src) => {
-          src.onended = null;
-          try { src.stop(0); } catch (e) {}
-          try { src.disconnect(); } catch (e) {}
-        });
-      }
-
-      stopZilFallbackAudio(fadeMs);
-    }
-
-    let snowStepsToken = 0;
-    let snowStepsWanted = false;
-    let snowStepsAudio = null;
-    let snowStepsToggle = 0;
-    let snowStepsMasterGain = null;
-    let snowStepsScheduleTimer = null;
-    const snowStepsActiveSources = new Set();
-
-    function clearSnowStepsScheduleTimer() {
-      if (snowStepsScheduleTimer !== null) {
-        clearTimeout(snowStepsScheduleTimer);
-        snowStepsScheduleTimer = null;
-      }
-    }
-
-    function playNextSnowStepFallback(myToken) {
-      if (!snowStepsWanted || myToken !== snowStepsToken) return;
-      const trackName = (snowStepsToggle++ % 2 === 0) ? "ШАГИ СНЕГ" : "ШАГИ СНЕГ 2";
-      const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО 2", "АУДИО"], trackName);
-      if (!queue.length) return;
-      let idx = 0;
-      function tryNext() {
-        if (!snowStepsWanted || myToken !== snowStepsToken) return;
-        if (idx >= queue.length) {
-          resolvedAudioCache.set(cacheKey, null);
-          return;
-        }
-        const path = queue[idx++];
-        const a = new window.Audio(path);
-        a.volume = 0.88;
-        let failed = false;
-        const onFail = () => {
-          if (failed) return;
-          failed = true;
-          a.onended = null;
-          a.onerror = null;
-          if (snowStepsWanted && myToken === snowStepsToken) tryNext();
-        };
-        a.onended = () => {
-          if (snowStepsWanted && myToken === snowStepsToken) playNextSnowStepFallback(myToken);
-        };
-        a.onerror = onFail;
-        if (snowStepsAudio && snowStepsAudio !== a) {
-          snowStepsAudio.onended = null;
-          snowStepsAudio.onerror = null;
-          try { snowStepsAudio.pause(); } catch (e) {}
-        }
-        snowStepsAudio = a;
-        a.play().then(() => {
-          resolvedAudioCache.set(cacheKey, path);
-          if (!snowStepsWanted || myToken !== snowStepsToken || snowStepsAudio !== a) {
-            a.onended = null;
-            a.onerror = null;
-            try { a.pause(); a.currentTime = 0; } catch (e) {}
-            return;
-          }
-        }).catch(onFail);
-      }
-      tryNext();
-    }
-
-    function startSnowStepsLoop() {
-      const wasActiveWeb = Boolean(snowStepsWanted && snowStepsMasterGain && snowStepsActiveSources.size > 0);
-      const wasActiveFallback = Boolean(snowStepsWanted && snowStepsAudio && !snowStepsAudio.paused);
-      if (wasActiveWeb || wasActiveFallback) return;
-
-      snowStepsWanted = true;
-      clearSnowStepsScheduleTimer();
-      const myToken = ++snowStepsToken;
-      const ctx = ensureLoopAudioCtx();
-
-      if (!ctx) {
-        playNextSnowStepFallback(myToken);
-        return;
-      }
-
-      Promise.all([
-        loadDecodedLoopBuffer(["АУДИО 2", "АУДИО"], "ШАГИ СНЕГ"),
-        loadDecodedLoopBuffer(["АУДИО 2", "АУДИО"], "ШАГИ СНЕГ 2")
-      ]).then((entries) => {
-        if (!snowStepsWanted || myToken !== snowStepsToken) return;
-        const valid = entries.filter((e) => e && e.buffer);
-        if (valid.length === 0 || !audioCtx) {
-          playNextSnowStepFallback(myToken);
-          return;
-        }
-
-        const c = audioCtx;
-        if (c.state === "suspended" && typeof c.resume === "function") {
-          c.resume().catch(() => {});
-        }
-
-        const masterGain = c.createGain();
-        masterGain.gain.setValueAtTime(0.88, c.currentTime);
-        masterGain.connect(c.destination);
-        snowStepsMasterGain = masterGain;
-
-        const overlapSec = 0.08;
-
-        function scheduleSnowSlice(when) {
-          if (!snowStepsWanted || myToken !== snowStepsToken || snowStepsMasterGain !== masterGain) return;
-          const entry = valid[snowStepsToggle++ % valid.length];
-          const sliceDur = Math.max(0.12, entry.endSec - entry.startSec);
-          const fadeSec = Math.min(overlapSec, sliceDur * 0.35);
-          const startAt = Math.max(c.currentTime + 0.015, when);
-
-          const src = c.createBufferSource();
-          src.buffer = entry.buffer;
-          const sliceGain = c.createGain();
-          sliceGain.gain.setValueAtTime(0, startAt);
-          sliceGain.gain.linearRampToValueAtTime(1, startAt + fadeSec);
-          sliceGain.gain.setValueAtTime(1, Math.max(startAt + fadeSec, startAt + sliceDur - fadeSec));
-          sliceGain.gain.linearRampToValueAtTime(0, startAt + sliceDur);
-
-          src.connect(sliceGain);
-          sliceGain.connect(masterGain);
-          snowStepsActiveSources.add(src);
-          src.onended = () => {
-            snowStepsActiveSources.delete(src);
-            try { src.disconnect(); } catch (e) {}
-            try { sliceGain.disconnect(); } catch (e) {}
-          };
-
-          try {
-            src.start(startAt, entry.startSec, sliceDur);
-          } catch (e) {
-            snowStepsActiveSources.delete(src);
-            return;
-          }
-
-          const nextStartAt = startAt + sliceDur - fadeSec;
-          const waitMs = Math.max(20, Math.round((nextStartAt - c.currentTime - 0.1) * 1000));
-          clearSnowStepsScheduleTimer();
-          snowStepsScheduleTimer = setTimeout(() => {
-            snowStepsScheduleTimer = null;
-            scheduleSnowSlice(nextStartAt);
-          }, waitMs);
-        }
-
-        scheduleSnowSlice(c.currentTime + 0.02);
-      });
-    }
-
-    function stopSnowStepsLoop() {
-      snowStepsWanted = false;
-      snowStepsToken++;
-      clearSnowStepsScheduleTimer();
-
-      snowStepsActiveSources.forEach((src) => {
-        src.onended = null;
-        try { src.stop(0); } catch (e) {}
-        try { src.disconnect(); } catch (e) {}
-      });
-      snowStepsActiveSources.clear();
-
-      if (snowStepsMasterGain) {
-        try { snowStepsMasterGain.disconnect(); } catch (e) {}
-        snowStepsMasterGain = null;
-      }
-
-      if (snowStepsAudio) {
-        snowStepsAudio.onended = null;
-        snowStepsAudio.onerror = null;
-        try { snowStepsAudio.pause(); snowStepsAudio.currentTime = 0; } catch (e) {}
-        snowStepsAudio = null;
-      }
-    }
-
-    function playFootstepSound() {
-      if (state.logicalRoom === "landing") playSnd2(stepShoesToggle++ % 2 === 0 ? "ШАГИ ПОДЪЕЗД" : "ШАГИ ПОДЪЕЗД 2");
-      else if (state.hasShoes) playSnd1(stepShoesToggle++ % 2 === 0 ? "ШАГИ ОБУВЬ БЕЗ СКРИПА" : "ШАГИ ОБУВЬ СКРИП");
-      else playSnd1(stepBareToggle++ % 2 === 0 ? "ШАГИ БЕЗ ОБУВИ СКРИП" : "ШАГИ БЕЗ ОБУВИ СКРИП 2");
-    }
-
-    function playDoorCreakSound() {
-      const pick = doorCreakToggle++ % 2 === 0 ? ["СКРИП ДВЕРИ", "СКРИП ДВЕРИ 2"] : ["СКРИП ДВЕРИ 2", "СКРИП ДВЕРИ"];
-      return playAudioSmart(["АУДИО", "АУДИО 2"], pick, 0.85);
-    }
-
-    function startDoorKnockLoop() {
-      stopDoorKnockLoop(); state.isKnocking = true;
-      (async function loop() {
-        if (!state.isKnocking) return;
-        await playSnd2(knockToggle++ % 2 === 0 ? "СТУК" : "СТУК 2", 0.78);
-        if (state.isKnocking) knockTimerId = setTimeout(loop, 2500);
-      })();
-    }
-    function stopDoorKnockLoop() {
-      state.isKnocking = false;
-      if (knockTimerId) { clearTimeout(knockTimerId); knockTimerId = null; }
-    }
+    const playCardSound = (type) => window.AudioSystem?.playCardSound?.(type);
+    const playAudioSmart = (folders, names, vol = 0.85, onAudioCreated = null) =>
+      window.AudioSystem && typeof window.AudioSystem.playAudioSmart === "function"
+        ? window.AudioSystem.playAudioSmart(folders, names, vol, onAudioCreated)
+        : Promise.resolve(false);
+    const playSnd1 = (n, v = 0.85, onAudio = null) =>
+      window.AudioSystem && typeof window.AudioSystem.playSnd1 === "function"
+        ? window.AudioSystem.playSnd1(n, v, onAudio)
+        : Promise.resolve(false);
+    const playSnd2 = (n, v = 0.85, onAudio = null) =>
+      window.AudioSystem && typeof window.AudioSystem.playSnd2 === "function"
+        ? window.AudioSystem.playSnd2(n, v, onAudio)
+        : Promise.resolve(false);
+    const loadDecodedLoopBuffer = (folders, name) =>
+      window.AudioSystem && typeof window.AudioSystem.loadDecodedLoopBuffer === "function"
+        ? window.AudioSystem.loadDecodedLoopBuffer(folders, name)
+        : Promise.resolve(null);
+    const startBlizzardLoop = () => window.AudioSystem?.startBlizzardLoop?.();
+    const stopBlizzardLoop = (fadeMs = 380) => window.AudioSystem?.stopBlizzardLoop?.(fadeMs);
+    const isBlizzardLoopActive = () => Boolean(window.AudioSystem?.isBlizzardLoopActive?.());
+    const startZilLoop = () => window.AudioSystem?.startZilLoop?.();
+    const stopZilLoop = (fadeMs = 380) => window.AudioSystem?.stopZilLoop?.(fadeMs);
+    const isZilLoopActive = () => Boolean(window.AudioSystem?.isZilLoopActive?.());
+    const startSnowStepsLoop = () => window.AudioSystem?.startSnowStepsLoop?.();
+    const stopSnowStepsLoop = () => window.AudioSystem?.stopSnowStepsLoop?.();
+    const startStairStepsLoop = () => window.AudioSystem?.startStairStepsLoop?.();
+    const stopStairStepsLoop = () => window.AudioSystem?.stopStairStepsLoop?.();
+    const playFootstepSound = () => window.AudioSystem?.playFootstepSound?.();
+    const stopActiveFootstep = () => window.AudioSystem?.stopActiveFootstep?.();
+    const playDoorCreakSound = () =>
+      window.AudioSystem && typeof window.AudioSystem.playDoorCreakSound === "function"
+        ? window.AudioSystem.playDoorCreakSound()
+        : Promise.resolve(false);
+    const startDoorKnockLoop = () => window.AudioSystem?.startDoorKnockLoop?.();
+    const stopDoorKnockLoop = () => window.AudioSystem?.stopDoorKnockLoop?.();
 
     /* 3. ЛИСТЫ ИКОНОК 1–5 */
     const ICON_SHEETS = { 1: "ИКОНКИ.jpg", 2: "ИКОНКИ 2.jpg", 3: "ИКОНКИ 3.jpg", 4: "иконки 4.jpg", 5: "иконки 5.jpg" };
@@ -3712,7 +2835,7 @@
       doorSealed: false, windowsTaped: false,
       hasShoes: false, hasCoat: false, carpetsTaken: false, carpetsHung: false, stoveBuilt: false,
       junkSearches: 0, activeBuilding: 1, landingFloor: 3, landingDir: "down",
-      activeDoorApt: null, activeOpponentId: 1,
+      activeDoorApt: null, activeDoorContext: null, activeOpponentId: 1,
       oppProgress: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 },
       isWalking: false, isKnocking: false, activeSlot: "a",
       stewCount: 3, potatoStage: 5, invStew: 0, invPotato: 0,
@@ -3864,12 +2987,47 @@
       renderUI(true);
     }
 
+    function onPlayerLeftApartment() {
+      if (!state.carsEventTriggered && (carsArrivalTimerId || state.carsEventScheduled)) {
+        if (carsArrivalTimerId) { clearTimeout(carsArrivalTimerId); carsArrivalTimerId = null; }
+        carsArrivalDueAt = 0;
+        carsArrivalRemainingMs = 0;
+        state.carsEventPending = true;
+        state.carsEventScheduled = false;
+      }
+      if (!state.gasMasksArrived && (gasMasksArrivalTimerId || state.gasMasksScheduled)) {
+        if (gasMasksArrivalTimerId) { clearTimeout(gasMasksArrivalTimerId); gasMasksArrivalTimerId = null; }
+        gasMasksArrivalDueAt = 0;
+        gasMasksArrivalRemainingMs = 0;
+        state.gasMasksPending = true;
+        state.gasMasksScheduled = false;
+      }
+      if (window.PeepholeFactions && typeof window.PeepholeFactions.onLeaveApartment === "function") {
+        window.PeepholeFactions.onLeaveApartment();
+      }
+    }
+
+    function onPlayerEnteredApartment() {
+      if (!state.carsEventTriggered && (state.neighborVisited || state.wentOutside || state.carsEventPending || state.carsEventScheduled)) {
+        state.carsEventPending = false;
+        scheduleCarsArrival(30000);
+      } else if (state.carsEventTriggered && !state.gasMasksArrived) {
+        state.gasMasksPending = false;
+        scheduleGasMasksArrival(30000);
+      }
+      if (window.PeepholeFactions && typeof window.PeepholeFactions.onEnterApartment === "function") {
+        window.PeepholeFactions.onEnterApartment();
+      }
+    }
+
     function flushPendingApartmentEvents() {
       if (isPlayerOutsideApartment() || isEventPopupBlocked()) return;
       if (state.carsEventPending && !state.carsEventTriggered) {
-        triggerCarsArrivedEvent();
+        state.carsEventPending = false;
+        scheduleCarsArrival(30000);
       } else if (state.gasMasksPending && !state.gasMasksArrived) {
-        triggerGasMasksEvent();
+        state.gasMasksPending = false;
+        scheduleGasMasksArrival(30000);
       }
     }
 
@@ -3934,6 +3092,22 @@
         });
       }
       if (state.hasBricks && !state.stoveBuilt) list.push({ key: "bricks", sheet: 3, icon: 10, caption: "Кирпичи" });
+      if (window.EconomyBarter && typeof window.EconomyBarter.getExtraInventoryItems === "function") {
+        const coreKeys = new Set(["stew", "potato", "candle"]);
+        const extra = window.EconomyBarter.getExtraInventoryItems() || [];
+        extra.forEach((it) => {
+          if (it && it.key && !coreKeys.has(it.key)) {
+            list.push({
+              key: it.key,
+              sheet: it.sheet,
+              icon: it.icon,
+              caption: it.caption,
+              desc: it.desc || it.description || it.caption,
+              fromEconomy: true
+            });
+          }
+        });
+      }
       return list;
     }
 
@@ -4036,6 +3210,8 @@
             hint.textContent = state.grannyCansFilled
               ? "Полные бидоны с водой для бабушки из кв. 17. Отнесите их ей на 1-й этаж!"
               : "Пустые бидоны бабушки из кв. 17. Наберите в них воды на уличной колонке.";
+          } else if (item.fromEconomy && item.desc) {
+            hint.textContent = item.desc;
           } else hint.textContent = item.caption;
         };
         wrap.appendChild(btn);
@@ -4064,17 +3240,70 @@
           }
         }
 
-        if (item.key === "potato" && inKitchenOrCabinet && state.potatoStage < 5) {
-          const putPotBtn = document.createElement("button"); putPotBtn.className = "inv-sub-btn"; putPotBtn.textContent = "В мешок на полке";
-          putPotBtn.onclick = () => {
-            if (state.invPotato <= 0 || state.potatoStage >= 5) return;
-            state.invPotato--; state.potatoStage++;
-            playCardSound("deal");
-            hint.textContent = "Вы вернули порцию картошки обратно в мешок на полке.";
+        if (item.key === "potato") {
+          const eatPotBtn = document.createElement("button"); eatPotBtn.className = "inv-sub-btn"; eatPotBtn.textContent = "Съесть";
+          eatPotBtn.onclick = () => {
+            if (state.invPotato <= 0) return;
+            if (window.EconomyBarter && typeof window.EconomyBarter.useItem === "function") {
+              const res = window.EconomyBarter.useItem("potato");
+              if (res && res.text) hint.textContent = res.text;
+            } else {
+              state.invPotato--;
+              hint.textContent = "Вы съели картошку.";
+            }
+            updateSurvivalFxOverlay();
             renderInventoryGrid();
           };
-          wrap.appendChild(putPotBtn);
+          wrap.appendChild(eatPotBtn);
+
+          if (inKitchenOrCabinet && state.potatoStage < 5) {
+            const putPotBtn = document.createElement("button"); putPotBtn.className = "inv-sub-btn"; putPotBtn.textContent = "В мешок на полке";
+            putPotBtn.onclick = () => {
+              if (state.invPotato <= 0 || state.potatoStage >= 5) return;
+              state.invPotato--; state.potatoStage++;
+              playCardSound("deal");
+              hint.textContent = "Вы вернули порцию картошки обратно в мешок на полке.";
+              renderInventoryGrid();
+            };
+            wrap.appendChild(putPotBtn);
+          }
         }
+
+        const economyUseLabels = {
+          coffee: "Выпить",
+          valerian: "Выпить",
+          sweets: "Съесть",
+          bandage: "Перевязать",
+          iodine: "Обработать",
+          paracetamol: "Принять",
+          kerosene: "Заправить лампу"
+        };
+        if (economyUseLabels[item.key] && window.EconomyBarter && typeof window.EconomyBarter.useItem === "function") {
+          const useBtn = document.createElement("button");
+          useBtn.className = "inv-sub-btn";
+          useBtn.textContent = economyUseLabels[item.key];
+          useBtn.onclick = () => {
+            const res = window.EconomyBarter.useItem(item.key);
+            if (res && res.text) hint.textContent = res.text;
+            updateSurvivalFxOverlay();
+            renderInventoryGrid();
+          };
+          wrap.appendChild(useBtn);
+        }
+
+        if (item.key === "kerosene_lamp" && window.EconomyBarter && typeof window.EconomyBarter.useItem === "function") {
+          const lampBtn = document.createElement("button");
+          lampBtn.className = "inv-sub-btn";
+          lampBtn.textContent = (state.lightMode === "kerosene" && !state.stoveBuilt) ? "Погасить" : "Зажечь";
+          lampBtn.onclick = () => {
+            const res = window.EconomyBarter.useItem("kerosene_lamp");
+            if (res && res.text) hint.textContent = res.text;
+            updateSurvivalFxOverlay();
+            renderInventoryGrid();
+          };
+          wrap.appendChild(lampBtn);
+        }
+
         grid.appendChild(wrap);
       });
     }
@@ -4863,6 +4092,7 @@
       }
 
       state.activeDoorApt = null;
+      state.activeDoorContext = null;
       state.inPeepholeDialog = false;
       state.inGuard8Dialog = false;
       clearGuard8Cards();
@@ -4909,7 +4139,6 @@
         setEventText("");
       }
       renderUI(true);
-      flushPendingApartmentEvents();
     }
 
     function clearAutoReturn() {
@@ -5102,7 +4331,7 @@
       if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
       clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
       resumeLightFromView();
-      state.activeDoorApt = null; state.inPeepholeDialog = false; state.inGuard8Dialog = false;
+      state.activeDoorApt = null; state.activeDoorContext = null; state.inPeepholeDialog = false; state.inGuard8Dialog = false;
       clearGuard8Cards();
       removeStoryCard("ask_rebel_password");
       removeStoryCard("play_dice_door"); removeStoryCard("leave_door_view");
@@ -5131,54 +4360,59 @@
 
     async function runStairwellFrames(frames) {
       let alreadySwapped = false;
-      for (let i = 0; i < frames.length; i++) {
-        const curKey = frames[i];
-        const ahead = [];
-        if (i + 1 < frames.length) ahead.push(frames[i + 1]);
-        if (i + 2 < frames.length) ahead.push(frames[i + 2]);
-        if (ahead.length) preloadSceneKeysLazy(ahead);
-        if (window.FmvModule && typeof window.FmvModule.getStairVideo === "function" && typeof window.FmvModule.prefetch === "function") {
-          for (let k = i; k <= i + 2 && k + 1 < frames.length; k++) {
-            const pFmv = window.FmvModule.getStairVideo(frames[k], frames[k + 1]);
-            if (pFmv) window.FmvModule.prefetch(pFmv);
+      startStairStepsLoop();
+      try {
+        for (let i = 0; i < frames.length; i++) {
+          const curKey = frames[i];
+          const ahead = [];
+          if (i + 1 < frames.length) ahead.push(frames[i + 1]);
+          if (i + 2 < frames.length) ahead.push(frames[i + 2]);
+          if (ahead.length) preloadSceneKeysLazy(ahead);
+          if (window.FmvModule && typeof window.FmvModule.getStairVideo === "function" && typeof window.FmvModule.prefetch === "function") {
+            for (let k = i; k <= i + 2 && k + 1 < frames.length; k++) {
+              const pFmv = window.FmvModule.getStairVideo(frames[k], frames[k + 1]);
+              if (pFmv) window.FmvModule.prefetch(pFmv);
+            }
           }
-        }
 
-        const nextFmv = i + 1 < frames.length ? (window.FmvModule?.getStairVideo?.(curKey, frames[i + 1]) || null) : null;
-        const timing = getSceneTiming(curKey, getDefaultStepSec("stairStepSec"));
+          const nextFmv = i + 1 < frames.length ? (window.FmvModule?.getStairVideo?.(curKey, frames[i + 1]) || null) : null;
+          const timing = getSceneTiming(curKey, getDefaultStepSec("stairStepSec"));
 
-        if (alreadySwapped) {
-          alreadySwapped = false;
-          if (nextFmv) window.FmvModule?.warmup?.(nextFmv);
-          if (i + 1 < frames.length) {
-            const postTiming = getSceneTiming(curKey, getDefaultStepSec("stairStepSec"));
-            const hold = hasPerSceneHoldOverride(curKey) ? postTiming.holdMs : getPostVideoHoldMs();
-            if (hold > 0) await new Promise((r) => setTimeout(r, hold));
-          }
-        } else {
-          if (nextFmv) {
-            window.FmvModule?.warmup?.(nextFmv);
-            const preDurMs = hasPerSceneFadeOverride(curKey) ? timing.fadeMs : getPreVideoDurationMs();
-            await crossfadeToScene(curKey, true, preDurMs);
+          if (alreadySwapped) {
+            alreadySwapped = false;
+            if (nextFmv) window.FmvModule?.warmup?.(nextFmv);
+            if (i + 1 < frames.length) {
+              const postTiming = getSceneTiming(curKey, getDefaultStepSec("stairStepSec"));
+              const hold = hasPerSceneHoldOverride(curKey) ? postTiming.holdMs : getPostVideoHoldMs();
+              if (hold > 0) await new Promise((r) => setTimeout(r, hold));
+            }
           } else {
-            await crossfadeToScene(curKey, true, timing.fadeMs);
+            if (nextFmv) {
+              window.FmvModule?.warmup?.(nextFmv);
+              const preDurMs = hasPerSceneFadeOverride(curKey) ? timing.fadeMs : getPreVideoDurationMs();
+              await crossfadeToScene(curKey, false, preDurMs);
+            } else {
+              await crossfadeToScene(curKey, false, timing.fadeMs);
+            }
+            if (timing.holdMs > 0) {
+              await new Promise((r) => setTimeout(r, timing.holdMs));
+            }
           }
-          if (timing.holdMs > 0) {
-            await new Promise((r) => setTimeout(r, timing.holdMs));
-          }
-        }
 
-        if (nextFmv && window.FmvModule && typeof window.FmvModule.play === "function") {
-          await window.FmvModule.play(nextFmv, { onBeforeFadeOut: () => instantSwapScene(frames[i + 1]) });
-          alreadySwapped = true;
+          if (nextFmv && window.FmvModule && typeof window.FmvModule.play === "function") {
+            await window.FmvModule.play(nextFmv, { onBeforeFadeOut: () => instantSwapScene(frames[i + 1]) });
+            alreadySwapped = true;
+          }
         }
+      } finally {
+        stopStairStepsLoop();
       }
     }
 
     async function playStairwellSequence(frames, renderAfter = true) {
       if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
       clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
-      state.activeDoorApt = null; state.inPeepholeDialog = false; state.inGuard8Dialog = false;
+      state.activeDoorApt = null; state.activeDoorContext = null; state.inPeepholeDialog = false; state.inGuard8Dialog = false;
       clearGuard8Cards();
       removeStoryCard("ask_rebel_password");
       removeStoryCard("play_dice_door"); removeStoryCard("leave_door_view");
@@ -5331,6 +4565,7 @@
             if (!ensureLightForMovement()) return;
             clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
             state.activeDoorApt = null;
+            state.activeDoorContext = null;
             state.landingDir = "down";
             const stairSeq = buildStairwellFrames(state.landingFloor, "street", 2);
             state.isWalking = true;
@@ -5573,10 +4808,19 @@
           playSnd2("одежда", 0.9);
           await showActionCloseup("ev_robe", false, true);
           state.robeDone = true;
+          syncWatchTopBtnVisibility();
+          if (watchTopBtn) {
+            clearWatchHintPulse();
+            watchTopBtn.classList.add("watch-hint-pulse");
+            watchPulseTimer = setTimeout(() => {
+              watchPulseTimer = null;
+              if (watchTopBtn) watchTopBtn.classList.remove("watch-hint-pulse");
+            }, 5500);
+          }
           if (!state.toiletUsed) {
             addStoryCard("go_toilet", true);
           }
-          setEventText("");
+          setEventText("Надел халат, поправил на запястье часы. В полярную ночь за окном одна чернота — без них и не поймёшь, сколько сейчас времени.");
           checkInitialStepsProgress();
           renderUI(true);
         }
@@ -5681,6 +4925,7 @@
         sheet: 2, icon: 3, caption: "Взять тушёнку",
         action: async () => {
           const fromPeephole = state.inPeepholeDialog;
+          const cameFromLanding = state.logicalRoom === "landing";
           removeStoryCard("go_take_stew");
 
           if (fromPeephole) {
@@ -5697,6 +4942,7 @@
 
           clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
           state.activeDoorApt = null;
+          state.activeDoorContext = null;
           removeStoryCard("play_dice_door"); removeStoryCard("leave_door_view");
           state.isWalking = true;
           renderUI(false);
@@ -5727,6 +4973,7 @@
             document.body.classList.remove("is-walking");
             state.isWalking = false;
           }
+          if (cameFromLanding) onPlayerEnteredApartment();
 
           renderCabinetItems();
           syncCabinetBackButtonLabel();
@@ -5858,9 +5105,35 @@
         sheet: 1, icon: 12, caption: "Полежать",
         action: async () => {
           await walkToRoom("bedroom");
+          const sleepCheck = (window.EconomyBarter && typeof window.EconomyBarter.canSleepNow === "function")
+            ? window.EconomyBarter.canSleepNow()
+            : null;
+          if (sleepCheck && sleepCheck.canSleep && typeof window.EconomyBarter.performSleep === "function") {
+            const fadeEl = document.getElementById("sleep-fade-overlay");
+            state.isWalking = true;
+            renderUI(false);
+            playSnd2("одежда", 0.7);
+            try {
+              if (fadeEl) fadeEl.style.opacity = "1";
+              await new Promise((r) => setTimeout(r, 600));
+              const sleepRes = window.EconomyBarter.performSleep(6);
+              updateSurvivalFxOverlay();
+              await new Promise((r) => setTimeout(r, 260));
+              if (fadeEl) fadeEl.style.opacity = "0";
+              await new Promise((r) => setTimeout(r, 560));
+              setEventText(
+                (sleepRes && sleepRes.text) || "Вы проспали шесть часов. В квартире всё так же темно и тихо, но голова прояснилась."
+              );
+            } finally {
+              if (fadeEl) fadeEl.style.opacity = "0";
+              state.isWalking = false;
+            }
+            renderUI(true);
+            return;
+          }
           playSnd2("одежда", 0.7);
           await showActionCloseup("ev_bed", true, true);
-          setEventText("");
+          setEventText((sleepCheck && sleepCheck.reason) || "");
           renderUI(false);
         }
       },
@@ -5910,7 +5183,8 @@
         action: async () => {
           if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
           const isGasMasks = state.gasMasksArrived && !state.gasMasksVisited;
-          const someoneKnocking = state.isKnocking || !state.neighborVisited || isGasMasks;
+          const isPendingGuest = Boolean(window.PeepholeFactions && typeof window.PeepholeFactions.hasPendingGuest === "function" && window.PeepholeFactions.hasPendingGuest());
+          const someoneKnocking = state.isKnocking || !state.neighborVisited || isGasMasks || isPendingGuest;
           if (state.logicalRoom !== "entrance") {
             await walkToRoom("entrance", false);
           }
@@ -5927,19 +5201,25 @@
           state.isWalking = false;
 
           if (isGasMasks) {
-            state.inGasMasksPeephole = true;
-            addStoryCard("gasmask_open_door", true);
-            addStoryCard("gasmask_refuse_door", true);
-            setEventText("«Гражданин! Оперативная группа штаба Гражданской обороны и санитарного контроля. В посёлке объявлен режим чрезвычайного положения — проводится обязательный поквартирный осмотр и учёт жильцов. Откройте дверь!»", { speaker: "ОПЕРАТИВНАЯ ГРУППА ГО", speakerKind: "npc" });
-            renderUI(true);
-            await showNpcForContext({
-              player: "monster",
-              sceneId: "slot_1796800517022",
-              rigContext: "hallway",
-              emotion: "neutral",
-              speechMode: "talk"
-            });
-            playGasMasksVoice();
+            if (window.PeepholeFactions && typeof window.PeepholeFactions.startPatrolPeephole === "function") {
+              await window.PeepholeFactions.startPatrolPeephole();
+            } else {
+              state.inGasMasksPeephole = true;
+              addStoryCard("gasmask_open_door", true);
+              addStoryCard("gasmask_refuse_door", true);
+              setEventText("«Гражданин! Оперативная группа штаба Гражданской обороны и санитарного контроля. В посёлке объявлен режим чрезвычайного положения — проводится обязательный поквартирный осмотр и учёт жильцов. Откройте дверь!»", { speaker: "ОПЕРАТИВНАЯ ГРУППА ГО", speakerKind: "npc" });
+              renderUI(true);
+              await showNpcForContext({
+                player: "monster",
+                sceneId: "slot_1796800517022",
+                rigContext: "hallway",
+                emotion: "neutral",
+                speechMode: "talk"
+              });
+              playGasMasksVoice();
+            }
+          } else if (isPendingGuest && window.PeepholeFactions && typeof window.PeepholeFactions.startGuestPeephole === "function") {
+            await window.PeepholeFactions.startGuestPeephole();
           } else if (someoneKnocking && !state.neighborVisited) {
             state.neighborVisited = true;
             state.inPeepholeDialog = true;
@@ -6096,6 +5376,7 @@
             setEventText("В промёрзший подъезд без верхней одежды нельзя — теперь нужно одеться!");
             renderUI(true); return;
           }
+          onPlayerLeftApartment();
           playSnd1("ВХОДНАЯ ДВЕРЬ", 0.9);
           state.activeBuilding = 1;
           state.logicalRoom = "landing"; state.landingFloor = 3; state.landingDir = "down";
@@ -6113,6 +5394,7 @@
           if (!ensureLightForMovement()) return;
           clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
           state.activeDoorApt = null;
+          state.activeDoorContext = null;
           state.inGuard8Dialog = false;
           clearGuard8Cards();
           removeStoryCard("ask_rebel_password");
@@ -6149,7 +5431,7 @@
           if (state.neighborPendingArrival && !state.neighborVisited && !state.wentOutside) {
             scheduleNeighborReturn(15000);
           }
-          setTimeout(flushPendingApartmentEvents, 0);
+          onPlayerEnteredApartment();
         }
       },
       play_dice_door: {
@@ -6195,9 +5477,12 @@
       guard8_search: {
         sheet: 2, icon: 1, caption: "Дать осмотреть карманы",
         action: async () => {
+          const stillHasPills = window.EconomyBarter && typeof window.EconomyBarter.getItemCount === "function"
+            ? window.EconomyBarter.getItemCount("admin_pills") > 0
+            : Boolean(state.hasAdminPills);
           const res = (window.NpcNarrativeDB && typeof window.NpcNarrativeDB.evaluateGuard8 === "function")
-            ? window.NpcNarrativeDB.evaluateGuard8("search", { hasPills: Boolean(state.hasAdminPills) })
-            : { passed: !state.hasAdminPills, text: "" };
+            ? window.NpcNarrativeDB.evaluateGuard8("search", { hasPills: stillHasPills })
+            : { passed: !stillHasPills, text: "" };
           removeStoryCard("guard8_search");
           if (res.passed) {
             setNpcEmotion("neutral");
@@ -6233,6 +5518,7 @@
         action: async () => {
           hideNpc();
           state.activeDoorApt = null;
+          state.activeDoorContext = null;
           removeStoryCard("ask_rebel_password");
           removeStoryCard("play_dice_door"); removeStoryCard("leave_door_view");
           removeStoryCard("take_granny_cans"); removeStoryCard("give_granny_water");
@@ -6249,7 +5535,7 @@
         action: async () => {
           hideNpc();
           removeStoryCard("take_granny_cans"); removeStoryCard("leave_door_view");
-          state.activeDoorApt = null; state.hasGrannyCans = true;
+          state.activeDoorApt = null; state.activeDoorContext = null; state.hasGrannyCans = true;
           updateBackpackBadge();
           await crossfadeToScene("ev_granny_cans", false);
           setEventText("Вы взяли у бабушки из 17-й квартиры пустую тару для воды. Теперь выходите из подъезда на уличную колонку!");
@@ -6262,7 +5548,7 @@
         action: async () => {
           hideNpc();
           removeStoryCard("give_granny_water"); removeStoryCard("leave_door_view");
-          state.activeDoorApt = null; state.hasGrannyCans = false; state.grannyCansFilled = false; state.grannyHelped = true; state.invStew++;
+          state.activeDoorApt = null; state.activeDoorContext = null; state.hasGrannyCans = false; state.grannyCansFilled = false; state.grannyHelped = true; state.invStew++;
           updateBackpackBadge();
           await crossfadeToScene("ev_granny_cans", false);
           setEventText("Бабушка из кв. 17 со слезами благодарит вас за принесённую воду и даёт вам из запасов банку тушёнки!");
@@ -6310,6 +5596,7 @@
             if (state.logicalRoom !== "landing") {
               resumeLightFromView();
               await walkApartmentRouteInternal("entrance");
+              onPlayerLeftApartment();
               playSnd1("ВХОДНАЯ ДВЕРЬ", 0.9);
               state.activeBuilding = 1;
               state.logicalRoom = "landing"; state.landingFloor = 3; state.landingDir = "down";
@@ -6501,8 +5788,9 @@
       build_stove: {
         sheet: 3, icon: 10, caption: "Собрать печку",
         action: async () => {
+          const cameFromLanding = state.logicalRoom === "landing";
           removeStoryCard("build_stove");
-          if (state.logicalRoom === "landing") {
+          if (cameFromLanding) {
             state.logicalRoom = "entrance"; await crossfadeToScene("entrance", true);
           }
           await walkToRoom("bedroom");
@@ -6518,7 +5806,7 @@
           if (totalStewAvailable() > 0) addStoryCard("heat_stew", true);
           setEventText("От прогретых кирпичей пошло первое живое тепло.");
           renderUI(true);
-          setTimeout(flushPendingApartmentEvents, 0);
+          if (cameFromLanding) onPlayerEnteredApartment();
         }
       },
       heat_stew: {
@@ -6569,7 +5857,7 @@
           state.isWalking = true; renderUI(false);
           try {
             await crossfadeToScene(`door_${apt}`, false);
-            const isSecondKnock = (knockToggle++ % 2) !== 0;
+            const isSecondKnock = window.AudioSystem ? window.AudioSystem.nextKnockIsSecond() : ((knockToggle++ % 2) !== 0);
             await Promise.all([
               playSnd2(isSecondKnock ? "СТУК 2" : "СТУК", 0.85),
               window.HandsModule && typeof window.HandsModule.playKnock === "function"
@@ -6597,6 +5885,15 @@
           playDoorNpcVoice(Boolean(enc ? enc.isFemale : apt === 17), enc ? enc.emotion : (info.emotion || "neutral"));
 
           if (apt === 20) state.neighborVisited = true;
+
+          state.activeDoorContext = {
+            building: 1,
+            aptOrPair: apt,
+            slotId: (enc && enc.slotId) || null,
+            npcName: (enc && enc.speaker) || `Кв. ${apt}`,
+            npcState: (enc && enc.npcState) || "healthy",
+            isTrader: Boolean(enc && enc.isTrader)
+          };
 
           removeStoryCard("ask_rebel_password");
           if (info.type === "granny") {
@@ -6680,7 +5977,7 @@
           state.isWalking = true; renderUI(false);
           try {
             await crossfadeToScene(`b2_door_${pair}`, false);
-            const isSecondKnock = (knockToggle++ % 2) !== 0;
+            const isSecondKnock = window.AudioSystem ? window.AudioSystem.nextKnockIsSecond() : ((knockToggle++ % 2) !== 0);
             await Promise.all([
               playSnd2(isSecondKnock ? "СТУК 2" : "СТУК", 0.85),
               window.HandsModule && typeof window.HandsModule.playKnock === "function"
@@ -6700,6 +5997,14 @@
             setEventText(enc ? enc.text : (B2_DOOR_TEXTS[pair] || ""), speakerOpts);
             playDoorNpcVoice(Boolean(enc && enc.isFemale), (enc && enc.emotion) || B2_DOOR_EMOTIONS[String(pair)] || "neutral");
             state.activeDoorApt = `b2_${pair}`;
+            state.activeDoorContext = {
+              building: 2,
+              aptOrPair: pair,
+              slotId: (enc && enc.slotId) || null,
+              npcName: (enc && enc.speaker) || `Кв. ${pair}`,
+              npcState: (enc && enc.npcState) || "healthy",
+              isTrader: Boolean(enc && enc.isTrader)
+            };
             removeStoryCard("ask_rebel_password");
             removeStoryCard("play_dice_door"); removeStoryCard("take_granny_cans"); removeStoryCard("give_granny_water");
             addStoryCard("leave_door_view", true);
@@ -6791,6 +6096,9 @@
     }
 
     function isNeighborCenterChoiceActive() {
+      if (window.PeepholeFactions && typeof window.PeepholeFactions.isActivePeepholeEvent === "function" && window.PeepholeFactions.isActivePeepholeEvent()) {
+        return true;
+      }
       if (state.logicalRoom === "street_hub" && !state.isWalking) return true;
       if (state.inGuard8Dialog) return true;
       if (state.inPeepholeDialog) return true;
@@ -6800,31 +6108,83 @@
     }
 
     function getCenterNeighborChoiceCards() {
-      const ids = [];
+      if (window.PeepholeFactions && typeof window.PeepholeFactions.isActivePeepholeEvent === "function" && window.PeepholeFactions.isActivePeepholeEvent()) {
+        return (window.PeepholeFactions.getCenterCards && window.PeepholeFactions.getCenterCards()) || [];
+      }
+
+      const cards = [];
+      const pushById = (id) => {
+        if (CARDS_DB[id] && !cards.some((c) => c.id === id)) {
+          cards.push({ id, isPriority: false, ...CARDS_DB[id] });
+        }
+      };
+
       if (state.logicalRoom === "street_hub") {
-        ids.push("street_go_water", "street_go_building2");
+        pushById("street_go_water");
+        pushById("street_go_building2");
       } else if (state.inGuard8Dialog) {
         ["guard8_password", "guard8_search", "guard8_enter_29_30", "guard8_leave"].forEach((id) => {
-          if (state.storyCardIds.includes(id) && !ids.includes(id)) ids.push(id);
+          if (state.storyCardIds.includes(id)) pushById(id);
         });
       } else if (state.inGasMasksPeephole) {
         ["gasmask_open_door", "gasmask_refuse_door"].forEach((id) => {
-          if (state.storyCardIds.includes(id) && !ids.includes(id)) ids.push(id);
+          if (state.storyCardIds.includes(id)) pushById(id);
         });
       } else if (state.gasMasksInApartment) {
-        if (state.storyCardIds.includes("gasmask_finish_visit")) ids.push("gasmask_finish_visit");
+        if (state.storyCardIds.includes("gasmask_finish_visit")) pushById("gasmask_finish_visit");
       } else if (state.inPeepholeDialog) {
-        if (state.storyCardIds.includes("go_take_stew")) ids.push("go_take_stew");
+        if (state.storyCardIds.includes("go_take_stew")) pushById("go_take_stew");
         ["play_dice_neighbor", "refuse_trade"].forEach((id) => {
-          if (state.storyCardIds.includes(id) && !ids.includes(id)) ids.push(id);
+          if (state.storyCardIds.includes(id)) pushById(id);
         });
       } else if (state.logicalRoom === "landing" && state.activeDoorApt) {
-        if (state.storyCardIds.includes("go_take_stew")) ids.push("go_take_stew");
+        const ctx = state.activeDoorContext;
+        const liveNpcState = (ctx && window.NpcNarrativeDB && typeof window.NpcNarrativeDB.getNpcState === "function")
+          ? window.NpcNarrativeDB.getNpcState(ctx.building, ctx.aptOrPair, ctx.slotId)
+          : (ctx ? ctx.npcState : "healthy");
+        if (ctx && window.EconomyBarter && typeof window.EconomyBarter.canNpcBarter === "function" &&
+            window.EconomyBarter.canNpcBarter(ctx.building, ctx.aptOrPair, ctx.slotId, liveNpcState)) {
+          cards.push({
+            id: "door_barter",
+            sheet: 2,
+            icon: 3,
+            caption: "Обменяться",
+            isPriority: false,
+            action: () => {
+              const disc = (window.PeepholeFactions && typeof window.PeepholeFactions.getBarterDiscountForNpc === "function")
+                ? window.PeepholeFactions.getBarterDiscountForNpc(ctx.building, ctx.aptOrPair, ctx.slotId)
+                : 0;
+              window.EconomyBarter.openBarterUI({
+                building: ctx.building,
+                aptOrPair: ctx.aptOrPair,
+                slotId: ctx.slotId,
+                npcName: ctx.npcName,
+                npcState: liveNpcState,
+                discount: disc,
+                onClose: () => {
+                  syncWatchTopBtnVisibility();
+                  updateBackpackBadge();
+                  renderUI(false);
+                }
+              });
+              syncWatchTopBtnVisibility();
+            }
+          });
+        }
+        if (ctx && window.PeepholeFactions && typeof window.PeepholeFactions.getDoorFactionActions === "function") {
+          const factionCards = window.PeepholeFactions.getDoorFactionActions(ctx.building, ctx.aptOrPair, ctx.slotId, liveNpcState) || [];
+          factionCards.forEach((fc) => {
+            if (fc && fc.id && !cards.some((c) => c.id === fc.id)) {
+              cards.push({ isPriority: false, ...fc });
+            }
+          });
+        }
+        if (state.storyCardIds.includes("go_take_stew")) pushById("go_take_stew");
         ["ask_rebel_password", "play_dice_door", "take_granny_cans", "give_granny_water", "leave_door_view"].forEach((id) => {
-          if (state.storyCardIds.includes(id) && !ids.includes(id)) ids.push(id);
+          if (state.storyCardIds.includes(id)) pushById(id);
         });
       }
-      return ids.map((id) => CARDS_DB[id] ? { id, isPriority: false, ...CARDS_DB[id] } : null).filter(Boolean);
+      return cards;
     }
 
     const B2_ALLOWED_STORY_CARDS = new Set(["light_candle", "light_match"]);
@@ -7441,8 +6801,33 @@
       ctx.closePath(); ctx.fill();
     }
 
+    let lastKeroseneTickNow = 0;
+
     function renderCenterMatchAndCandle(now) {
       if (state.lightPaused) return;
+      if (state.lightMode === "kerosene" && !state.stoveBuilt) {
+        const dt = lastKeroseneTickNow > 0 ? Math.min(2000, Math.max(0, now - lastKeroseneTickNow)) : 0;
+        lastKeroseneTickNow = now;
+        if (dt > 0 && window.EconomyBarter && typeof window.EconomyBarter.consumeKeroseneTick === "function") {
+          const fuelEmpty = window.EconomyBarter.consumeKeroseneTick(dt);
+          if (fuelEmpty === true) {
+            state.lightMode = "none";
+            lastKeroseneTickNow = 0;
+            resetTorchPosition();
+            updateFlameVisibility();
+            syncStaticLightingState();
+            syncFlameIntervalState();
+            updateBackpackBadge();
+            addStoryCard("light_match", true);
+            if (state.candlesCount > 0) addStoryCard("light_candle", !state.firstCandleLit);
+            setEventText("Керосин в лампе выгорел — фитиль погас.");
+            renderUI(true);
+            return;
+          }
+        }
+      } else {
+        lastKeroseneTickNow = 0;
+      }
       const t = now * 0.001;
       fCtx.clearRect(0, 0, flameCanvas.width, flameCanvas.height);
       const cx = flameCanvas.width / 2;
@@ -7744,7 +7129,9 @@
       }
     }
 
-    document.addEventListener("visibilitychange", syncFlameIntervalState);
+    document.addEventListener("visibilitychange", () => {
+      syncFlameIntervalState();
+    });
 
     function ensureAnimateLoop() {
       if (rafId !== null || !needsMovementFrame()) return;
@@ -7808,9 +7195,156 @@
         if (b) b.classList.toggle("active", isRaised);
       });
     }
+    function updateSurvivalFxOverlay() {
+      const el = document.getElementById("survival-fx-overlay");
+      if (!el) return;
+      if (!window.EconomyBarter || typeof window.EconomyBarter.getSubtleVisualEffects !== "function") {
+        el.style.opacity = "0";
+        el.style.boxShadow = "none";
+        el.style.background = "none";
+        return;
+      }
+      const fx = window.EconomyBarter.getSubtleVisualEffects() || {};
+      const fatigue = Math.max(0, Math.min(0.45, Number(fx.fatigueBlurOpacity) || 0));
+      const chills = Boolean(fx.chillsTint);
+      const injured = Boolean(fx.injuredPulse);
+
+      if (fatigue <= 0 && !chills && !injured) {
+        el.style.opacity = "0";
+        el.style.boxShadow = "none";
+        el.style.background = "none";
+        return;
+      }
+
+      const shadows = [];
+      if (fatigue > 0) {
+        shadows.push(`inset 0 0 ${Math.round(70 + fatigue * 140)}px rgba(4, 6, 10, ${(fatigue * 1.15).toFixed(3)})`);
+      }
+      if (chills) {
+        shadows.push("inset 0 0 95px rgba(72, 130, 175, 0.28)");
+      }
+      if (injured) {
+        shadows.push("inset 0 0 85px rgba(145, 24, 24, 0.34)");
+      }
+      el.style.boxShadow = shadows.join(", ");
+      el.style.background = chills
+        ? "radial-gradient(ellipse at center, transparent 62%, rgba(56, 112, 152, 0.16) 100%)"
+        : (injured ? "radial-gradient(ellipse at center, transparent 66%, rgba(120, 20, 20, 0.14) 100%)" : "none");
+      el.style.opacity = "1";
+    }
+
     if (window.TimeSystem && typeof window.TimeSystem.on === "function") {
       window.TimeSystem.on("pause", () => {
         syncWatchTopBtnVisibility();
+      });
+      window.TimeSystem.on("tick", () => {
+        updateSurvivalFxOverlay();
+      });
+    }
+
+    if (window.EconomyBarter && typeof window.EconomyBarter.init === "function") {
+      window.EconomyBarter.init({
+        getCoreState: () => ({
+          invStew: state.invStew,
+          invPotato: state.invPotato,
+          candlesCount: state.candlesCount,
+          hasCandle: state.hasCandle,
+          hasAdminPills: state.hasAdminPills,
+          lightMode: state.lightMode,
+          stoveBuilt: state.stoveBuilt,
+          logicalRoom: state.logicalRoom,
+          currentScene: state.currentScene
+        }),
+        syncCoreState: (patch) => {
+          if (!patch || typeof patch !== "object") return;
+          if (typeof patch.invStew === "number") state.invStew = Math.max(0, Math.floor(patch.invStew));
+          if (typeof patch.invPotato === "number") state.invPotato = Math.max(0, Math.floor(patch.invPotato));
+          if (typeof patch.candlesCount === "number") {
+            state.candlesCount = Math.max(0, Math.floor(patch.candlesCount));
+            state.hasCandle = state.candlesCount > 0;
+          }
+          if (typeof patch.hasCandle === "boolean") state.hasCandle = patch.hasCandle;
+          if (typeof patch.hasAdminPills === "boolean") state.hasAdminPills = patch.hasAdminPills;
+          updateBackpackBadge();
+        },
+        onInventoryChanged: () => {
+          updateBackpackBadge();
+          if (document.getElementById("inventory-screen")?.classList.contains("visible")) {
+            renderInventoryGrid();
+          }
+          renderUI(false);
+        },
+        onItemUsed: () => {
+          updateSurvivalFxOverlay();
+          updateBackpackBadge();
+        },
+        onBarterOpenChange: () => {
+          syncWatchTopBtnVisibility();
+        },
+        playSound: (kind) => {
+          if (kind === "click") playCardSound("click");
+          else if (kind === "deal") playCardSound("deal");
+          else if (kind === "can") playSnd1("ОТКРЫВАЕТ КОНСЕРВУ", 0.9);
+          else if (kind === "match") playSnd1("СПИЧКА", 0.9);
+          else if (kind === "water") playSnd1("СТАКАН С ВОДОЙ", 0.85);
+          else playCardSound("click");
+        },
+        applyIconSprite: (el, sheet, icon) => applyIconSprite(el, sheet, icon),
+        setEventText: (txt, opts) => setEventText(txt, opts),
+        onKeroseneLampToggle: (active) => {
+          if (active) {
+            if (state.lightMode === "candle" && state.candleStart > 0) {
+              state.candleBurnedMs = Math.min(CANDLE_DURATION, state.candleBurnedMs + Math.max(0, performance.now() - state.candleStart));
+            }
+            state.lightMode = "kerosene";
+            state.lightPaused = false;
+            state.lightPauseStart = 0;
+            lastKeroseneTickNow = performance.now();
+            playSnd1("СПИЧКА", 0.9);
+            flameCanvas.style.display = "block";
+            renderCenterMatchAndCandle(lastKeroseneTickNow);
+            syncStaticLightingState();
+            syncFlameIntervalState();
+            checkInitialStepsProgress();
+          } else if (state.lightMode === "kerosene" && !state.stoveBuilt) {
+            state.lightMode = "none";
+            lastKeroseneTickNow = 0;
+            resetTorchPosition();
+            updateFlameVisibility();
+            syncStaticLightingState();
+            syncFlameIntervalState();
+          }
+          updateBackpackBadge();
+          renderUI(false);
+        }
+      });
+    }
+
+    if (window.PeepholeFactions && typeof window.PeepholeFactions.init === "function") {
+      window.PeepholeFactions.init({
+        getState: () => state,
+        setEventText: (txt, opts) => setEventText(txt, opts),
+        renderUI: (anim) => renderUI(Boolean(anim)),
+        crossfadeToScene: (sc, playStep, dur) => crossfadeToScene(sc, Boolean(playStep), dur),
+        showNpcForContext: (ctx) => showNpcForContext(ctx),
+        hideNpc: (keep) => hideNpc(Boolean(keep)),
+        setNpcEmotion: (emo) => setNpcEmotion(emo),
+        playDoorNpcVoice: (isFemale, emo) => playDoorNpcVoice(Boolean(isFemale), emo || "neutral"),
+        playGasMasksVoice: () => playGasMasksVoice(),
+        playSnd1: (name, vol) => playSnd1(name, vol),
+        playSnd2: (name, vol) => playSnd2(name, vol),
+        playDoorCreakSound: () => playDoorCreakSound(),
+        stopDoorKnockLoop: () => stopDoorKnockLoop(),
+        startDoorKnockLoop: () => startDoorKnockLoop(),
+        resumeLightFromView: () => resumeLightFromView(),
+        pauseLightForView: () => pauseLightForView(),
+        openOchkoMatch: (oppId) => openOchkoMatch(oppId),
+        restartGame: () => resetGameStateForNewRun(),
+        openMainMenu: () => openMainMenuFromGame(),
+        setBackButtonTarget: (target, label) => setBackButtonTarget(target, label),
+        resolveRoomSceneKey: (r) => resolveRoomSceneKey(r),
+        updateBackpackBadge: () => updateBackpackBadge(),
+        setPatrolVisited: (val) => { state.gasMasksVisited = Boolean(val); }
       });
     }
     if (typeof MutationObserver !== "undefined") {
