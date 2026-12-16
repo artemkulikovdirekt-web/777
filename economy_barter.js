@@ -23,19 +23,19 @@
     },
     kerosene: {
       id: "kerosene", name: "Керосин", category: "light",
-      value: 4, tradable: true, special: false, usable: true,
+      value: 4, tradable: true, special: false, usable: false,
       sheet: 3, icon: 9,
       desc: "Бутылка керосина для заправки керосиновой лампы (+10 мин света)."
     },
     kerosene_lamp: {
       id: "kerosene_lamp", name: "Керосиновая лампа", category: "light",
-      value: 0, tradable: false, special: true, usable: true,
+      value: 0, tradable: false, special: true, usable: false,
       sheet: 1, icon: 7,
       desc: "Надёжная керосиновая лампа. Работает на керосине и освещает всю комнату."
     },
     gasoline: {
       id: "gasoline", name: "Канистра бензина", category: "light",
-      value: 18, tradable: true, special: true, usable: false,
+      value: 18, tradable: false, special: true, usable: false,
       sheet: 3, icon: 9,
       desc: "Полная канистра бензина — бесценное топливо для генератора или транспорта."
     },
@@ -55,7 +55,7 @@
     },
     sweets: {
       id: "sweets", name: "Сладости", category: "food",
-      value: 6, tradable: true, special: false, usable: true,
+      value: 6, tradable: false, special: false, usable: true,
       sheet: 2, icon: 13,
       desc: "Сгущёнка и конфеты — быстро бодрят (+2 ч без сна) и ценятся редко."
     },
@@ -93,7 +93,7 @@
     },
     alcohol: {
       id: "alcohol", name: "Спирт 70%", category: "med",
-      value: 12, tradable: true, special: true, usable: false,
+      value: 12, tradable: false, special: true, usable: false,
       sheet: 1, icon: 2,
       desc: "Медицинский спирт 70% — редчайшее средство для дезинфекции и обмена."
     },
@@ -123,14 +123,14 @@
   ];
 
   const DICE_CATALOG = [
-    { index: 0, name: "Берёзовый кубик",          tier: 1, value: 0.5 },
-    { index: 1, name: "Олений рог",               tier: 2, value: 1   },
-    { index: 2, name: "Моржовый бивень",          tier: 2, value: 1   },
-    { index: 3, name: "Китовое ребро",            tier: 2, value: 1   },
-    { index: 4, name: "Эвдиалитовый кубик",       tier: 3, value: 2   },
-    { index: 5, name: "Астрофиллитовый кубик",    tier: 3, value: 2   },
-    { index: 6, name: "Шерловый кубик",           tier: 3, value: 2   },
-    { index: 7, name: "Редкий минеральный кубик", tier: 3, value: 2   }
+    { index: 0, name: "Карболитовый кубик",          tier: 0, value: 0,   tradable: false },
+    { index: 1, name: "Кап карликовой берёзы",       tier: 1, value: 0.5, tradable: true  },
+    { index: 2, name: "Саамский (олений рог)",       tier: 2, value: 1,   tradable: true  },
+    { index: 3, name: "Поморский (китовое ребро)",   tier: 2, value: 1,   tradable: true  },
+    { index: 4, name: "Арктический (моржовый клык)", tier: 2, value: 1,   tradable: true  },
+    { index: 5, name: "Эвдиалитовый",                tier: 3, value: 2,   tradable: true  },
+    { index: 6, name: "Шерловый",                    tier: 3, value: 2,   tradable: true  },
+    { index: 7, name: "Астрофиллитовый",             tier: 3, value: 2,   tradable: true  }
   ];
 
   const DEFAULT_OWNED_COUNTS = [6, 0, 0, 0, 0, 0, 0, 0];
@@ -284,12 +284,12 @@
         makeValueOffer("iodine", 1, 2),
         makeValueOffer("paracetamol", 1, 2),
         makeExactOffer(
-          "kerosene_lamp", 1, null, { 1: 1, 2: 1, 3: 1 },
-          "Строго: набор костяных кубиков (Олений рог + Моржовый бивень + Китовое ребро)"
+          "kerosene_lamp", 1, null, { 2: 1, 3: 1, 4: 1 },
+          "Строго: Олений рог + Китовое ребро + Моржовый клык"
         ),
         makeExactOffer(
-          "gasoline", 1, null, { 4: 3, 5: 3, 6: 3 },
-          "Строго: 3× Эвдиалит + 3× Астрофиллит + 3× Шерл"
+          "gasoline", 1, null, { 5: 3, 6: 3, 7: 3 },
+          "Строго: 3× Эвдиалит + 3× Шерл + 3× Астрофиллит"
         )
       ]
     },
@@ -674,6 +674,17 @@
     return true;
   }
 
+  function getTradableItemCount(itemId) {
+    const count = getItemCount(itemId);
+    if (itemId === "candle") {
+      const cs = readCoreState();
+      if (cs && cs.lightMode === "candle") {
+        return Math.max(0, count - 1);
+      }
+    }
+    return count;
+  }
+
   function getExtraInventoryItems() {
     const list = [];
     for (let i = 0; i < EXTRA_ITEM_IDS.length; i++) {
@@ -681,15 +692,7 @@
       const count = getItemCount(id);
       if (count <= 0) continue;
       const cat = ITEMS_CATALOG[id];
-      let caption = cat.name;
-      if (id === "kerosene_lamp") {
-        const mins = Math.ceil(survival.keroseneFuelMs / 60000);
-        caption = survival.keroseneFuelMs > 0
-          ? `${cat.name} (${mins} мин)`
-          : `${cat.name} (пустая)`;
-      } else if (count > 1) {
-        caption = `${cat.name} (${count} шт.)`;
-      }
+      const caption = count > 1 ? `${cat.name} (${count} шт.)` : cat.name;
       list.push({
         key: id,
         id,
@@ -716,7 +719,7 @@
       const id = ids[i];
       const cat = ITEMS_CATALOG[id];
       if (!cat.tradable || cat.value <= 0) continue;
-      const count = getItemCount(id);
+      const count = getTradableItemCount(id);
       if (count <= 0) continue;
       items.push({
         id,
@@ -739,7 +742,8 @@
     let playerSkins = [];
     try {
       if (window.localStorage) {
-        const rawOwned = window.localStorage.getItem("ochko_owned_counts");
+        const rawOwned = window.localStorage.getItem("ochko_owned_counts")
+          || window.localStorage.getItem("ochko_player_inventory");
         if (rawOwned) {
           const parsed = JSON.parse(rawOwned);
           if (Array.isArray(parsed)) {
@@ -776,7 +780,11 @@
   function getDiceInventory() {
     const { ownedCounts, playerSkins } = readDiceStorageRaw();
     const totalCount = getTotalDiceCount(ownedCounts);
-    const tradableExtraCount = Math.max(0, totalCount - MIN_DICE_TOTAL);
+    let wonDiceCount = 0;
+    for (let i = 1; i < 8; i++) {
+      wonDiceCount += Math.max(0, Math.floor(Number(ownedCounts[i]) || 0));
+    }
+    const tradableExtraCount = Math.min(wonDiceCount, Math.max(0, totalCount - MIN_DICE_TOTAL));
     return {
       ownedCounts,
       playerSkins,
@@ -802,7 +810,7 @@
       const idx = Number(keys[i]);
       const qty = Math.floor(Number(deltaByIndex[keys[i]]) || 0);
       if (qty <= 0) continue;
-      if (!Number.isInteger(idx) || idx < 0 || idx >= 8) return false;
+      if (!Number.isInteger(idx) || idx <= 0 || idx >= 8) return false;
       if ((ownedCounts[idx] || 0) < qty) return false;
       cleanDelta[idx] = qty;
       spendTotal += qty;
@@ -860,7 +868,9 @@
 
     try {
       if (window.localStorage) {
-        window.localStorage.setItem("ochko_owned_counts", JSON.stringify(nextOwned));
+        const serializedOwned = JSON.stringify(nextOwned);
+        window.localStorage.setItem("ochko_owned_counts", serializedOwned);
+        window.localStorage.setItem("ochko_player_inventory", serializedOwned);
         window.localStorage.setItem("ochko_player_skins", JSON.stringify(nextSkins));
       }
     } catch (_) {
@@ -1045,11 +1055,14 @@
         };
       }
     } else if (itemId === "iodine") {
-      if (!survival.injured && !survival.woundNeedsDisinfection && survival.woundDisinfected) {
-        result = { ok: false, consumed: false, text: "Рана уже обработана йодом." };
-      } else if (!survival.injured && !survival.woundNeedsDisinfection && !survival.chills) {
-        // Если раны нет, но ещё не помечена дезинфекция — не тратим впустую, только при ранении или риске
-        result = { ok: false, consumed: false, text: "Сейчас нечего обрабатывать — йод пригодится при ранении." };
+      if (!survival.injured && !survival.woundNeedsDisinfection) {
+        if (survival.woundDisinfected) {
+          result = { ok: false, consumed: false, text: "Рана уже обработана йодом." };
+        } else if (survival.chills) {
+          result = { ok: false, consumed: false, text: "Йод от озноба не поможет — он нужен для обработки раны." };
+        } else {
+          result = { ok: false, consumed: false, text: "Сейчас нечего обрабатывать — йод пригодится при ранении." };
+        }
       } else {
         removeItem("iodine", 1);
         survival.woundDisinfected = true;
@@ -1083,45 +1096,24 @@
         ok: true, consumed: true,
         text: "Ты перекусил картошкой — голод немного притупился."
       };
-    } else if (itemId === "kerosene") {
-      if (!survival.hasKeroseneLamp && getItemCount("kerosene_lamp") <= 0) {
-        result = {
-          ok: false, consumed: false,
-          text: "Керосин некуда залить — сначала нужна керосиновая лампа."
-        };
-      } else {
-        removeItem("kerosene", 1);
-        survival.keroseneFuelMs += KEROSENE_REFILL_MS;
-        const mins = Math.round(survival.keroseneFuelMs / 60000);
-        result = {
-          ok: true, consumed: true,
-          text: `Ты заправил керосиновую лампу. Запаса топлива хватит примерно на ${mins} мин.`
-        };
-      }
-    } else if (itemId === "kerosene_lamp") {
-      if (survival.keroseneFuelMs <= 0) {
-        result = {
-          ok: false, consumed: false,
-          text: "В керосиновой лампе пусто — сначала заправь её керосином."
-        };
-      } else {
-        survival.keroseneLampActive = !survival.keroseneLampActive;
-        const toggleFn = typeof h.onToggleKeroseneLamp === "function"
-          ? h.onToggleKeroseneLamp
-          : (hostBridge && typeof hostBridge.onKeroseneLampToggle === "function" ? hostBridge.onKeroseneLampToggle : null);
-        if (toggleFn) {
-          try { toggleFn(survival.keroseneLampActive); } catch (_) {}
-        }
-        result = {
-          ok: true, consumed: false, active: survival.keroseneLampActive,
-          text: survival.keroseneLampActive
-            ? "Ты зажёг керосиновую лампу — вокруг разлился ровный тёплый свет."
-            : "Ты прикрутил фитиль и погасил керосиновую лампу."
-        };
-      }
+    } else if (itemId === "stew") {
+      removeItem("stew", 1);
+      result = {
+        ok: true, consumed: true,
+        text: "Ты открыл и съел банку тушёнки. Стало немного теплее."
+      };
+    } else if (itemId === "kerosene" || itemId === "kerosene_lamp") {
+      result = { ok: false, consumed: false, text: cat.desc };
     }
 
     if (result.ok) {
+      if (itemId === "coffee" || itemId === "valerian") {
+        playUiSound("water");
+      } else if (itemId === "sweets" || itemId === "potato" || itemId === "stew") {
+        playUiSound("can");
+      } else if (itemId === "bandage" || itemId === "iodine" || itemId === "paracetamol") {
+        playUiSound("click");
+      }
       const cb = typeof h.onItemUsed === "function" ? h.onItemUsed : null;
       if (cb) {
         try { cb(itemId, result); } catch (_) {}
@@ -1704,7 +1696,7 @@
       for (let i = 0; i < itemIds.length; i++) {
         const id = itemIds[i];
         const qty = activeSession.selectedItems[id] || 0;
-        if (qty > 0 && getItemCount(id) < qty) return;
+        if (qty > 0 && getTradableItemCount(id) < qty) return;
       }
 
       if (selDiceTotal > 0 && !spendDice(activeSession.selectedDice)) return;
@@ -1971,7 +1963,7 @@
       // Лишние кубики (при условии totalDice - selDiceTotal >= 6)
       if (diceInv.tradableExtraCount > 0) {
         diceInv.catalog.forEach((d) => {
-          if (d.count <= 0) return;
+          if (d.tradable !== true || d.count <= 0) return;
           const picked = activeSession.selectedDice[d.index] || 0;
           const card = document.createElement("div");
           card.className = "eb-pick-card" + (picked > 0 ? " picked" : "");

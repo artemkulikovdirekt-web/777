@@ -996,9 +996,49 @@
   /* =========================================================================
      3. PER-RUN STATE & HELPERS
      ========================================================================= */
+  const VALID_NPC_STATES = new Set(["healthy", "infected", "on_pills"]);
+
+  // 4 стартовых жильца на таблетках: кв. 21, кв. 25, первый в 9-10, руководительница в 27-28
+  const DEFAULT_ON_PILLS_SLOTS = new Set([
+    "slot_1796609357088",     // 1:21
+    "slot_1796609360326",     // 1:25
+    "b2_slot_1796695697008",  // 2:9-10 (первый)
+    "b2_slot_1796709458711"   // 2:27-28 (руководительница)
+  ]);
+
+  // 2 ключевых торговца: кв. 27 (пятиэтажка) и первый жилец кв. 17-18 (девятиэтажка)
+  const TRADER_SLOTS = new Set([
+    "slot_1796609361326",     // 1:27
+    "b2_slot_1796696617790"   // 2:17-18 (завмаг)
+  ]);
+
+  // Короткие живые реплики отказа от бартера для 12 неторгующих NPC
+  const NO_BARTER_REPLIES = {
+    "slot_1796609353588":    "Ой, сынок, чем мне торговать-то? Сама на одной воде да сухарях сижу.",
+    "slot_1796609357088":    "Мне ничего не нужно, спасибо... После таблеток как-то и есть не тянет, и менять нечего.",
+    "slot_1796609360326":    "Да зачем мне твой обмен? У меня всё спокойно, всё есть, голова лёгкая.",
+    "b2_slot_1796695697008": "Не надо мне ничего, сосед. Выпил норму — и сразу порядок, ни в чём не нуждаюсь.",
+    "b2_slot_1796696420939": "Какой обмен, Колька? Склад опечатан с пятьдесят седьмого, иди к начальнику буровой...",
+    "b2_slot_1796709458711": "Никакой спекуляции на площадке! Всё положено получать по распределению, а не с рук.",
+    "b2_slot_1796709820187": "Тсс, милый, не надо... Дочка узнает, что я с чужими менялась — потом покоя не даст.",
+    "b2_slot_1796699405509": "Я на посту, а не на барахолке. Иди своей дорогой.",
+    "b2_slot_1796699096616": "Мы тут не лавку держим. Всё, что есть, идёт на людей, торговаться некогда.",
+    "b2_slot_1796710084121": "С чужаками не меняемся. Уходи, ничего тебе не дадим.",
+    "b2_slot_1796710384184": "Мне твои вещи ни к чему, парень. Я не торгую — я только чужую память берегу.",
+    "b2_slot_1796710876080": "Ой, не надо, милок, не шуми... Я сам еле перебиваюсь, да и сосед с ружьём услышит."
+  };
+
+  const TRADER_HINT_LINES = {
+    1: "Если чего-то не хватает — постучи в двадцать седьмую, там сосед всё подряд тащит и меняет без лишних вопросов.",
+    2: "За серьёзным товаром иди в семнадцатую-восемнадцатую к завмагу — у него до сих пор запасы как в сельпо."
+  };
+
   let visitCounts = {};
   let npcVisitCounts = {};
   let npcRunState = {};
+  const runState = {
+    npcStatusOverrides: {}
+  };
   let runFlags = {
     hasResistancePassword: false,
     resistancePassword: "Буран-13",
@@ -1073,6 +1113,7 @@
     visitCounts = {};
     npcVisitCounts = {};
     npcRunState = {};
+    runState.npcStatusOverrides = {};
     runFlags = {
       hasResistancePassword: false,
       resistancePassword: "Буран-13",
@@ -1242,6 +1283,106 @@
   /* =========================================================================
      5. PUBLIC API FUNCTIONS
      ========================================================================= */
+  function resolveNpcTriplet(building, aptOrPair, slotId) {
+    // Поддержка короткого вызова (slotId) для обратной совместимости
+    if (aptOrPair === undefined && slotId === undefined && typeof building === "string" && NPC_DEFS[building]) {
+      const def = NPC_DEFS[building];
+      return { building: def.building, aptOrPair: normalizeDoorKey(def.doorKey), slotId: def.slotId };
+    }
+    let sid = slotId ? String(slotId) : "";
+    let b = building !== undefined && building !== null ? Number(building) : 0;
+    let apt = normalizeDoorKey(aptOrPair);
+
+    if (sid && NPC_DEFS[sid]) {
+      const def = NPC_DEFS[sid];
+      if (!b) b = def.building;
+      if (!apt) apt = normalizeDoorKey(def.doorKey);
+    } else if (b && apt) {
+      const uid = makeDoorUid(b, apt);
+      const doorDef = DOOR_DEFS[uid];
+      if (doorDef && Array.isArray(doorDef.residents) && doorDef.residents.length > 0) {
+        sid = doorDef.residents[0];
+      }
+    }
+    return { building: b, aptOrPair: apt, slotId: sid };
+  }
+
+  function makeStatusOverrideKey(building, aptOrPair, slotId) {
+    return `${building}:${aptOrPair}:${slotId}`;
+  }
+
+  function isTraderNpc(building, aptOrPair, slotId) {
+    const t = resolveNpcTriplet(building, aptOrPair, slotId);
+    if (t.slotId && TRADER_SLOTS.has(t.slotId)) return true;
+    const def = t.slotId ? NPC_DEFS[t.slotId] : null;
+    if (def && def.isKeyTrader) return true;
+    if (t.building === 1 && t.aptOrPair === "27") return true;
+    return false;
+  }
+
+  function getNpcState(building, aptOrPair, slotId) {
+    const t = resolveNpcTriplet(building, aptOrPair, slotId);
+    const key = makeStatusOverrideKey(t.building, t.aptOrPair, t.slotId);
+    const override = runState.npcStatusOverrides[key];
+    if (VALID_NPC_STATES.has(override)) {
+      return override;
+    }
+    const def = t.slotId ? NPC_DEFS[t.slotId] : null;
+    if (DEFAULT_ON_PILLS_SLOTS.has(t.slotId) || (def && def.fixedRole === "pill_fanatic")) {
+      return "on_pills";
+    }
+    const st = t.slotId ? npcRunState[t.slotId] : null;
+    if (st && st.infected === true) {
+      return "infected";
+    }
+    return "healthy";
+  }
+
+  function setNpcState(building, aptOrPair, slotId, nextState) {
+    let b = building;
+    let apt = aptOrPair;
+    let sid = slotId;
+    let stateVal = nextState;
+
+    // Поддержка короткого вызова setNpcState(slotId, nextState)
+    if (slotId === undefined && nextState === undefined && typeof building === "string" && NPC_DEFS[building]) {
+      const def = NPC_DEFS[building];
+      b = def.building;
+      apt = def.doorKey;
+      sid = def.slotId;
+      stateVal = aptOrPair;
+    }
+
+    if (!VALID_NPC_STATES.has(stateVal)) {
+      return getNpcState(b, apt, sid);
+    }
+
+    const t = resolveNpcTriplet(b, apt, sid);
+    const key = makeStatusOverrideKey(t.building, t.aptOrPair, t.slotId);
+    runState.npcStatusOverrides[key] = stateVal;
+
+    if (t.slotId && npcRunState[t.slotId]) {
+      npcRunState[t.slotId].infected = (stateVal === "infected");
+    }
+    return stateVal;
+  }
+
+  function getNoBarterReply(building, aptOrPair, slotId) {
+    const t = resolveNpcTriplet(building, aptOrPair, slotId);
+    if (t.slotId && NO_BARTER_REPLIES[t.slotId]) {
+      return NO_BARTER_REPLIES[t.slotId];
+    }
+    const st = getNpcState(t.building, t.aptOrPair, t.slotId);
+    if (st === "on_pills") {
+      return "Мне сейчас ничего не нужно, сосед... После таблеток всё равно как-то.";
+    }
+    return "Не до обмена мне сейчас, извини.";
+  }
+
+  function getTraderHintLine(building) {
+    const b = Number(building) === 2 ? 2 : 1;
+    return TRADER_HINT_LINES[b];
+  }
   function peekSlotId(building, doorKey, timeState) {
     const uid = makeDoorUid(building, doorKey);
     const doorDef = DOOR_DEFS[uid];
@@ -1262,8 +1403,11 @@
         closed: true,
         closedText: "За дверью тишина — никто не откликается.",
         building: Number(building),
+        aptOrPair: normKey,
         doorKey: normKey,
         slotId: null,
+        npcState: "healthy",
+        isTrader: false,
         name: "",
         speaker: "",
         gender: "m",
@@ -1291,8 +1435,11 @@
         closed: true,
         closedText: doorDef.closedText,
         building: doorDef.building,
+        aptOrPair: doorDef.doorKey,
         doorKey: doorDef.doorKey,
         slotId: null,
+        npcState: "healthy",
+        isTrader: false,
         name: "",
         speaker: "",
         gender: "m",
@@ -1325,13 +1472,18 @@
 
     const emotion = computeEmotion(npcDef, runSt, ts, extraOpts);
     const text = pickDialogueText(npcDef, runSt, ts, emotion, nextNpcVisit, extraOpts);
+    const npcState = getNpcState(doorDef.building, doorDef.doorKey, npcDef.slotId);
+    const isTrader = isTraderNpc(doorDef.building, doorDef.doorKey, npcDef.slotId);
 
     return {
       closed: false,
       closedText: "",
       building: doorDef.building,
+      aptOrPair: doorDef.doorKey,
       doorKey: doorDef.doorKey,
       slotId: npcDef.slotId,
+      npcState: npcState,
+      isTrader: isTrader,
       name: npcDef.name,
       speaker: npcDef.speaker,
       gender: npcDef.gender,
@@ -1448,7 +1600,10 @@
     return {
       slotId: def.slotId,
       building: def.building,
+      aptOrPair: def.doorKey,
       doorKey: def.doorKey,
+      npcState: getNpcState(def.building, def.doorKey, def.slotId),
+      isTrader: isTraderNpc(def.building, def.doorKey, def.slotId),
       name: def.name,
       speaker: def.speaker,
       gender: def.gender,
@@ -1491,6 +1646,10 @@
     setRunFlag: setRunFlag,
     getPasswordGrantText: getPasswordGrantText,
     getNpcBySlotId: getNpcBySlotId,
-    getAllNpcs: getAllNpcs
+    getAllNpcs: getAllNpcs,
+    getNpcState: getNpcState,
+    setNpcState: setNpcState,
+    getNoBarterReply: getNoBarterReply,
+    getTraderHintLine: getTraderHintLine
   };
 })();

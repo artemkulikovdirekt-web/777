@@ -300,13 +300,18 @@
       if (!cachedPath) return Promise.resolve(false);
       return new Promise((res) => {
         let settled = false;
-        const done = (v) => { if (!settled) { settled = true; res(v); } };
+        const resolveOnce = (v) => { if (!settled) { settled = true; res(v); } };
         const a = new window.Audio(cachedPath);
         a.volume = vol;
+        a._abortSmartPlay = () => {
+          a.onended = null;
+          a.onerror = null;
+          resolveOnce(false);
+        };
         if (typeof onAudioCreated === "function") onAudioCreated(a);
-        a.onended = () => done(true);
-        a.onerror = () => done(false);
-        a.play().catch(() => done(false));
+        a.onended = () => resolveOnce(true);
+        a.onerror = () => resolveOnce(false);
+        a.play().catch(() => resolveOnce(false));
       });
     }
 
@@ -321,30 +326,39 @@
       }
     }
     return new Promise((res) => {
+      let settled = false;
+      const resolveOnce = (v) => { if (!settled) { settled = true; res(v); } };
       let idx = 0;
       let hadPlayBlocked = false;
       function tryNext() {
+        if (settled) return;
         if (idx >= queue.length) {
           if (!hadPlayBlocked) resolvedAudioCache.set(cacheKey, null);
-          return res(false);
+          return resolveOnce(false);
         }
         const path = queue[idx++];
         const a = new window.Audio(path);
         a.volume = vol;
-        if (typeof onAudioCreated === "function") onAudioCreated(a);
         let failed = false;
+        a._abortSmartPlay = () => {
+          failed = true;
+          a.onended = null;
+          a.onerror = null;
+          resolveOnce(false);
+        };
+        if (typeof onAudioCreated === "function") onAudioCreated(a);
         const onFail = (err) => {
-          if (failed) return;
+          if (failed || settled) return;
           failed = true;
           a.onerror = null;
           a.onended = null;
           if (err && (err.name === "NotAllowedError" || err.name === "AbortError")) {
             hadPlayBlocked = true;
-            return res(false);
+            return resolveOnce(false);
           }
           tryNext();
         };
-        a.onended = () => res(true);
+        a.onended = () => resolveOnce(true);
         a.onerror = () => onFail();
         a.play().then(() => {
           resolvedAudioCache.set(cacheKey, path);
@@ -426,10 +440,11 @@
     const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО 2", "АУДИО"], "СИЛЬНАЯ МЕТЕЛЬ");
     if (!queue.length) return;
     let idx = 0;
+    let hadPlayBlocked = false;
     function tryNext() {
       if (!blizzardWanted || myToken !== blizzardSessionToken) return;
       if (idx >= queue.length) {
-        resolvedAudioCache.set(cacheKey, null);
+        if (!hadPlayBlocked) resolvedAudioCache.set(cacheKey, null);
         return;
       }
       const path = queue[idx++];
@@ -437,13 +452,17 @@
       a.loop = true;
       a.volume = 0;
       let failed = false;
-      const onFail = () => {
+      const onFail = (err) => {
         if (failed) return;
         failed = true;
         a.onerror = null;
+        if (err && (err.name === "NotAllowedError" || err.name === "AbortError")) {
+          hadPlayBlocked = true;
+          return;
+        }
         tryNext();
       };
-      a.onerror = onFail;
+      a.onerror = () => onFail();
       a.play().then(() => {
         resolvedAudioCache.set(cacheKey, path);
         if (!blizzardWanted || myToken !== blizzardSessionToken || (blizzardAudio && blizzardAudio !== a)) {
@@ -467,7 +486,7 @@
             clearBlizzardFadeTimer();
           }
         }, 30);
-      }).catch(onFail);
+      }).catch((err) => onFail(err));
     }
     tryNext();
   }
@@ -554,6 +573,7 @@
   }
 
   function stopBlizzardLoop(fadeMs = 380) {
+    hiddenResumeBlizzard = false;
     blizzardWanted = false;
     blizzardSessionToken++;
     clearBlizzardScheduleTimer();
@@ -667,10 +687,11 @@
     const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО", "АУДИО 2"], "зил звук");
     if (!queue.length) return;
     let idx = 0;
+    let hadPlayBlocked = false;
     function tryNext() {
       if (!zilWanted || myToken !== zilSessionToken) return;
       if (idx >= queue.length) {
-        resolvedAudioCache.set(cacheKey, null);
+        if (!hadPlayBlocked) resolvedAudioCache.set(cacheKey, null);
         return;
       }
       const path = queue[idx++];
@@ -678,13 +699,17 @@
       a.loop = true;
       a.volume = 0;
       let failed = false;
-      const onFail = () => {
+      const onFail = (err) => {
         if (failed) return;
         failed = true;
         a.onerror = null;
+        if (err && (err.name === "NotAllowedError" || err.name === "AbortError")) {
+          hadPlayBlocked = true;
+          return;
+        }
         tryNext();
       };
-      a.onerror = onFail;
+      a.onerror = () => onFail();
       a.play().then(() => {
         resolvedAudioCache.set(cacheKey, path);
         if (!zilWanted || myToken !== zilSessionToken || (zilAudio && zilAudio !== a)) {
@@ -708,7 +733,7 @@
             clearZilFadeTimer();
           }
         }, 30);
-      }).catch(onFail);
+      }).catch((err) => onFail(err));
     }
     tryNext();
   }
@@ -795,6 +820,7 @@
   }
 
   function stopZilLoop(fadeMs = 380) {
+    hiddenResumeZil = false;
     zilWanted = false;
     zilSessionToken++;
     clearZilScheduleTimer();
@@ -868,27 +894,32 @@
     const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО 2", "АУДИО"], trackName);
     if (!queue.length) return;
     let idx = 0;
+    let hadPlayBlocked = false;
     function tryNext() {
       if (!snowStepsWanted || myToken !== snowStepsToken) return;
       if (idx >= queue.length) {
-        resolvedAudioCache.set(cacheKey, null);
+        if (!hadPlayBlocked) resolvedAudioCache.set(cacheKey, null);
         return;
       }
       const path = queue[idx++];
       const a = new window.Audio(path);
       a.volume = 0.88;
       let failed = false;
-      const onFail = () => {
+      const onFail = (err) => {
         if (failed) return;
         failed = true;
         a.onended = null;
         a.onerror = null;
+        if (err && (err.name === "NotAllowedError" || err.name === "AbortError")) {
+          hadPlayBlocked = true;
+          return;
+        }
         if (snowStepsWanted && myToken === snowStepsToken) tryNext();
       };
       a.onended = () => {
         if (snowStepsWanted && myToken === snowStepsToken) playNextSnowStepFallback(myToken);
       };
-      a.onerror = onFail;
+      a.onerror = () => onFail();
       if (snowStepsAudio && snowStepsAudio !== a) {
         snowStepsAudio.onended = null;
         snowStepsAudio.onerror = null;
@@ -903,7 +934,7 @@
           try { a.pause(); a.currentTime = 0; } catch (e) {}
           return;
         }
-      }).catch(onFail);
+      }).catch((err) => onFail(err));
     }
     tryNext();
   }
@@ -991,6 +1022,7 @@
   }
 
   function stopSnowStepsLoop() {
+    hiddenResumeSnow = false;
     snowStepsWanted = false;
     snowStepsToken++;
     clearSnowStepsScheduleTimer();
@@ -1041,28 +1073,33 @@
     const { cacheKey, queue } = buildAudioQueueSmart(["АУДИО 2", "АУДИО"], trackName);
     if (!queue.length) return;
     let idx = 0;
+    let hadPlayBlocked = false;
     function tryNext() {
       if (!stairStepsWanted || myToken !== stairStepsToken) return;
       if (idx >= queue.length) {
-        resolvedAudioCache.set(cacheKey, null);
+        if (!hadPlayBlocked) resolvedAudioCache.set(cacheKey, null);
         return;
       }
       const path = queue[idx++];
       const a = new window.Audio(path);
       a.volume = 0.85;
       let failed = false;
-      const onFail = () => {
+      const onFail = (err) => {
         if (failed) return;
         failed = true;
         a.onended = null;
         a.onerror = null;
+        if (err && (err.name === "NotAllowedError" || err.name === "AbortError")) {
+          hadPlayBlocked = true;
+          return;
+        }
         if (stairStepsWanted && myToken === stairStepsToken) tryNext();
       };
       a.onended = () => {
         if (stairStepsAudio === a) stairStepsAudio = null;
         if (stairStepsWanted && myToken === stairStepsToken) playNextStairStepFallback(myToken);
       };
-      a.onerror = onFail;
+      a.onerror = () => onFail();
       if (stairStepsAudio && stairStepsAudio !== a) {
         stairStepsAudio.onended = null;
         stairStepsAudio.onerror = null;
@@ -1077,7 +1114,7 @@
           try { a.pause(); a.currentTime = 0; } catch (e) {}
           return;
         }
-      }).catch(onFail);
+      }).catch((err) => onFail(err));
     }
     tryNext();
   }
@@ -1165,6 +1202,7 @@
   }
 
   function stopStairStepsLoop() {
+    hiddenResumeStair = false;
     stairStepsWanted = false;
     stairStepsToken++;
     clearStairStepsScheduleTimer();
@@ -1196,13 +1234,15 @@
 
   function stopActiveFootstep() {
     if (!activeFootstepAudio) return;
-    try {
-      activeFootstepAudio.onended = null;
-      activeFootstepAudio.onerror = null;
-      activeFootstepAudio.pause();
-      activeFootstepAudio.currentTime = 0;
-    } catch (e) {}
+    const audio = activeFootstepAudio;
     activeFootstepAudio = null;
+    try {
+      if (typeof audio._abortSmartPlay === "function") audio._abortSmartPlay();
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.currentTime = 0;
+    } catch (e) {}
   }
 
   function playFootstepSound() {
@@ -1250,6 +1290,7 @@
       if (!knockingActive) return;
       await playSnd2(nextKnockVariant(), 0.78, (a) => {
         if (!knockingActive) {
+          if (typeof a._abortSmartPlay === "function") a._abortSmartPlay();
           try { a.pause(); a.currentTime = 0; } catch (_) {}
           return;
         }
@@ -1260,6 +1301,7 @@
   }
 
   function stopDoorKnockLoop() {
+    hiddenResumeKnock = false;
     knockingActive = false;
     syncHostKnocking(false);
     if (knockTimerId) {
@@ -1267,13 +1309,15 @@
       knockTimerId = null;
     }
     if (activeDoorKnockAudio) {
-      try {
-        activeDoorKnockAudio.onended = null;
-        activeDoorKnockAudio.onerror = null;
-        activeDoorKnockAudio.pause();
-        activeDoorKnockAudio.currentTime = 0;
-      } catch (_) {}
+      const audio = activeDoorKnockAudio;
       activeDoorKnockAudio = null;
+      try {
+        if (typeof audio._abortSmartPlay === "function") audio._abortSmartPlay();
+        audio.onended = null;
+        audio.onerror = null;
+        audio.pause();
+        audio.currentTime = 0;
+      } catch (_) {}
     }
   }
 
@@ -1367,20 +1411,27 @@
   function handleVisibilityChange() {
     if (typeof document === "undefined") return;
     if (document.hidden) {
-      hiddenResumeBlizzard = isBlizzardLoopActive();
-      hiddenResumeZil = isZilLoopActive();
-      hiddenResumeSnow = isSnowStepsActive();
-      hiddenResumeStair = isStairStepsActive();
-      hiddenResumeKnock = isDoorKnockActive();
-      hiddenResumeMenuAudio = Boolean(isHostMenuOpen() && isMenuAudioPlaying());
+      const prevBlizzard = isBlizzardLoopActive();
+      const prevZil = isZilLoopActive();
+      const prevSnow = isSnowStepsActive();
+      const prevStair = isStairStepsActive();
+      const prevKnock = isDoorKnockActive();
+      const prevMenuAudio = Boolean(isHostMenuOpen() && isMenuAudioPlaying());
 
       stopBlizzardLoop(0);
       stopZilLoop(0);
       stopSnowStepsLoop();
       stopStairStepsLoop();
       stopActiveFootstep();
-      if (hiddenResumeKnock) stopDoorKnockLoop();
+      if (prevKnock) stopDoorKnockLoop();
       pauseMenuAudioImmediate();
+
+      hiddenResumeBlizzard = prevBlizzard;
+      hiddenResumeZil = prevZil;
+      hiddenResumeSnow = prevSnow;
+      hiddenResumeStair = prevStair;
+      hiddenResumeKnock = prevKnock;
+      hiddenResumeMenuAudio = prevMenuAudio;
     } else {
       if (isHostMenuOpen()) {
         if (hiddenResumeMenuAudio) ensureMenuAudioPlaying();
@@ -1405,8 +1456,38 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 9. ОСТАНОВКА ВСЕХ ИГРОВЫХ ПЕТЕЛЬ И ПУБЛИЧНЫЙ API window.AudioSystem
+   * 9. ПРОГРЕВ ЗВУКОВ ДВЕРИ, ОСТАНОВКА ПЕТЕЛЬ И ПУБЛИЧНЫЙ API window.AudioSystem
    * ------------------------------------------------------------------------ */
+  let doorSoundsPrewarmPromise = null;
+
+  async function prewarmSingleSmartSound(folders, name) {
+    if (typeof window.fetch !== "function") return null;
+    const { cacheKey, queue } = buildAudioQueueSmart(folders, name);
+    if (!queue.length) return null;
+    for (let i = 0; i < queue.length; i++) {
+      const url = queue[i];
+      try {
+        const res = await window.fetch(url);
+        if (!res || !res.ok) continue;
+        await res.arrayBuffer().catch(() => {});
+        resolvedAudioCache.set(cacheKey, url);
+        return url;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function prewarmDoorSounds() {
+    if (doorSoundsPrewarmPromise) return doorSoundsPrewarmPromise;
+    doorSoundsPrewarmPromise = Promise.all([
+      prewarmSingleSmartSound(["АУДИО 2", "АУДИО"], "СТУК"),
+      prewarmSingleSmartSound(["АУДИО 2", "АУДИО"], "СТУК 2"),
+      prewarmSingleSmartSound(["АУДИО", "АУДИО 2"], "СКРИП ДВЕРИ"),
+      prewarmSingleSmartSound(["АУДИО", "АУДИО 2"], "СКРИП ДВЕРИ 2")
+    ]).catch(() => []);
+    return doorSoundsPrewarmPromise;
+  }
+
   function stopAllGameplayLoops() {
     stopSnowStepsLoop();
     stopStairStepsLoop();
@@ -1414,6 +1495,12 @@
     stopBlizzardLoop(0);
     stopZilLoop(0);
     stopDoorKnockLoop();
+    hiddenResumeBlizzard = false;
+    hiddenResumeZil = false;
+    hiddenResumeSnow = false;
+    hiddenResumeStair = false;
+    hiddenResumeKnock = false;
+    hiddenResumeMenuAudio = false;
   }
 
   function init(bridge) {
@@ -1454,6 +1541,7 @@
     stopMenuAudioFade,
     pauseMenuAudioImmediate,
     isMenuAudioPlaying,
+    prewarmDoorSounds,
     stopAllGameplayLoops,
     CARD_SOUND_MP3_ASSETS,
     MENU_AUDIO_CANDIDATES

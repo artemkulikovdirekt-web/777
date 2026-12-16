@@ -44,7 +44,7 @@
     },
 
     guests: {
-      knockNotice: "В входную дверь снова стучат — негромко, не как патруль. Стоит глянуть в глазок.",
+      knockNotice: "Во входную дверь снова стучат — негромко, не как патруль. Стоит глянуть в глазок.",
       safeDiceGreet: "«Сосед, это я из двадцатой. Скучно в темноте сидеть — пусти на пять минут, перекинемся в костяшки и я пойду.»",
       safeBarter27Greet: "«Здорово, сосед. Я с четвёртого, из двадцать седьмой. Принёс кое-что на обмен, пока по этажам тихо — впустишь на минутку?»",
       safeBarter19Greet: "«Открывай, свои, с девятнадцатой. Есть пара вещей на обмен, давай быстро порешаем, пока дубак не добил.»",
@@ -144,10 +144,10 @@
       name: "Дембель из кв. 19",
       building: 1,
       aptOrPair: "19",
-      pushy: true,
+      pushy: false,
       isFemale: false,
       greetText: TEXTS.guests.safeBarter19Greet,
-      refuseText: TEXTS.guests.refusePushyBarter
+      refuseText: TEXTS.guests.refuseCalm
     },
     {
       id: "guest_killer_b2",
@@ -164,6 +164,7 @@
   ];
 
   const RESISTANCE_CORE_KEYS = new Set(["1:19", "2:7-8", "2:29-30"]);
+  const NO_PILLS_DOOR_KEYS = new Set(["2:31-32"]);
   const PATROL_BREACH_DELAY_MS = 210000; // 3.5 минуты реального времени (~3 игровых часа)
   const DEFAULT_GUEST_DELAY_MS = 95000;
 
@@ -173,6 +174,7 @@
   let bridge = null;
   let stylesInjected = false;
   let gameOverEl = null;
+  let lungeRunToken = 0;
 
   let patrolState = createInitialPatrolState();
   let guestState = createInitialGuestState();
@@ -210,6 +212,7 @@
     return {
       pillsGivenTo: new Set(),
       leafletsGivenTo: new Set(),
+      leafletsRefusedBy: new Set(),
       leafletDiscountKeys: new Set(),
       leafletSourcesClaimed: {
         dembel19: false,
@@ -248,16 +251,47 @@
     );
   }
 
+  function isDomModalVisible(id) {
+    if (typeof document === "undefined") return false;
+    const el = document.getElementById(id);
+    if (!el) return false;
+    if (el.classList && (el.classList.contains("visible") || el.classList.contains("open") || el.classList.contains("active"))) {
+      return true;
+    }
+    if (el.style && el.style.display && el.style.display !== "none") {
+      return true;
+    }
+    try {
+      if (typeof window.getComputedStyle === "function") {
+        const cs = window.getComputedStyle(el);
+        if (cs && cs.display !== "none" && cs.visibility !== "hidden" && Number(cs.opacity) !== 0) {
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function isHostBusyForEvent() {
     const st = getHostState();
     return Boolean(
+      callBridge("isUiBusy") ||
       st.isWalking ||
       st.backBtnTarget ||
       st.inPeepholeDialog ||
       st.neighborInsideForDice ||
       st.inGasMasksPeephole ||
       st.gasMasksInApartment ||
-      isActivePeepholeEvent()
+      isActivePeepholeEvent() ||
+      isDomModalVisible("inventory-screen") ||
+      isDomModalVisible("brochure-modal") ||
+      isDomModalVisible("loot-center-modal") ||
+      isDomModalVisible("barter-modal") ||
+      isDomModalVisible("ochko-modal-wrap") ||
+      isDomModalVisible("settings-modal") ||
+      (window.DiaryModule && typeof window.DiaryModule.isOpen === "function" && window.DiaryModule.isOpen()) ||
+      (window.GameSettings && typeof window.GameSettings.isOpen === "function" && window.GameSettings.isOpen()) ||
+      (window.EconomyBarter && typeof window.EconomyBarter.isBarterOpen === "function" && window.EconomyBarter.isBarterOpen())
     );
   }
 
@@ -425,7 +459,11 @@
     menuBtn.textContent = "Главное меню";
     menuBtn.onclick = () => {
       hideGameOver();
-      callBridge("openMainMenu");
+      if (bridge && typeof bridge.openMainMenuAfterDeath === "function") {
+        callBridge("openMainMenuAfterDeath");
+      } else {
+        callBridge("openMainMenu");
+      }
     };
 
     actions.appendChild(restartBtn);
@@ -537,7 +575,12 @@
     callBridge("playDoorCreakSound");
 
     st.logicalRoom = "entrance";
-    await callBridge("crossfadeToScene", "entrance", false);
+    st.isWalking = true;
+    try {
+      await callBridge("crossfadeToScene", "entrance", false);
+    } finally {
+      st.isWalking = false;
+    }
 
     const seized = confiscatePlayerLeaflets();
     grantPatrolPills(5);
@@ -696,7 +739,23 @@
       const found = GUEST_ENCOUNTERS.find((g) => g.id === guestIdOrAuto);
       if (found) return found;
     }
-    const pool = GUEST_ENCOUNTERS.filter((g) => !guestState.visitedIds.has(g.id));
+    const pool = GUEST_ENCOUNTERS.filter((g) => {
+      if (guestState.visitedIds.has(g.id)) return false;
+      if (g.type === "safe_barter") {
+        if (!window.EconomyBarter) return false;
+        if (typeof window.EconomyBarter.canNpcBarter === "function" &&
+            !window.EconomyBarter.canNpcBarter(g.building, g.aptOrPair, g.slotId)) {
+          return false;
+        }
+        if (typeof window.EconomyBarter.getProfileForNpc === "function") {
+          const profile = window.EconomyBarter.getProfileForNpc(g.building, g.aptOrPair, g.slotId);
+          if (!profile || !Array.isArray(profile.offers) || !profile.offers.some((o) => o.qty > 0)) {
+            return false;
+          }
+        }
+      }
+      return true;
+    });
     if (pool.length === 0) return null;
     return pool[0];
   }
@@ -792,6 +851,7 @@
     guestState.activeGuest = null;
     guestState.lungeInProgress = false;
 
+    callBridge("clearGoTakeStew");
     callBridge("hideNpc");
     callBridge("resumeLightFromView");
     const st = getHostState();
@@ -871,6 +931,7 @@
     });
 
     if (guest.type === "killer") {
+      const myToken = ++lungeRunToken;
       guestState.lungeInProgress = true;
       callBridge("renderUI", false);
       callBridge("setEventText", TEXTS.guests.killerInsideBeforeLunge, {
@@ -881,6 +942,7 @@
 
       // 1) Риг гостя держится 700 мс
       await new Promise((r) => setTimeout(r, 700));
+      if (myToken !== lungeRunToken) return;
       // 2) Эмоция резко меняется на angry
       callBridge("setNpcEmotion", "angry");
       // 3) Рывок камеры вперёд (scale 1.38 за 160 мс) + глухой удар
@@ -892,6 +954,7 @@
       playLowThumpAudio();
 
       await new Promise((r) => setTimeout(r, 180));
+      if (myToken !== lungeRunToken) return;
       // 4) Мгновенный чёрный оверлей + тихие шаги
       callBridge("hideNpc");
       callBridge("playSnd1", "ШАГИ ОБУВЬ СКРИП", 0.45);
@@ -1177,6 +1240,7 @@
       return { ok: false, hostile: true };
     }
 
+    if (NO_PILLS_DOOR_KEYS.has(doorKey)) return { ok: false };
     if (factions.pillsGivenTo.has(npcKey)) return { ok: false };
     if (resolveNpcEffectiveState(building, aptOrPair, slotId, npcState) === "on_pills") {
       return { ok: false };
@@ -1185,6 +1249,13 @@
     if (window.EconomyBarter && typeof window.EconomyBarter.removeItem === "function") {
       if (!window.EconomyBarter.removeItem("admin_pills", 1)) return { ok: false };
     }
+
+    const st = getHostState();
+    st.hasAdminPills = Boolean(
+      window.EconomyBarter &&
+      typeof window.EconomyBarter.getItemCount === "function" &&
+      window.EconomyBarter.getItemCount("admin_pills") > 0
+    );
 
     factions.pillsGivenTo.add(npcKey);
     factions.pillsGivenCount++;
@@ -1208,11 +1279,19 @@
     if (RESISTANCE_CORE_KEYS.has(doorKey)) return { ok: false };
     if (factions.leafletsGivenTo.has(npcKey)) return { ok: false };
 
+    const npc = (slotId && window.NpcNarrativeDB && typeof window.NpcNarrativeDB.getNpcBySlotId === "function")
+      ? window.NpcNarrativeDB.getNpcBySlotId(slotId)
+      : null;
+    const speaker = (npc && npc.speaker) ? npc.speaker : TEXTS.speakers.resident;
+    const isFemale = Boolean(npc && npc.isFemale);
+
     const effState = resolveNpcEffectiveState(building, aptOrPair, slotId, npcState);
     if (effState === "on_pills") {
+      factions.leafletsRefusedBy.add(npcKey);
       callBridge("setNpcEmotion", "neutral");
+      callBridge("playDoorNpcVoice", isFemale, "neutral");
       callBridge("setEventText", TEXTS.factions.leafletRefusedPills, {
-        speaker: TEXTS.speakers.resident,
+        speaker,
         speakerKind: "npc"
       });
       callBridge("renderUI", true);
@@ -1237,8 +1316,9 @@
 
     const reply = canBarter ? TEXTS.factions.leafletAcceptedBarter : TEXTS.factions.leafletAcceptedSimple;
     callBridge("setNpcEmotion", "happy");
+    callBridge("playDoorNpcVoice", isFemale, "neutral");
     callBridge("setEventText", reply, {
-      speaker: TEXTS.speakers.resident,
+      speaker,
       speakerKind: "npc"
     });
     callBridge("renderUI", true);
@@ -1287,7 +1367,7 @@
     }
 
     // 2) Передача таблетки ГО (разрешаем предложить и ядру Сопротивления, чтобы сработал конфликт)
-    if (pillsCount > 0 && effState !== "on_pills" && !factions.pillsGivenTo.has(npcKey)) {
+    if (pillsCount > 0 && effState !== "on_pills" && !NO_PILLS_DOOR_KEYS.has(doorKey) && !factions.pillsGivenTo.has(npcKey)) {
       if (!(RESISTANCE_CORE_KEYS.has(doorKey) && factions.resistanceCoreHostile)) {
         actions.push({
           id: "give_tablet", sheet: 3, icon: 4, isPriority: false,
@@ -1298,7 +1378,7 @@
     }
 
     // 3) Передача листовки Сопротивления (только обычным жильцам)
-    if (leafletsCount > 0 && !RESISTANCE_CORE_KEYS.has(doorKey) && !factions.leafletsGivenTo.has(npcKey)) {
+    if (leafletsCount > 0 && !RESISTANCE_CORE_KEYS.has(doorKey) && !factions.leafletsGivenTo.has(npcKey) && !factions.leafletsRefusedBy.has(npcKey)) {
       actions.push({
         id: "give_leaflet", sheet: 3, icon: 4, isPriority: false,
         caption: TEXTS.cards.giveLeaflet,
@@ -1384,7 +1464,14 @@
     return window.PeepholeFactions;
   }
 
+  function onOchkoMatchFinished() {
+    if (guestState.phase === "inside" && guestState.activeGuest && guestState.activeGuest.type === "safe_dice") {
+      finishGuestScene(TEXTS.guests.safeLeave);
+    }
+  }
+
   function reset() {
+    lungeRunToken++;
     clearPatrolBreachTimer();
     clearGuestScheduler();
     setDialogSideLeft(false);
@@ -1423,6 +1510,7 @@
     scheduleNextGuestVisit: scheduleGuestVisit,
     onEnterApartment,
     onLeaveApartment,
+    onOchkoMatchFinished,
     getDoorFactionActions,
     getBarterDiscountForNpc,
     claimLeafletFromNpc,

@@ -184,6 +184,9 @@
       animation: walkBob 0.72s ease-in-out infinite;
       will-change: transform;
     }
+    body.no-screen-walkbob.is-walking .scene-slot.current .layer-bg {
+      animation: none !important;
+    }
 
     #darkness-canvas {
       position: absolute; inset: 0; width: 100%; height: 100%;
@@ -903,6 +906,7 @@
     let introGateDismissed = false;
     let isMenuOpen = true;
     let hasActiveGameSession = false;
+    let hasPreloadedOnce = false;
     let gameStarting = false;
     let isOchkoModalOpen = false;
     let ochkoMatchReady = false;
@@ -1075,13 +1079,19 @@
       const diaryBox = toStageBox(document.getElementById("diary-btn"));
       const backpackBox = toStageBox(document.getElementById("backpack-btn"));
       const fullscreenBox = toStageBox(document.getElementById("fullscreen-btn"));
+      const settingsBox = toStageBox(document.getElementById("settings-top-btn"));
 
-      const refBox = diaryBox || backpackBox;
+      const refBox = backpackBox || diaryBox;
       const refTop = refBox ? Math.round(refBox.top) : 10;
       const refH = refBox ? Math.round(refBox.bottom - refBox.top) : 55;
       const btnSize = Math.max(42, Math.min(60, refH));
 
-      const rightBoxes = [diaryBox, backpackBox, fullscreenBox].filter(Boolean);
+      const rightBoxes = [
+        diaryBox,
+        backpackBox,
+        fullscreenBox,
+        settingsBox && settingsBox.left > 640 ? settingsBox : null
+      ].filter(Boolean);
       const minLeft = rightBoxes.length > 0
         ? Math.min(...rightBoxes.map((b) => b.left))
         : (1280 - 14);
@@ -1254,8 +1264,8 @@
       menuToastTimer = setTimeout(() => menuToast.classList.remove("show"), 2600);
     }
 
-    function openMainMenuFromGame() {
-      if (!hasActiveGameSession || gameStarting || isUiBusy()) return;
+    function openMainMenuFromGame(forceFromDeath = false) {
+      if (!forceFromDeath && (!hasActiveGameSession || gameStarting || isUiBusy())) return;
       playCardSound("click");
       if (window.TimeSystem && typeof window.TimeSystem.pause === "function") window.TimeSystem.pause("menu");
       if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(true);
@@ -1313,7 +1323,7 @@
       hideNpc(true);
 
       isMenuOpen = true;
-      if (menuContinueBtn) menuContinueBtn.style.display = "";
+      if (menuContinueBtn) menuContinueBtn.style.display = forceFromDeath ? "none" : "";
 
       if (menuHideTimer) { clearTimeout(menuHideTimer); menuHideTimer = null; }
       menuEl.style.display = "flex";
@@ -1412,6 +1422,7 @@
     function resetGameStateForNewRun() {
       try {
         localStorage.setItem("ochko_owned_counts", JSON.stringify(DEFAULT_OWNED_COUNTS));
+        localStorage.setItem("ochko_player_inventory", JSON.stringify(DEFAULT_OWNED_COUNTS));
         localStorage.setItem("ochko_player_skins", JSON.stringify(DEFAULT_PLAYER_SKINS));
       } catch (e) {}
 
@@ -1448,7 +1459,6 @@
       stopBlizzardLoop(0);
       stopZilLoop(0);
       clearWatchHintPulse();
-      lastKeroseneTickNow = 0;
       document.body.classList.remove("dialog-side-left");
       if (window.EconomyBarter && typeof window.EconomyBarter.reset === "function") {
         window.EconomyBarter.reset();
@@ -1467,6 +1477,7 @@
       document.getElementById("brochure-modal")?.classList.remove("visible");
       document.getElementById("loot-center-modal")?.classList.remove("visible");
       document.getElementById("neighbor-choice-overlay")?.classList.remove("visible");
+      if (neighborOverlayEl) neighborOverlayEl.style.visibility = "";
       document.getElementById("cabinet-items-layer")?.classList.remove("visible");
       hideMatchTutorialHint();
       resetTorchPosition();
@@ -1567,7 +1578,7 @@
       if (action === "continue") {
         continueGameFromMenu();
       } else if (action === "new") {
-        if (hasActiveGameSession) performFullGameRestart();
+        if (hasActiveGameSession || hasPreloadedOnce) performFullGameRestart();
         else startNewGameWithPreloader();
       } else if (action === "settings") {
         if (window.GameSettings && typeof window.GameSettings.open === "function") window.GameSettings.open(); else showMenuToast("Дополнительные настройки появятся позже.");
@@ -1764,12 +1775,19 @@
         });
       }
 
-      jobs.forEach((job, idx) => {
+      const schedulePreloadJob = (job, delayMs) => {
         setTimeout(() => {
+          if (state.isWalking || (window.HandsModule && typeof window.HandsModule.isAnimating === "function" && window.HandsModule.isAnimating())) {
+            schedulePreloadJob(job, 500);
+            return;
+          }
           if (window.NpcRigPlayer && typeof window.NpcRigPlayer.preload === "function") {
             window.NpcRigPlayer.preload(job).catch(() => {});
           }
-        }, idx * 140);
+        }, delayMs);
+      };
+      jobs.forEach((job, idx) => {
+        schedulePreloadJob(job, idx * 140);
       });
     }
 
@@ -1988,9 +2006,13 @@
 
       stopMenuMedia();
       hasActiveGameSession = true;
+      hasPreloadedOnce = true;
       gameStarting = false;
       if (menuContinueBtn) menuContinueBtn.style.display = "";
       if (window.NpcNarrativeDB && typeof window.NpcNarrativeDB.initRun === "function") window.NpcNarrativeDB.initRun();
+      if (window.EconomyBarter && typeof window.EconomyBarter.reset === "function") window.EconomyBarter.reset();
+      if (window.PeepholeFactions && typeof window.PeepholeFactions.reset === "function") window.PeepholeFactions.reset();
+      if (window.AudioSystem && typeof window.AudioSystem.prewarmDoorSounds === "function") window.AudioSystem.prewarmDoorSounds();
       if (window.HandsModule && typeof window.HandsModule.setOutfit === "function") window.HandsModule.setOutfit("robe");
       if (window.TimeSystem) {
         if (typeof window.TimeSystem.reset === "function") window.TimeSystem.reset();
@@ -2988,6 +3010,7 @@
     }
 
     function onPlayerLeftApartment() {
+      stopDoorKnockLoop();
       if (!state.carsEventTriggered && (carsArrivalTimerId || state.carsEventScheduled)) {
         if (carsArrivalTimerId) { clearTimeout(carsArrivalTimerId); carsArrivalTimerId = null; }
         carsArrivalDueAt = 0;
@@ -3017,17 +3040,6 @@
       }
       if (window.PeepholeFactions && typeof window.PeepholeFactions.onEnterApartment === "function") {
         window.PeepholeFactions.onEnterApartment();
-      }
-    }
-
-    function flushPendingApartmentEvents() {
-      if (isPlayerOutsideApartment() || isEventPopupBlocked()) return;
-      if (state.carsEventPending && !state.carsEventTriggered) {
-        state.carsEventPending = false;
-        scheduleCarsArrival(30000);
-      } else if (state.gasMasksPending && !state.gasMasksArrived) {
-        state.gasMasksPending = false;
-        scheduleGasMasksArrival(30000);
       }
     }
 
@@ -3116,6 +3128,7 @@
     }
 
     function showLootModal(titleText, cardsArray) {
+      if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(true);
       const modal = document.getElementById("loot-center-modal");
       const row = document.getElementById("loot-cards-row");
       document.getElementById("loot-modal-title").textContent = titleText;
@@ -3275,8 +3288,7 @@
           sweets: "Съесть",
           bandage: "Перевязать",
           iodine: "Обработать",
-          paracetamol: "Принять",
-          kerosene: "Заправить лампу"
+          paracetamol: "Принять"
         };
         if (economyUseLabels[item.key] && window.EconomyBarter && typeof window.EconomyBarter.useItem === "function") {
           const useBtn = document.createElement("button");
@@ -3289,19 +3301,6 @@
             renderInventoryGrid();
           };
           wrap.appendChild(useBtn);
-        }
-
-        if (item.key === "kerosene_lamp" && window.EconomyBarter && typeof window.EconomyBarter.useItem === "function") {
-          const lampBtn = document.createElement("button");
-          lampBtn.className = "inv-sub-btn";
-          lampBtn.textContent = (state.lightMode === "kerosene" && !state.stoveBuilt) ? "Погасить" : "Зажечь";
-          lampBtn.onclick = () => {
-            const res = window.EconomyBarter.useItem("kerosene_lamp");
-            if (res && res.text) hint.textContent = res.text;
-            updateSurvivalFxOverlay();
-            renderInventoryGrid();
-          };
-          wrap.appendChild(lampBtn);
         }
 
         grid.appendChild(wrap);
@@ -3783,6 +3782,9 @@
           if (state.currentScene === "ev_peephole_lit_2") {
             crossfadeToScene(resolveRoomSceneKey(state.logicalRoom), false);
           }
+        }
+        if (window.PeepholeFactions && typeof window.PeepholeFactions.onOchkoMatchFinished === "function") {
+          window.PeepholeFactions.onOchkoMatchFinished();
         }
         renderUI(true);
       }
@@ -4287,6 +4289,7 @@
     }
 
     async function showActionCloseup(sceneKey, playStep = false, holdReturn = true) {
+      if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(true);
       clearAutoReturn();
       const { fadeMs } = getSceneTiming(sceneKey, getDefaultStepSec("closeupSec"));
       if (state.currentScene !== sceneKey) await crossfadeToScene(sceneKey, playStep, fadeMs);
@@ -4327,7 +4330,10 @@
     }
 
     async function walkToRoom(targetRoom, renderAfter = true) {
-      if (state.isWalking) return;
+      if (state.isWalking) return false;
+      if (state.logicalRoom !== targetRoom && state.lightMode === "none") {
+        if (!ensureLightForMovement()) return false;
+      }
       if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
       clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
       resumeLightFromView();
@@ -4341,7 +4347,7 @@
         if (state.logicalRoom === "entrance" && state.neighborWaitingInEntrance) {
           await showNpcForContext({ type: "apartment", npcId: "slot_1796609356507", apt: null });
         }
-        return;
+        return true;
       }
       state.isWalking = true;
       renderUI(false);
@@ -4356,6 +4362,7 @@
         await showNpcForContext({ type: "apartment", npcId: "slot_1796609356507", apt: null });
       }
       if (renderAfter) renderUI(true);
+      return true;
     }
 
     async function runStairwellFrames(frames) {
@@ -4841,6 +4848,7 @@
       go_toilet: {
         sheet: 5, icon: 4, caption: "Сходить в туалет",
         action: async () => {
+          if (!ensureLightForMovement()) return;
           removeStoryCard("go_toilet");
           clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
           resumeLightFromView();
@@ -4924,6 +4932,7 @@
       go_take_stew: {
         sheet: 2, icon: 3, caption: "Взять тушёнку",
         action: async () => {
+          if (!ensureLightForMovement()) return;
           const fromPeephole = state.inPeepholeDialog;
           const cameFromLanding = state.logicalRoom === "landing";
           removeStoryCard("go_take_stew");
@@ -4984,10 +4993,10 @@
       play_dice_waiting_neighbor: {
         sheet: 2, icon: 11, caption: "Сыграть в кости с соседом",
         action: async () => {
+          if (!(await walkToRoom("entrance", false))) return;
           state.neighborWaitingInEntrance = false;
           document.body.classList.remove("cabinet-neighbor-ready");
           setBackButtonTarget(null);
-          await walkToRoom("entrance", false);
           state.neighborInsideForDice = true;
           await showNpcForContext({ type: "apartment", npcId: "slot_1796609356507", apt: null });
           setEventText("");
@@ -4999,7 +5008,7 @@
         sheet: 1, icon: 4, caption: "Посмотреть в окно",
         action: async () => {
           if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
-          if (state.logicalRoom !== "kitchen") await walkToRoom("kitchen", false);
+          if (state.logicalRoom !== "kitchen" && !(await walkToRoom("kitchen", false))) return;
           clearAutoReturn();
           pauseLightForView();
           state.isWalking = true;
@@ -5105,35 +5114,9 @@
         sheet: 1, icon: 12, caption: "Полежать",
         action: async () => {
           await walkToRoom("bedroom");
-          const sleepCheck = (window.EconomyBarter && typeof window.EconomyBarter.canSleepNow === "function")
-            ? window.EconomyBarter.canSleepNow()
-            : null;
-          if (sleepCheck && sleepCheck.canSleep && typeof window.EconomyBarter.performSleep === "function") {
-            const fadeEl = document.getElementById("sleep-fade-overlay");
-            state.isWalking = true;
-            renderUI(false);
-            playSnd2("одежда", 0.7);
-            try {
-              if (fadeEl) fadeEl.style.opacity = "1";
-              await new Promise((r) => setTimeout(r, 600));
-              const sleepRes = window.EconomyBarter.performSleep(6);
-              updateSurvivalFxOverlay();
-              await new Promise((r) => setTimeout(r, 260));
-              if (fadeEl) fadeEl.style.opacity = "0";
-              await new Promise((r) => setTimeout(r, 560));
-              setEventText(
-                (sleepRes && sleepRes.text) || "Вы проспали шесть часов. В квартире всё так же темно и тихо, но голова прояснилась."
-              );
-            } finally {
-              if (fadeEl) fadeEl.style.opacity = "0";
-              state.isWalking = false;
-            }
-            renderUI(true);
-            return;
-          }
           playSnd2("одежда", 0.7);
           await showActionCloseup("ev_bed", true, true);
-          setEventText((sleepCheck && sleepCheck.reason) || "");
+          setEventText("");
           renderUI(false);
         }
       },
@@ -5185,9 +5168,7 @@
           const isGasMasks = state.gasMasksArrived && !state.gasMasksVisited;
           const isPendingGuest = Boolean(window.PeepholeFactions && typeof window.PeepholeFactions.hasPendingGuest === "function" && window.PeepholeFactions.hasPendingGuest());
           const someoneKnocking = state.isKnocking || !state.neighborVisited || isGasMasks || isPendingGuest;
-          if (state.logicalRoom !== "entrance") {
-            await walkToRoom("entrance", false);
-          }
+          if (state.logicalRoom !== "entrance" && !(await walkToRoom("entrance", false))) return;
           stopDoorKnockLoop();
           pauseLightForView();
           state.isWalking = true; renderUI(false);
@@ -5588,6 +5569,7 @@
       find_bricks: {
         sheet: 3, icon: 12, caption: "Найти кирпичи",
         action: async () => {
+          if (!ensureLightForMovement()) return;
           removeStoryCard("find_bricks");
           clearAutoReturn(); hideNpc(); setBackButtonTarget(null);
           state.isWalking = true;
@@ -5788,6 +5770,7 @@
       build_stove: {
         sheet: 3, icon: 10, caption: "Собрать печку",
         action: async () => {
+          if (!ensureLightForMovement()) return;
           const cameFromLanding = state.logicalRoom === "landing";
           removeStoryCard("build_stove");
           if (cameFromLanding) {
@@ -5843,6 +5826,7 @@
       CARDS_DB[`knock_${apt}`] = {
         sheet: 3, icon: 12, caption: `Постучать в кв. ${apt}`,
         action: async () => {
+          if (!ensureLightForMovement()) return;
           if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(false);
           const info = APT_DESCRIPTIONS[apt];
           const timeState = window.TimeSystem ? window.TimeSystem.getState() : { day: 1, phase: "night" };
@@ -5881,7 +5865,13 @@
           }
 
           const speakerOpts = enc && enc.speaker ? { speaker: enc.speaker, speakerKind: "npc" } : undefined;
-          setEventText(enc ? enc.text : info.text, speakerOpts);
+          const isGrannyWaterDelivery = info.type === "granny" && state.hasGrannyCans && state.grannyCansFilled && !state.grannyHelped;
+          setEventText(
+            isGrannyWaterDelivery
+              ? (enc ? enc.text : "«Принёс водички! Дай Бог тебе здоровья, передавай бидоны!»")
+              : (enc ? enc.text : info.text),
+            speakerOpts
+          );
           playDoorNpcVoice(Boolean(enc ? enc.isFemale : apt === 17), enc ? enc.emotion : (info.emotion || "neutral"));
 
           if (apt === 20) state.neighborVisited = true;
@@ -5892,6 +5882,7 @@
             slotId: (enc && enc.slotId) || null,
             npcName: (enc && enc.speaker) || `Кв. ${apt}`,
             npcState: (enc && enc.npcState) || "healthy",
+            emotion: (enc && enc.emotion) || "neutral",
             isTrader: Boolean(enc && enc.isTrader)
           };
 
@@ -5900,18 +5891,16 @@
             state.activeDoorApt = apt;
             removeStoryCard("play_dice_door"); addStoryCard("leave_door_view", true);
             if (!state.hasGrannyCans && !state.grannyHelped) addStoryCard("take_granny_cans", true);
-            else if (state.hasGrannyCans && state.grannyCansFilled && !state.grannyHelped) {
+            else if (isGrannyWaterDelivery) {
               addStoryCard("give_granny_water", true);
               setNpcEmotion("happy");
-              setEventText(
-                enc ? enc.text : "«Принёс водички! Дай Бог тебе здоровья, передавай бидоны!»",
-                speakerOpts
-              );
             }
             state.actOffset = 0; renderUI(true);
           } else if (info.type === "dice" || info.type === "dice_4") {
             state.activeDoorApt = apt;
-            addStoryCard("leave_door_view", true); addStoryCard("play_dice_door", true);
+            addStoryCard("leave_door_view", true);
+            const isAngryInfected = Boolean(enc && enc.npcState === "infected" && enc.emotion === "angry");
+            if (!isAngryInfected) addStoryCard("play_dice_door", true);
             state.actOffset = 0; renderUI(true);
           } else if (info.type === "neighbor") {
             state.activeDoorApt = apt;
@@ -5964,6 +5953,7 @@
       CARDS_DB[`b2_knock_${pair}`] = {
         sheet: 3, icon: 12, caption: `Кв. ${pair} (${sideLabel})`,
         action: async () => {
+          if (!ensureLightForMovement()) return;
           if (pair === "29-30" && !window.NpcNarrativeDB?.getRunFlags?.().guard8Passed) {
             await startGuard8Encounter();
             return;
@@ -6003,6 +5993,7 @@
               slotId: (enc && enc.slotId) || null,
               npcName: (enc && enc.speaker) || `Кв. ${pair}`,
               npcState: (enc && enc.npcState) || "healthy",
+              emotion: (enc && enc.emotion) || "neutral",
               isTrader: Boolean(enc && enc.isTrader)
             };
             removeStoryCard("ask_rebel_password");
@@ -6142,7 +6133,8 @@
         const liveNpcState = (ctx && window.NpcNarrativeDB && typeof window.NpcNarrativeDB.getNpcState === "function")
           ? window.NpcNarrativeDB.getNpcState(ctx.building, ctx.aptOrPair, ctx.slotId)
           : (ctx ? ctx.npcState : "healthy");
-        if (ctx && window.EconomyBarter && typeof window.EconomyBarter.canNpcBarter === "function" &&
+        const isAngryInfectedDoor = liveNpcState === "infected" && ctx && ctx.emotion === "angry";
+        if (ctx && !isAngryInfectedDoor && window.EconomyBarter && typeof window.EconomyBarter.canNpcBarter === "function" &&
             window.EconomyBarter.canNpcBarter(ctx.building, ctx.aptOrPair, ctx.slotId, liveNpcState)) {
           cards.push({
             id: "door_barter",
@@ -6801,35 +6793,13 @@
       ctx.closePath(); ctx.fill();
     }
 
-    let lastKeroseneTickNow = 0;
-
     function renderCenterMatchAndCandle(now) {
       if (state.lightPaused) return;
-      if (state.lightMode === "kerosene" && !state.stoveBuilt) {
-        const dt = lastKeroseneTickNow > 0 ? Math.min(2000, Math.max(0, now - lastKeroseneTickNow)) : 0;
-        lastKeroseneTickNow = now;
-        if (dt > 0 && window.EconomyBarter && typeof window.EconomyBarter.consumeKeroseneTick === "function") {
-          const fuelEmpty = window.EconomyBarter.consumeKeroseneTick(dt);
-          if (fuelEmpty === true) {
-            state.lightMode = "none";
-            lastKeroseneTickNow = 0;
-            resetTorchPosition();
-            updateFlameVisibility();
-            syncStaticLightingState();
-            syncFlameIntervalState();
-            updateBackpackBadge();
-            addStoryCard("light_match", true);
-            if (state.candlesCount > 0) addStoryCard("light_candle", !state.firstCandleLit);
-            setEventText("Керосин в лампе выгорел — фитиль погас.");
-            renderUI(true);
-            return;
-          }
-        }
-      } else {
-        lastKeroseneTickNow = 0;
-      }
       const t = now * 0.001;
-      fCtx.clearRect(0, 0, flameCanvas.width, flameCanvas.height);
+      const handsActiveNow = Boolean(window.HandsModule && typeof window.HandsModule.isActive === "function" && window.HandsModule.isActive());
+      if (!handsActiveNow) {
+        fCtx.clearRect(0, 0, flameCanvas.width, flameCanvas.height);
+      }
       const cx = flameCanvas.width / 2;
       updateFlameVisibility();
 
@@ -7108,6 +7078,157 @@
       }
     }
 
+    const PERF_SETTINGS_STORAGE_KEY = "kola_perf_settings_v1";
+    const perfSettings = (() => {
+      const defaults = { screenWalkBob: true, flameIntervalMs: 75 };
+      try {
+        const raw = localStorage.getItem(PERF_SETTINGS_STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          if (typeof parsed.screenWalkBob === "boolean") defaults.screenWalkBob = parsed.screenWalkBob;
+          if (parsed.flameIntervalMs === 75 || parsed.flameIntervalMs === 150) defaults.flameIntervalMs = parsed.flameIntervalMs;
+        }
+      } catch (e) {}
+      return defaults;
+    })();
+
+    function savePerfSettings() {
+      try {
+        localStorage.setItem(PERF_SETTINGS_STORAGE_KEY, JSON.stringify(perfSettings));
+      } catch (e) {}
+    }
+
+    function applyScreenWalkBobSetting() {
+      if (document.body) {
+        document.body.classList.toggle("no-screen-walkbob", !perfSettings.screenWalkBob);
+      }
+    }
+
+    function syncPerfSettingsButtons() {
+      const modal = document.getElementById("settings-modal");
+      if (!modal) return;
+      const bobVal = perfSettings.screenWalkBob ? "on" : "off";
+      modal.querySelectorAll("[data-perf-setting='screenWalkBob']").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-perf-value") === bobVal);
+      });
+      const flameVal = String(perfSettings.flameIntervalMs);
+      modal.querySelectorAll("[data-perf-setting='flameIntervalMs']").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-perf-value") === flameVal);
+      });
+    }
+
+    function setScreenWalkBobSetting(enabled) {
+      perfSettings.screenWalkBob = Boolean(enabled);
+      savePerfSettings();
+      applyScreenWalkBobSetting();
+      syncPerfSettingsButtons();
+    }
+
+    function setFlameIntervalSetting(ms) {
+      const nextMs = ms === 150 ? 150 : 75;
+      if (perfSettings.flameIntervalMs !== nextMs) {
+        perfSettings.flameIntervalMs = nextMs;
+        savePerfSettings();
+        stopFlameInterval();
+        syncFlameIntervalState();
+      }
+      syncPerfSettingsButtons();
+    }
+
+    function tryInjectPerfSettingsControls() {
+      const bodyEl = document.querySelector("#settings-modal .sd-settings-body");
+      if (!bodyEl) return false;
+      if (bodyEl.querySelector("[data-perf-setting='screenWalkBob']") && bodyEl.querySelector("[data-perf-setting='flameIntervalMs']")) {
+        syncPerfSettingsButtons();
+        return true;
+      }
+
+      if (!bodyEl.querySelector("[data-perf-setting='screenWalkBob']")) {
+        const row = document.createElement("div");
+        row.className = "sd-setting-row perf-injected-setting";
+
+        const label = document.createElement("div");
+        label.className = "sd-setting-label";
+        label.textContent = "Покачивание экрана";
+
+        const group = document.createElement("div");
+        group.className = "sd-seg-group perf-settings-seg";
+
+        [
+          { label: "Вкл", attr: "on", value: true },
+          { label: "Выкл", attr: "off", value: false }
+        ].forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sd-seg-btn";
+          btn.textContent = opt.label;
+          btn.setAttribute("data-perf-setting", "screenWalkBob");
+          btn.setAttribute("data-perf-value", opt.attr);
+          btn.addEventListener("click", () => {
+            setScreenWalkBobSetting(opt.value);
+          });
+          group.appendChild(btn);
+        });
+
+        row.appendChild(label);
+        row.appendChild(group);
+        bodyEl.appendChild(row);
+      }
+
+      if (!bodyEl.querySelector("[data-perf-setting='flameIntervalMs']")) {
+        const flameRow = document.createElement("div");
+        flameRow.className = "sd-setting-row perf-injected-setting";
+
+        const flameLabel = document.createElement("div");
+        flameLabel.className = "sd-setting-label";
+        flameLabel.textContent = "Мерцание огня";
+
+        const flameGroup = document.createElement("div");
+        flameGroup.className = "sd-seg-group perf-settings-seg";
+
+        [
+          { label: "Плавное", attr: "75", value: 75 },
+          { label: "Эконом", attr: "150", value: 150 }
+        ].forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sd-seg-btn";
+          btn.textContent = opt.label;
+          btn.setAttribute("data-perf-setting", "flameIntervalMs");
+          btn.setAttribute("data-perf-value", opt.attr);
+          btn.addEventListener("click", () => {
+            setFlameIntervalSetting(opt.value);
+          });
+          flameGroup.appendChild(btn);
+        });
+
+        flameRow.appendChild(flameLabel);
+        flameRow.appendChild(flameGroup);
+        bodyEl.appendChild(flameRow);
+      }
+
+      syncPerfSettingsButtons();
+      return true;
+    }
+
+    function mountPerfSettingsIntegration() {
+      applyScreenWalkBobSetting();
+      if (tryInjectPerfSettingsControls()) return;
+      if (typeof MutationObserver === "undefined") return;
+      const stageHost = document.getElementById("stage-16x9");
+      const bodyHost = document.body;
+      if (!stageHost && !bodyHost) return;
+      const mo = new MutationObserver(() => {
+        if (tryInjectPerfSettingsControls()) {
+          mo.disconnect();
+        }
+      });
+      if (stageHost) mo.observe(stageHost, { childList: true, subtree: false });
+      if (bodyHost && bodyHost !== stageHost) mo.observe(bodyHost, { childList: true, subtree: false });
+    }
+    mountPerfSettingsIntegration();
+
     function syncFlameIntervalState() {
       const shouldRun = !isMenuOpen && !document.hidden && !isOchkoModalOpen && isFlameVisibleNow();
       if (shouldRun && flameIntervalId === null) {
@@ -7123,7 +7244,7 @@
           if (isFlameVisibleNow() && !FULL_BRIGHT_SCENES.has(state.currentScene)) {
             redrawDarknessCanvas(true, now);
           }
-        }, 75);
+        }, perfSettings.flameIntervalMs);
       } else if (!shouldRun) {
         stopFlameInterval();
       }
@@ -7237,7 +7358,7 @@
       window.TimeSystem.on("pause", () => {
         syncWatchTopBtnVisibility();
       });
-      window.TimeSystem.on("tick", () => {
+      window.TimeSystem.on("minute", () => {
         updateSurvivalFxOverlay();
       });
     }
@@ -7278,7 +7399,8 @@
           updateSurvivalFxOverlay();
           updateBackpackBadge();
         },
-        onBarterOpenChange: () => {
+        onBarterOpenChange: (isOpen) => {
+          if (neighborOverlayEl) neighborOverlayEl.style.visibility = isOpen ? "hidden" : "";
           syncWatchTopBtnVisibility();
         },
         playSound: (kind) => {
@@ -7299,16 +7421,14 @@
             state.lightMode = "kerosene";
             state.lightPaused = false;
             state.lightPauseStart = 0;
-            lastKeroseneTickNow = performance.now();
             playSnd1("СПИЧКА", 0.9);
             flameCanvas.style.display = "block";
-            renderCenterMatchAndCandle(lastKeroseneTickNow);
+            renderCenterMatchAndCandle(performance.now());
             syncStaticLightingState();
             syncFlameIntervalState();
             checkInitialStepsProgress();
           } else if (state.lightMode === "kerosene" && !state.stoveBuilt) {
             state.lightMode = "none";
-            lastKeroseneTickNow = 0;
             resetTorchPosition();
             updateFlameVisibility();
             syncStaticLightingState();
@@ -7341,6 +7461,17 @@
         openOchkoMatch: (oppId) => openOchkoMatch(oppId),
         restartGame: () => resetGameStateForNewRun(),
         openMainMenu: () => openMainMenuFromGame(),
+        openMainMenuAfterDeath: () => {
+          hasActiveGameSession = false;
+          if (menuContinueBtn) menuContinueBtn.style.display = "none";
+          openMainMenuFromGame(true);
+        },
+        isUiBusy: () => isUiBusy(),
+        clearGoTakeStew: () => {
+          state.needsFoodForDice = false;
+          state.needsStewOnlyForDice = false;
+          removeStoryCard("go_take_stew");
+        },
         setBackButtonTarget: (target, label) => setBackButtonTarget(target, label),
         resolveRoomSceneKey: (r) => resolveRoomSceneKey(r),
         updateBackpackBadge: () => updateBackpackBadge(),

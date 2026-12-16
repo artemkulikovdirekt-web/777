@@ -134,21 +134,29 @@
     { value: "natural", label: "Живое" },
     { value: "heavy", label: "Тяжёлое" }
   ];
+  const KNOCK_SHAKE_OPTIONS = [
+    { value: false, attr: "off", label: "Выкл" },
+    { value: true, attr: "on", label: "Вкл" }
+  ];
   const WALK_BOB_PRESETS = {
     off:     { dx: 0,  dy: 0,  rotZ: 0,   rotX: 0 },
     soft:    { dx: 5,  dy: 6,  rotZ: 1.4, rotX: 0 },
     natural: { dx: 10, dy: 11, rotZ: 2.8, rotX: 0 },
     heavy:   { dx: 15, dy: 15, rotZ: 4.2, rotX: 2.5 }
   };
+  const KNOCK_SHADOW_W = 320;
+  const KNOCK_SHADOW_H = 180;
+  const KNOCK_SHADOW_SCALE = 0.25;
 
   function loadHandsSettings() {
-    const def = { walkBob: "soft" };
+    const def = { walkBob: "soft", knockShake: false };
     try {
       const raw = window.localStorage && window.localStorage.getItem(HANDS_STORAGE_KEY);
       if (!raw) return def;
       const parsed = JSON.parse(raw);
       return {
-        walkBob: VALID_WALK_BOBS.includes(parsed.walkBob) ? parsed.walkBob : def.walkBob
+        walkBob: VALID_WALK_BOBS.includes(parsed.walkBob) ? parsed.walkBob : def.walkBob,
+        knockShake: typeof parsed.knockShake === "boolean" ? parsed.knockShake : def.knockShake
       };
     } catch (_) {
       return def;
@@ -159,7 +167,8 @@
     try {
       if (window.localStorage) {
         window.localStorage.setItem(HANDS_STORAGE_KEY, JSON.stringify({
-          walkBob: cfg.walkBob
+          walkBob: cfg.walkBob,
+          knockShake: Boolean(cfg.knockShake)
         }));
       }
     } catch (_) {}
@@ -245,8 +254,10 @@
 
   // DOM-ссылки
   let stageEl = null;
+  let cachedStageRect = null;
   let knockShadowCanvas = null;
   let knockShadowCtx = null;
+  let knockShadowStamp = null;
   let overlayLayerEl = null;
 
   let primaryPerspEl = null;
@@ -691,9 +702,22 @@
 
     knockShadowCanvas = document.createElement("canvas");
     knockShadowCanvas.id = "hands-knock-shadow";
-    knockShadowCanvas.width = STAGE_W;
-    knockShadowCanvas.height = STAGE_H;
+    knockShadowCanvas.width = KNOCK_SHADOW_W;
+    knockShadowCanvas.height = KNOCK_SHADOW_H;
     knockShadowCtx = knockShadowCanvas.getContext("2d");
+    if (!knockShadowStamp) {
+      knockShadowStamp = document.createElement("canvas");
+      knockShadowStamp.width = 128;
+      knockShadowStamp.height = 128;
+      const stCtx = knockShadowStamp.getContext("2d");
+      const stGrad = stCtx.createRadialGradient(64, 64, 64 * 0.08, 64, 64, 64);
+      stGrad.addColorStop(0.00, "rgba(0, 0, 0, 1)");
+      stGrad.addColorStop(0.42, "rgba(0, 0, 0, 0.62)");
+      stGrad.addColorStop(0.74, "rgba(0, 0, 0, 0.22)");
+      stGrad.addColorStop(1.00, "rgba(0, 0, 0, 0)");
+      stCtx.fillStyle = stGrad;
+      stCtx.fillRect(0, 0, 128, 128);
+    }
 
     overlayLayerEl = document.createElement("div");
     overlayLayerEl.id = "hands-overlay-layer";
@@ -761,11 +785,14 @@
       document.body.classList.add("hands-module-active");
     }
 
-    // Параллакс мыши для поднятых часов
+    refreshStageRect();
+    window.addEventListener("resize", refreshStageRect, { passive: true });
+
+    // Параллакс мыши для поднятых часов (через кешированный stageRect без reflow)
     window.addEventListener("pointermove", (e) => {
       if (watchState === "hidden" || !stageEl) return;
-      const rect = stageEl.getBoundingClientRect();
-      if (rect.width < 1 || rect.height < 1) return;
+      const rect = cachedStageRect || refreshStageRect();
+      if (!rect || rect.width < 1 || rect.height < 1) return;
       const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
       watchMouseNormX = Math.max(-1, Math.min(1, nx));
@@ -778,6 +805,11 @@
     }, { passive: true });
 
     return true;
+  }
+
+  function refreshStageRect() {
+    cachedStageRect = stageEl ? stageEl.getBoundingClientRect() : null;
+    return cachedStageRect;
   }
 
   /* --------------------------------------------------------------------------
@@ -842,6 +874,30 @@
     const h = canvas.height;
     if (w < 2 || h < 2) return;
     const ctx = canvas.getContext("2d");
+
+    // Быстрая предпроверка 4 угловых пикселей (1x1), чтобы не читать 16 МБ для прозрачных PNG
+    const cornerCoords = [
+      [0, 0],
+      [w - 1, 0],
+      [0, h - 1],
+      [w - 1, h - 1]
+    ];
+    let whiteCorners = 0;
+    try {
+      for (let i = 0; i < cornerCoords.length; i++) {
+        const px = ctx.getImageData(cornerCoords[i][0], cornerCoords[i][1], 1, 1).data;
+        const a = px[3];
+        if (a < 10) return; // Уже прозрачный PNG — не трогаем
+        const minRgb = Math.min(px[0], px[1], px[2]);
+        if (a >= 240 && minRgb >= 232) {
+          whiteCorners++;
+        }
+      }
+    } catch (_) {
+      return;
+    }
+    if (whiteCorners === 0) return;
+
     let imgData;
     try {
       imgData = ctx.getImageData(0, 0, w, h);
@@ -849,25 +905,6 @@
       return;
     }
     const d = imgData.data;
-
-    const corners = [
-      0,
-      (w - 1) * 4,
-      (h - 1) * w * 4,
-      ((h - 1) * w + (w - 1)) * 4
-    ];
-
-    let whiteCorners = 0;
-    for (let i = 0; i < corners.length; i++) {
-      const off = corners[i];
-      const a = d[off + 3];
-      if (a < 10) return; // Уже прозрачный PNG — не трогаем
-      const minRgb = Math.min(d[off], d[off + 1], d[off + 2]);
-      if (a >= 240 && minRgb >= 232) {
-        whiteCorners++;
-      }
-    }
-    if (whiteCorners === 0) return;
 
     const tol = 28;
     const minWhite = 255 - tol;
@@ -956,12 +993,7 @@
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
     removeOuterWhiteBgBFS(c);
 
-    try {
-      const dataUrl = c.toDataURL("image/png");
-      return { url: dataUrl, canvas: null, ready: true };
-    } catch (_) {
-      return { url: "", canvas: c, ready: true };
-    }
+    return { url: "", canvas: c, ready: true };
   }
 
   function bakeShadowCanvas(srcCanvas) {
@@ -1071,13 +1103,7 @@
       return;
     }
 
-    if (asset.url) {
-      if (fbCanvas) fbCanvas.style.display = "none";
-      if (imgEl.getAttribute("src") !== asset.url) {
-        imgEl.src = asset.url;
-      }
-      imgEl.classList.add("visible");
-    } else if (asset.canvas) {
+    if (asset.canvas) {
       imgEl.classList.remove("visible");
       if (!fbCanvas) {
         fbCanvas = document.createElement("canvas");
@@ -1086,10 +1112,20 @@
         if (isIgniter) igniterFallbackCanvas = fbCanvas;
         else primaryFallbackCanvas = fbCanvas;
       }
-      fbCanvas.width = asset.canvas.width;
-      fbCanvas.height = asset.canvas.height;
+      if (fbCanvas.width !== asset.canvas.width || fbCanvas.height !== asset.canvas.height) {
+        fbCanvas.width = asset.canvas.width;
+        fbCanvas.height = asset.canvas.height;
+      } else {
+        fbCanvas.getContext("2d").clearRect(0, 0, fbCanvas.width, fbCanvas.height);
+      }
       fbCanvas.getContext("2d").drawImage(asset.canvas, 0, 0);
       fbCanvas.style.display = "block";
+    } else if (asset.url) {
+      if (fbCanvas) fbCanvas.style.display = "none";
+      if (imgEl.getAttribute("src") !== asset.url) {
+        imgEl.src = asset.url;
+      }
+      imgEl.classList.add("visible");
     }
   }
 
@@ -1606,8 +1642,8 @@
   }
 
   function renderKnockShadow(pose, proximity, shadowVis, bgX, bgY) {
-    if (!knockShadowCtx || !knockShadowCanvas) return;
-    knockShadowCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+    if (!knockShadowCtx || !knockShadowCanvas || !knockShadowStamp) return;
+    knockShadowCtx.clearRect(0, 0, KNOCK_SHADOW_W, KNOCK_SHADOW_H);
     const vis = clamp01(shadowVis === undefined ? 1 : shadowVis);
     if (vis <= 0.005) return;
 
@@ -1642,44 +1678,31 @@
     const dist = 1 - clamp01(proximity);
     const offsetX = lerp(-4, -56, dist) * flipSign;
     const offsetY = lerp(6, 52, dist);
-    const sx = screenX + offsetX;
-    const sy = screenY + offsetY;
+    const sx = (screenX + offsetX) * KNOCK_SHADOW_SCALE;
+    const sy = (screenY + offsetY) * KNOCK_SHADOW_SCALE;
 
-    const rx = Math.max(12, lerp(78, 156, dist) * (pose.scale * 0.72));
-    const ry = Math.max(10, lerp(64, 132, dist) * (pose.scale * 0.72));
+    const rx = Math.max(12, lerp(78, 156, dist) * (pose.scale * 0.72)) * KNOCK_SHADOW_SCALE;
+    const ry = Math.max(10, lerp(64, 132, dist) * (pose.scale * 0.72)) * KNOCK_SHADOW_SCALE;
     const alpha = lerp(0.68, 0.20, dist) * vis;
 
     knockShadowCtx.save();
     knockShadowCtx.translate(sx, sy);
     knockShadowCtx.rotate(-0.15 * flipSign);
     knockShadowCtx.scale(1, ry / rx);
-    const grad = knockShadowCtx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
-    grad.addColorStop(0.00, `rgba(0, 0, 0, ${alpha.toFixed(3)})`);
-    grad.addColorStop(0.42, `rgba(0, 0, 0, ${(alpha * 0.62).toFixed(3)})`);
-    grad.addColorStop(0.74, `rgba(0, 0, 0, ${(alpha * 0.22).toFixed(3)})`);
-    grad.addColorStop(1.00, "rgba(0, 0, 0, 0)");
-    knockShadowCtx.fillStyle = grad;
-    knockShadowCtx.beginPath();
-    knockShadowCtx.arc(0, 0, rx, 0, Math.PI * 2);
-    knockShadowCtx.fill();
+    knockShadowCtx.globalAlpha = alpha;
+    knockShadowCtx.drawImage(knockShadowStamp, -rx, -rx, rx * 2, rx * 2);
     knockShadowCtx.restore();
 
     if (proximity > 0.62) {
       const coreK = (proximity - 0.62) / 0.38;
       const coreAlpha = coreK * 0.56 * vis;
-      const crx = Math.max(8, rx * 0.58);
-      const cry = Math.max(8, ry * 0.46);
+      const crx = Math.max(2, rx * 0.58);
+      const cry = Math.max(2, ry * 0.46);
       knockShadowCtx.save();
-      knockShadowCtx.translate(screenX - 2 * flipSign, screenY + 4);
+      knockShadowCtx.translate((screenX - 2 * flipSign) * KNOCK_SHADOW_SCALE, (screenY + 4) * KNOCK_SHADOW_SCALE);
       knockShadowCtx.scale(1, cry / crx);
-      const coreGrad = knockShadowCtx.createRadialGradient(0, 0, crx * 0.06, 0, 0, crx);
-      coreGrad.addColorStop(0.00, `rgba(0, 0, 0, ${coreAlpha.toFixed(3)})`);
-      coreGrad.addColorStop(0.55, `rgba(0, 0, 0, ${(coreAlpha * 0.45).toFixed(3)})`);
-      coreGrad.addColorStop(1.00, "rgba(0, 0, 0, 0)");
-      knockShadowCtx.fillStyle = coreGrad;
-      knockShadowCtx.beginPath();
-      knockShadowCtx.arc(0, 0, crx, 0, Math.PI * 2);
-      knockShadowCtx.fill();
+      knockShadowCtx.globalAlpha = coreAlpha;
+      knockShadowCtx.drawImage(knockShadowStamp, -crx, -crx, crx * 2, crx * 2);
       knockShadowCtx.restore();
     }
   }
@@ -2091,7 +2114,7 @@
       overlayLayerEl.style.perspective = "none";
       overlayLayerEl.style.perspectiveOrigin = "50% 50%";
     }
-    if (knockShadowCtx) knockShadowCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+    if (knockShadowCtx) knockShadowCtx.clearRect(0, 0, KNOCK_SHADOW_W, KNOCK_SHADOW_H);
     if (knockShadowCanvas) knockShadowCanvas.style.display = "none";
   }
 
@@ -2190,23 +2213,30 @@
         prop: null
       });
 
-      renderKnockShadow(pose, pose.proximity, pose.shadowVis, pose.bgX, pose.bgY);
+      if (handsSettings.knockShake) {
+        renderKnockShadow(pose, pose.proximity, pose.shadowVis, pose.bgX, pose.bgY);
 
-      const curBg = getCurrentSceneLayerBg();
-      if (curBg !== knockTargetLayerBg) {
-        if (knockTargetLayerBg) knockTargetLayerBg.style.transform = "";
-        knockTargetLayerBg = curBg;
-      }
-      if (knockTargetLayerBg) {
-        knockTargetLayerBg.style.transform = `translate3d(${pose.bgX.toFixed(2)}px, ${pose.bgY.toFixed(2)}px, 0) scale(${pose.bgScale.toFixed(4)})`;
-      }
-      const vignette = document.getElementById("vignette");
-      if (vignette) {
-        vignette.style.transform = `translate3d(${(pose.bgX * 0.4).toFixed(2)}px, ${(pose.bgY * 0.4).toFixed(2)}px, 0) scale(${(1.02 + pose.doorImpactPulse * 0.012).toFixed(4)})`;
+        const curBg = getCurrentSceneLayerBg();
+        if (curBg !== knockTargetLayerBg) {
+          if (knockTargetLayerBg) knockTargetLayerBg.style.transform = "";
+          knockTargetLayerBg = curBg;
+        }
+        if (knockTargetLayerBg) {
+          knockTargetLayerBg.style.transform = `translate3d(${pose.bgX.toFixed(2)}px, ${pose.bgY.toFixed(2)}px, 0) scale(${pose.bgScale.toFixed(4)})`;
+        }
+        const vignette = document.getElementById("vignette");
+        if (vignette) {
+          vignette.style.transform = `translate3d(${(pose.bgX * 0.4).toFixed(2)}px, ${(pose.bgY * 0.4).toFixed(2)}px, 0) scale(${(1.02 + pose.doorImpactPulse * 0.012).toFixed(4)})`;
+        }
+      } else {
+        renderKnockShadow(pose, pose.proximity, pose.shadowVis, 0, 0);
+        if (knockTargetLayerBg) {
+          knockTargetLayerBg.style.transform = "";
+          knockTargetLayerBg = null;
+        }
       }
 
-      const blurStr = pose.speedBlur > 0.15 ? ` blur(${pose.speedBlur.toFixed(2)}px)` : "";
-      primaryWrapEl.style.filter = `brightness(${pose.brightness.toFixed(3)}) contrast(${pose.contrast.toFixed(3)})${blurStr}`;
+      primaryWrapEl.style.filter = `brightness(${pose.brightness.toFixed(3)}) contrast(${pose.contrast.toFixed(3)})`;
       return;
     }
 
@@ -2268,9 +2298,19 @@
         prop: m.prop
       });
 
-      const stageFlame = getPropPointInStage(primaryPropCanvas, flamePt.flameX, flamePt.flameY);
-      lightState.x1280 = stageFlame.x + m.light.offsetX;
-      lightState.y1280 = stageFlame.y + m.light.offsetY;
+      const extRigX = m.x + extRes.dx + watchDropX;
+      const extRigY = m.y + extRes.dy + watchDropY;
+      const extOff = computePropPointOffsetFromPivot({
+        scale: m.scale,
+        scaleX: m.scaleX,
+        scaleY: m.scaleY,
+        rotZ: m.rotZ + extRes.dRotZ + state.tiltDeg,
+        flipX: m.flipX,
+        pivotX: m.pivotX,
+        pivotY: m.pivotY
+      }, m.prop, flamePt.flameX, flamePt.flameY);
+      lightState.x1280 = extRigX + state.smoothTorchX + extOff.x + m.light.offsetX;
+      lightState.y1280 = extRigY + state.smoothTorchY + extOff.y + m.light.offsetY;
       lightState.radius640 = m.light.radius;
       lightState.igniteScale = extRes.igniteLightScale;
       lightState.active = extRes.igniteLightScale > 0.01;
@@ -2337,9 +2377,19 @@
         prop: m.prop
       });
 
-      const stageFlame = getPropPointInStage(primaryPropCanvas, flamePt.flameX, flamePt.flameY);
-      let lx = stageFlame.x + m.light.offsetX;
-      let ly = stageFlame.y + m.light.offsetY;
+      const mRigX = m.x + animRes.dx + bob.dx + watchDropX;
+      const mRigY = m.y + animRes.dy + bob.dy + watchDropY;
+      const mOff = computePropPointOffsetFromPivot({
+        scale: m.scale * animRes.dScale,
+        scaleX: m.scaleX,
+        scaleY: m.scaleY,
+        rotZ: m.rotZ + animRes.dRotZ + bob.rotZ + state.tiltDeg,
+        flipX: m.flipX,
+        pivotX: m.pivotX,
+        pivotY: m.pivotY
+      }, m.prop, flamePt.flameX, flamePt.flameY);
+      let lx = mRigX + state.smoothTorchX + mOff.x + m.light.offsetX;
+      let ly = mRigY + state.smoothTorchY + mOff.y + m.light.offsetY;
       if (watchRaiseProgress > 0.05) {
         lx = lerp(lx, 845, watchRaiseProgress);
         ly = lerp(ly, 365, watchRaiseProgress);
@@ -2407,9 +2457,19 @@
         prop: c.prop
       });
 
-      const candleStageFlame = getPropPointInStage(primaryPropCanvas, candlePt.flameX, candlePt.flameY);
-      let lx = candleStageFlame.x + c.light.offsetX;
-      let ly = candleStageFlame.y + c.light.offsetY;
+      const cRigX = c.x + bob.dx + watchDropX;
+      const cRigY = c.y + bob.dy + watchDropY;
+      const cOff = computePropPointOffsetFromPivot({
+        scale: c.scale,
+        scaleX: c.scaleX,
+        scaleY: c.scaleY,
+        rotZ: c.rotZ + bob.rotZ + state.tiltDeg,
+        flipX: c.flipX,
+        pivotX: c.pivotX,
+        pivotY: c.pivotY
+      }, c.prop, candlePt.flameX, candlePt.flameY);
+      let lx = cRigX + state.smoothTorchX + cOff.x + c.light.offsetX;
+      let ly = cRigY + state.smoothTorchY + cOff.y + c.light.offsetY;
 
       if (showIgniter && igPose) {
         const matchSlot = getCroppedSlot("match", currentOutfit);
@@ -2441,10 +2501,18 @@
           prop: m.prop
         });
 
-        const igStageFlame = getPropPointInStage(igniterPropCanvas, matchPt.flameX, matchPt.flameY);
         if (wickGrow < 0.15) {
-          lx = igStageFlame.x + c.light.offsetX;
-          ly = igStageFlame.y + c.light.offsetY;
+          const igOff = computePropPointOffsetFromPivot({
+            scale: igPose.scale,
+            scaleX: m.scaleX,
+            scaleY: m.scaleY,
+            rotZ: igPose.rotZ,
+            flipX: ci.touch.flipX,
+            pivotX: m.pivotX,
+            pivotY: m.pivotY
+          }, m.prop, matchPt.flameX, matchPt.flameY);
+          lx = igPose.x + state.smoothTorchX + igOff.x + c.light.offsetX;
+          ly = igPose.y + state.smoothTorchY + igOff.y + c.light.offsetY;
         }
       } else {
         igniterPerspEl.style.display = "none";
@@ -2611,6 +2679,7 @@
     preloadAssets();
     if (activeAnim && activeAnim.type === "knock") return;
     if (isUiPaused()) return;
+    refreshStageRect();
 
     const now = performance.now();
     if (watchState === "hidden" || watchState === "lowering") {
@@ -2631,6 +2700,7 @@
     preloadAssets();
     if (activeAnim && activeAnim.type === "knock") return;
     if (isUiPaused()) return;
+    refreshStageRect();
 
     const now = performance.now();
     watchFromProgress = 0;
@@ -2925,11 +2995,15 @@
     if (watchLayerEl) watchLayerEl.style.display = "none";
   }
 
-  function syncWalkBobSettingsButtons() {
+  function syncHandsSettingsButtons() {
     const modal = document.getElementById("settings-modal");
     if (!modal) return;
     modal.querySelectorAll("[data-hands-setting='walkBob']").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-hands-value") === handsSettings.walkBob);
+    });
+    const shakeVal = handsSettings.knockShake ? "on" : "off";
+    modal.querySelectorAll("[data-hands-setting='knockShake']").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-hands-value") === shakeVal);
     });
   }
 
@@ -2937,7 +3011,7 @@
     if (!VALID_WALK_BOBS.includes(mode)) return handsSettings.walkBob;
     handsSettings.walkBob = mode;
     saveHandsSettings(handsSettings);
-    syncWalkBobSettingsButtons();
+    syncHandsSettingsButtons();
 
     if (mode === "off") {
       walkBlend = 0;
@@ -2950,54 +3024,104 @@
     return handsSettings.walkBob;
   }
 
+  function setKnockShake(enabled) {
+    handsSettings.knockShake = Boolean(enabled);
+    saveHandsSettings(handsSettings);
+    syncHandsSettingsButtons();
+
+    if (!handsSettings.knockShake) {
+      if (knockTargetLayerBg) {
+        knockTargetLayerBg.style.transform = "";
+        knockTargetLayerBg = null;
+      }
+      const vignette = document.getElementById("vignette");
+      if (vignette) vignette.style.transform = "";
+    }
+    return handsSettings.knockShake;
+  }
+
   function tryInjectHandsSettingsControls() {
     const bodyEl = document.querySelector("#settings-modal .sd-settings-body");
     if (!bodyEl) return false;
-    if (bodyEl.querySelector(".hands-injected-setting")) {
-      syncWalkBobSettingsButtons();
+    if (bodyEl.querySelector("[data-hands-setting='walkBob']") && bodyEl.querySelector("[data-hands-setting='knockShake']")) {
+      syncHandsSettingsButtons();
       return true;
     }
 
-    const row = document.createElement("div");
-    row.className = "sd-setting-row hands-injected-setting";
+    if (!bodyEl.querySelector("[data-hands-setting='walkBob']")) {
+      const row = document.createElement("div");
+      row.className = "sd-setting-row hands-injected-setting";
 
-    const label = document.createElement("div");
-    label.className = "sd-setting-label";
-    label.textContent = "Покачивание руки";
+      const label = document.createElement("div");
+      label.className = "sd-setting-label";
+      label.textContent = "Покачивание руки";
 
-    const group = document.createElement("div");
-    group.className = "sd-seg-group hands-settings-seg";
+      const group = document.createElement("div");
+      group.className = "sd-seg-group hands-settings-seg";
 
-    WALK_BOB_OPTIONS.forEach((opt) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "sd-seg-btn";
-      btn.textContent = opt.label;
-      btn.setAttribute("data-hands-setting", "walkBob");
-      btn.setAttribute("data-hands-value", opt.value);
-      btn.addEventListener("click", () => {
-        setWalkBob(opt.value);
+      WALK_BOB_OPTIONS.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sd-seg-btn";
+        btn.textContent = opt.label;
+        btn.setAttribute("data-hands-setting", "walkBob");
+        btn.setAttribute("data-hands-value", opt.value);
+        btn.addEventListener("click", () => {
+          setWalkBob(opt.value);
+        });
+        group.appendChild(btn);
       });
-      group.appendChild(btn);
-    });
 
-    row.appendChild(label);
-    row.appendChild(group);
-    bodyEl.appendChild(row);
-    syncWalkBobSettingsButtons();
+      row.appendChild(label);
+      row.appendChild(group);
+      bodyEl.appendChild(row);
+    }
+
+    if (!bodyEl.querySelector("[data-hands-setting='knockShake']")) {
+      const shakeRow = document.createElement("div");
+      shakeRow.className = "sd-setting-row hands-injected-setting";
+
+      const shakeLabel = document.createElement("div");
+      shakeLabel.className = "sd-setting-label";
+      shakeLabel.textContent = "Тряска при стуке";
+
+      const shakeGroup = document.createElement("div");
+      shakeGroup.className = "sd-seg-group hands-settings-seg";
+
+      KNOCK_SHAKE_OPTIONS.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sd-seg-btn";
+        btn.textContent = opt.label;
+        btn.setAttribute("data-hands-setting", "knockShake");
+        btn.setAttribute("data-hands-value", opt.attr);
+        btn.addEventListener("click", () => {
+          setKnockShake(opt.value);
+        });
+        shakeGroup.appendChild(btn);
+      });
+
+      shakeRow.appendChild(shakeLabel);
+      shakeRow.appendChild(shakeGroup);
+      bodyEl.appendChild(shakeRow);
+    }
+
+    syncHandsSettingsButtons();
     return true;
   }
 
   function mountSettingsIntegration() {
     if (tryInjectHandsSettingsControls()) return;
-    const host = document.getElementById("stage-16x9") || document.body;
-    if (!host) return;
+    const stageHost = document.getElementById("stage-16x9");
+    const bodyHost = document.body;
+    if (!stageHost && !bodyHost) return;
     const mo = new MutationObserver(() => {
       if (tryInjectHandsSettingsControls()) {
         mo.disconnect();
       }
     });
-    mo.observe(host, { childList: true, subtree: true });
+    if (stageHost) mo.observe(stageHost, { childList: true, subtree: false });
+    if (bodyHost && bodyHost !== stageHost) mo.observe(bodyHost, { childList: true, subtree: false });
   }
 
   function attachWalkObserver() {
@@ -3030,7 +3154,8 @@
     stopKnock,
     getLightState,
     setWalkBob,
-    getSettings: () => ({ walkBob: handsSettings.walkBob }),
+    setKnockShake,
+    getSettings: () => ({ walkBob: handsSettings.walkBob, knockShake: handsSettings.knockShake }),
     setOutfit,
     getOutfit,
     toggleWatch,
