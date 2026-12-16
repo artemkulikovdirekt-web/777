@@ -261,7 +261,7 @@
 
     /* ВЕРХНИЙ ТЕКСТ И ПОДСКАЗКА */
     #top-event-box {
-      position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 820px; z-index: 12;
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 760px; z-index: 12;
       background: rgba(10, 9, 8, 0.94); border: 1px solid rgba(165,135,95,0.38); border-radius: 5px; padding: 8px 18px;
       text-align: center; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.8);
     }
@@ -307,9 +307,9 @@
       border: 1px solid #8c7352; border-radius: 3px;
     }
     #watch-top-btn {
-      position: absolute; top: 75px; right: 20px; z-index: 18; width: 42px; height: 42px;
-      background: rgba(18, 16, 14, 0.86); border: 1px solid rgba(168, 138, 98, 0.48); border-radius: 6px;
-      padding: 7px; cursor: pointer; touch-action: manipulation;
+      position: absolute; top: 10px; z-index: 18; width: 55px; height: 55px;
+      background: #12100e; border: 1px solid rgba(168, 138, 98, 0.48); border-radius: 5px;
+      padding: 11px; cursor: pointer; touch-action: manipulation;
       display: none; align-items: center; justify-content: center;
       box-shadow: 0 3px 10px rgba(0,0,0,0.85);
       transition: border-color 0.18s ease, transform 0.15s ease, background 0.18s ease, box-shadow 0.18s ease;
@@ -1089,43 +1089,25 @@
         };
       };
 
-      const btnW = 42;
-      const btnH = 42;
-      let targetRight = 20;
-      let maxBottom = 65;
+      const diaryBox = toStageBox(document.getElementById("diary-btn"));
+      const backpackBox = toStageBox(document.getElementById("backpack-btn"));
+      const fullscreenBox = toStageBox(document.getElementById("fullscreen-btn"));
 
-      const rightColumnIds = ["backpack-btn", "diary-btn"];
-      rightColumnIds.forEach((id) => {
-        const box = toStageBox(document.getElementById(id));
-        if (box && box.left >= 1060) {
-          if (box.bottom > maxBottom) maxBottom = box.bottom;
-        }
-      });
+      const refBox = diaryBox || backpackBox;
+      const refTop = refBox ? Math.round(refBox.top) : 10;
+      const refH = refBox ? Math.round(refBox.bottom - refBox.top) : 55;
+      const btnSize = Math.max(42, Math.min(60, refH));
 
-      let targetTop = Math.round(maxBottom + 10);
-      const targetLeft = 1280 - targetRight - btnW;
-      const targetRightEdge = 1280 - targetRight;
+      const rightBoxes = [diaryBox, backpackBox, fullscreenBox].filter(Boolean);
+      const minLeft = rightBoxes.length > 0
+        ? Math.min(...rightBoxes.map((b) => b.left))
+        : (1280 - 14);
 
-      const avoidIds = ["fullscreen-btn", "settings-top-btn", "top-event-box"];
-      for (let pass = 0; pass < 3; pass++) {
-        let bumped = false;
-        avoidIds.forEach((id) => {
-          const box = toStageBox(document.getElementById(id));
-          if (!box) return;
-          const overlapX = targetLeft < box.right + 4 && targetRightEdge > box.left - 4;
-          const overlapY = targetTop < box.bottom + 4 && (targetTop + btnH) > box.top - 4;
-          if (overlapX && overlapY) {
-            targetTop = Math.round(box.bottom + 10);
-            bumped = true;
-          }
-        });
-        if (!bumped) break;
-      }
-
-      const nextRight = `${targetRight}px`;
-      const nextTop = `${Math.min(540, Math.max(10, targetTop))}px`;
-      if (watchTopBtn.style.right !== nextRight) watchTopBtn.style.right = nextRight;
-      if (watchTopBtn.style.top !== nextTop) watchTopBtn.style.top = nextTop;
+      watchTopBtn.style.width = `${btnSize}px`;
+      watchTopBtn.style.height = `${btnSize}px`;
+      watchTopBtn.style.top = `${refTop}px`;
+      watchTopBtn.style.left = `${Math.max(200, Math.round(minLeft - btnSize - 10))}px`;
+      watchTopBtn.style.right = "auto";
     }
 
     function syncWatchTopBtnVisibility() {
@@ -1482,6 +1464,8 @@
       resetTorchPosition();
       document.body.classList.remove("is-walking", "cabinet-neighbor-ready");
       cardActivatingLock = false;
+      lastAutoFocusedPriorityAct = null;
+      lastAutoFocusedPriorityMov = null;
       activeActionCardBtn = null;
       isOpeningBrochure = false;
       isClosingBrochure = false;
@@ -4911,8 +4895,12 @@
       if (abandonedNeighborFetch) {
         finishPeepholeNeighborDialog();
       }
-      if (state.needsFoodForDice || (leavingCabinet && state.neighborWaitingInEntrance && !canStartOchkoMatch(1))) {
+      if (leavingCabinet && state.neighborWaitingInEntrance && !canStartOchkoMatch(1)) {
         addStoryCard("go_take_stew", true);
+      } else {
+        state.needsFoodForDice = false;
+        state.needsStewOnlyForDice = false;
+        removeStoryCard("go_take_stew");
       }
       resumeLightFromView();
       await crossfadeToScene(target, false);
@@ -6248,7 +6236,9 @@
           removeStoryCard("ask_rebel_password");
           removeStoryCard("play_dice_door"); removeStoryCard("leave_door_view");
           removeStoryCard("take_granny_cans"); removeStoryCard("give_granny_water");
-          if (state.needsFoodForDice) addStoryCard("go_take_stew", true);
+          state.needsFoodForDice = false;
+          state.needsStewOnlyForDice = false;
+          removeStoryCard("go_take_stew");
           await crossfadeToScene(resolveRoomSceneKey("landing"), false);
           setEventText("");
           renderUI(true);
@@ -6780,13 +6770,12 @@
     }
 
     const LANDING_ALLOWED_STORY_CARDS = new Set([
-      "light_candle", "light_match", "go_take_stew", "find_bricks"
+      "light_candle", "light_match", "find_bricks"
     ]);
 
     function getPriorityCardId() {
       if (state.isKnocking && state.logicalRoom !== "landing") return "room_peephole";
       if (!state.isKnocking && state.carsEventTriggered && !state.carsWindowLooked && state.logicalRoom !== "landing") return "room_look_window";
-      if (state.storyCardIds.includes("go_take_stew")) return "go_take_stew";
       if (state.storyCardIds.includes("check_switch")) return "check_switch";
       if (state.lightMode === "none") return !state.firstCandleLit ? (state.candlesCount > 0 ? "light_candle" : "light_match") : null;
       if (state.lightMode === "intro" && state.storyCardIds.includes("light_match")) return "light_match";
@@ -6835,7 +6824,7 @@
           if (state.storyCardIds.includes(id) && !ids.includes(id)) ids.push(id);
         });
       }
-      return ids.map((id) => CARDS_DB[id] ? { id, isPriority: id === "go_take_stew", ...CARDS_DB[id] } : null).filter(Boolean);
+      return ids.map((id) => CARDS_DB[id] ? { id, isPriority: false, ...CARDS_DB[id] } : null).filter(Boolean);
     }
 
     const B2_ALLOWED_STORY_CARDS = new Set(["light_candle", "light_match"]);
@@ -6947,6 +6936,8 @@
     const actPrevBtn = document.getElementById("act-prev"), actNextBtn = document.getElementById("act-next");
     const movPrevBtn = document.getElementById("mov-prev"), movNextBtn = document.getElementById("mov-next");
     let cardActivatingLock = false;
+    let lastAutoFocusedPriorityAct = null;
+    let lastAutoFocusedPriorityMov = null;
     let activeActionCardBtn = null;
     let lastTouchInteractionTime = 0;
 
@@ -7261,7 +7252,11 @@
       document.body.classList.toggle("cabinet-neighbor-ready", Boolean(state.currentScene === "cabinet" && state.neighborWaitingInEntrance && canStartOchkoMatch(1)));
       if (animateDeal && !state.isWalking && !isMenuOpen) playCardSound("shuffle");
       renderNeighborCenterOverlay(animateDeal);
-      if (getPriorityCardId()) state.actOffset = 0;
+      const curPriorityActId = getPriorityCardId();
+      if (curPriorityActId && (animateDeal || curPriorityActId !== lastAutoFocusedPriorityAct)) {
+        state.actOffset = 0;
+      }
+      lastAutoFocusedPriorityAct = curPriorityActId;
 
       const leftDeck = getLeftActionDeck();
       const maxLeftOffset = Math.max(0, leftDeck.length - 3);
@@ -7274,12 +7269,13 @@
       rightGroupEl.style.visibility = rightDeck.length > 0 ? "visible" : "hidden";
       rightGroupEl.style.pointerEvents = rightDeck.length > 0 ? "auto" : "none";
       const priorityMoveId = getPriorityMoveCardId();
-      if (priorityMoveId) {
+      if (priorityMoveId && (animateDeal || priorityMoveId !== lastAutoFocusedPriorityMov)) {
         const pIdx = rightDeck.findIndex((c) => c.id === priorityMoveId);
         if (pIdx >= 0 && (pIdx < state.movOffset || pIdx >= state.movOffset + 3)) {
           state.movOffset = Math.max(0, Math.min(pIdx, Math.max(0, rightDeck.length - 3)));
         }
       }
+      lastAutoFocusedPriorityMov = priorityMoveId;
       const maxRightOffset = Math.max(0, rightDeck.length - 3);
       if (state.movOffset > maxRightOffset) state.movOffset = maxRightOffset;
       renderDeckSlice(rightCardsEl, rightDeck, state.movOffset, animateDeal);

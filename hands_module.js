@@ -3,7 +3,7 @@
  * Автономный модуль рук от первого лица:
  *   - Рука со спичкой (robe / coat) + чирк по дуге сбоку (arc_side, 1500ms) + тушение с дымом
  *   - Рука со свечой (robe / coat, crop 0..62%) + 2-ручный поджиг (side_smooth)
- *   - Кулак (crop 47..100%) + 5-слойный 3D-стук (urgent, 4 удара)
+ *   - Кулак (crop 47..100%) + 5-слойный 3D-стук (frantic, 4 удара)
  *   - 3D-наручные часы (robe / coat): часовая и минутная стрелки + круглое стекло + блик
  *   - Гибридный цикл (rAF только во время анимаций/часов, 0% CPU в покое/меню/скрытии)
  * ========================================================================== */
@@ -19,7 +19,7 @@
   const HAND_CALIBRATION = {
     "match": {
       "robe": {
-        "x": 774, "y": 685, "scale": 0.66, "scaleX": 1, "scaleY": 1,
+        "x": 610, "y": 685, "scale": 0.66, "scaleX": 1, "scaleY": 1,
         "rotZ": 0, "rotX": 0, "rotY": 0, "perspective": 900, "flipX": false,
         "pivotX": 50, "pivotY": 75,
         "crop": [0, 0, 100, 100],
@@ -28,7 +28,7 @@
         "anim": { "preset": "arc_side", "durationMs": 1500 }
       },
       "coat": {
-        "x": 786, "y": 726, "scale": 0.9, "scaleX": 1, "scaleY": 1,
+        "x": 615, "y": 726, "scale": 0.9, "scaleX": 1, "scaleY": 1,
         "rotZ": 0, "rotX": 0, "rotY": 0, "perspective": 900, "flipX": false,
         "pivotX": 50, "pivotY": 75,
         "crop": [0, 0, 100, 100],
@@ -62,13 +62,13 @@
       "timing": { "approachMs": 650, "wickLitMs": 720, "holdMs": 420, "retractMs": 680 }
     },
     "knock": {
-      "preset": "urgent",
-      "count": 4, "hitMs": 240, "pauseMs": 45, "arcLift": 16,
+      "preset": "frantic",
+      "count": 4, "hitMs": 160, "pauseMs": 20, "arcLift": 11,
       "perspective": 820, "flipX": false, "pivotX": 50, "pivotY": 100,
       "crop": [47, 0, 100, 100],
       "poses": {
         "start":  { "x": 755, "y": 1220, "z": 0,   "scale": 1.18, "scaleX": 1,    "scaleY": 1,    "rotZ": -3, "rotX": -6, "rotY": 0 },
-        "windup": { "x": 671, "y": 568,  "z": 32,  "scale": 1.2,  "scaleX": 1,    "scaleY": 1,    "rotZ": -2, "rotX": -8, "rotY": 0 },
+        "windup": { "x": 633, "y": 570,  "z": 32,  "scale": 1.2,  "scaleX": 1,    "scaleY": 1,    "rotZ": -2, "rotX": -8, "rotY": 0 },
         "hit":    { "x": 644, "y": 573,  "z": -70, "scale": 1.12, "scaleX": 1.02, "scaleY": 0.98, "rotZ": 1,  "rotX": 12, "rotY": 0 }
       }
     },
@@ -183,17 +183,17 @@
     }
   };
 
-  const URGENT_SPEC = {
-    depthBoost: 1.06,
+  const FRANTIC_SPEC = {
+    depthBoost: 1.20,
     strikeFrac: 0.46,
-    contactFrac: 0.11,
-    retractKeep: 0.82,
-    squashAmp: 0.030,
-    reboundZ: 14,
-    impactPx: 4.2,
-    parallaxZoom: 0.016,
-    blurMax: 1.4,
-    darkHit: 0.85
+    contactFrac: 0.12,
+    retractKeep: 0.80,
+    squashAmp: 0.042,
+    reboundZ: 18,
+    impactPx: 6.4,
+    parallaxZoom: 0.024,
+    blurMax: 1.9,
+    darkHit: 0.80
   };
 
   /* --------------------------------------------------------------------------
@@ -549,7 +549,7 @@
       #hands-watch-layer {
         position: absolute;
         inset: 0;
-        z-index: 6;
+        z-index: 4;
         pointer-events: none;
         overflow: hidden;
         display: none;
@@ -720,7 +720,7 @@
     overlayLayerEl.appendChild(primaryPerspEl);
     overlayLayerEl.appendChild(igniterPerspEl);
 
-    // Отдельный слой часов (z-index: 6, поверх #darkness-canvas, под #vignette и HUD)
+    // Отдельный слой часов (z-index: 4, под #darkness-canvas)
     watchLayerEl = document.createElement("div");
     watchLayerEl.id = "hands-watch-layer";
 
@@ -750,11 +750,7 @@
     if (darknessCanvas && darknessCanvas.parentNode === stageEl) {
       stageEl.insertBefore(knockShadowCanvas, darknessCanvas);
       stageEl.insertBefore(overlayLayerEl, darknessCanvas);
-      if (darknessCanvas.nextSibling) {
-        stageEl.insertBefore(watchLayerEl, darknessCanvas.nextSibling);
-      } else {
-        stageEl.appendChild(watchLayerEl);
-      }
+      stageEl.insertBefore(watchLayerEl, darknessCanvas);
     } else {
       stageEl.appendChild(knockShadowCanvas);
       stageEl.appendChild(overlayLayerEl);
@@ -1296,7 +1292,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 7. АНИМАЦИИ: СПИЧКА / ТУШЕНИЕ / СВЕЧА / СТУК (URGENT) / 3D-ЧАСЫ
+   * 7. АНИМАЦИИ: СПИЧКА / ТУШЕНИЕ / СВЕЧА / СТУК (FRANTIC) / 3D-ЧАСЫ
    * ------------------------------------------------------------------------ */
   function evalMatchExtinguishAnim(now) {
     const a = activeAnim;
@@ -1439,7 +1435,7 @@
     const pStart = kCfg.poses.start;
     const pWind = kCfg.poses.windup;
     const pHit = kCfg.poses.hit;
-    const spec = URGENT_SPEC;
+    const spec = FRANTIC_SPEC;
     const arcLift = Math.max(0, Math.min(45, kCfg.arcLift));
 
     const enterMs = 240;
@@ -2061,11 +2057,8 @@
       prop: null
     });
 
-    // Подсветка/приглушение часов в темноте (БЕЗ сдвига или зума .layer-bg!)
-    const hasLightOn = state.mode === "match" || state.mode === "candle" || state.mode === "kerosene";
-    watchWrapEl.style.filter = hasLightOn
-      ? "brightness(1.0) contrast(1.02)"
-      : "brightness(0.62) contrast(1.12)";
+    // Естественное затемнение слоем #darkness-canvas (без искусственного CSS-фильтра)
+    watchWrapEl.style.filter = "";
   }
 
   /* --------------------------------------------------------------------------
@@ -2348,8 +2341,8 @@
       let lx = stageFlame.x + m.light.offsetX;
       let ly = stageFlame.y + m.light.offsetY;
       if (watchRaiseProgress > 0.05) {
-        lx = lerp(lx, 840, watchRaiseProgress);
-        ly = lerp(ly, 520, watchRaiseProgress);
+        lx = lerp(lx, 845, watchRaiseProgress);
+        ly = lerp(ly, 365, watchRaiseProgress);
       }
       lightState.x1280 = lx;
       lightState.y1280 = ly;
@@ -2458,8 +2451,8 @@
       }
 
       if (watchRaiseProgress > 0.05) {
-        lx = lerp(lx, 840, watchRaiseProgress);
-        ly = lerp(ly, 520, watchRaiseProgress);
+        lx = lerp(lx, 845, watchRaiseProgress);
+        ly = lerp(ly, 365, watchRaiseProgress);
       }
 
       lightState.x1280 = lx;
