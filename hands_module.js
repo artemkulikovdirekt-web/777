@@ -58,7 +58,7 @@
     "candleIgnite": {
       "preset": "side_smooth",
       "start": { "x": 1025, "y": 620, "rotZ": -35 },
-      "touch": { "x": 798, "y": 714, "rotZ": -28, "rotX": 0, "rotY": 0, "scale": 0.92, "flipX": true },
+      "touch": { "x": 798, "y": 714, "rotZ": -28, "rotX": 0, "rotY": 0, "scale": 0.74, "scaleRobe": 0.68, "scaleCoat": 0.80, "flipX": true },
       "timing": { "approachMs": 650, "wickLitMs": 720, "holdMs": 420, "retractMs": 680 }
     },
     "knock": {
@@ -366,6 +366,14 @@
 
   function getWatchCalib(outfit) {
     return HAND_CALIBRATION.watch[outfit || currentOutfit] || HAND_CALIBRATION.watch.robe;
+  }
+
+  function getCandleIgniteScale(outfit) {
+    const t = HAND_CALIBRATION.candleIgnite.touch;
+    const o = outfit || currentOutfit;
+    if (o === "coat" && typeof t.scaleCoat === "number") return t.scaleCoat;
+    if (o === "robe" && typeof t.scaleRobe === "number") return t.scaleRobe;
+    return t.scale;
   }
 
   function drawRealisticFlame(ctx, x, y, scale, t) {
@@ -1285,7 +1293,7 @@
     const wickY = c.y + wickOff.y;
 
     const tipOff = computePropPointOffsetFromPivot({
-      scale: ci.touch.scale,
+      scale: getCandleIgniteScale(),
       scaleX: m.scaleX,
       scaleY: m.scaleY,
       rotZ: ci.touch.rotZ,
@@ -1407,7 +1415,7 @@
     let iRotZ = ci.start.rotZ;
     let iRotX = 0;
     let iRotY = 0;
-    const iScale = ci.touch.scale;
+    const iScale = getCandleIgniteScale();
     let igniterVisible = true;
 
     const exactTouch = computeExactCandleTouchPivot(state.burnProgress);
@@ -2142,6 +2150,9 @@
     }
     const invScreen = document.getElementById("inventory-screen");
     if (invScreen && invScreen.classList.contains("visible")) return true;
+    if (window.BackpackModule && typeof window.BackpackModule.isOpen === "function" && window.BackpackModule.isOpen()) {
+      return true;
+    }
     const broModal = document.getElementById("brochure-modal");
     if (broModal && broModal.classList.contains("visible")) return true;
     const lootModal = document.getElementById("loot-center-modal");
