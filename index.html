@@ -864,6 +864,7 @@
   <script src="cards_3d.js"></script>
   <script src="diary_module.js"></script>
   <script src="hands_module.js"></script>
+  <script src="backpack_module.js"></script>
   <script src="timings_config.js"></script>
   <script src="fmv_module.js"></script>
   <script src="audio_system.js"></script>
@@ -938,6 +939,7 @@
         isOchkoModalOpen || isOpeningBrochure || isClosingBrochure || isMenuOpen ||
         Boolean(window.GameSettings && typeof window.GameSettings.isOpen === "function" && window.GameSettings.isOpen()) ||
         Boolean(window.DiaryModule && typeof window.DiaryModule.isOpen === "function" && window.DiaryModule.isOpen()) ||
+        Boolean(window.BackpackModule && typeof window.BackpackModule.isOpen === "function" && window.BackpackModule.isOpen()) ||
         Boolean(window.EconomyBarter && typeof window.EconomyBarter.isBarterOpen === "function" && window.EconomyBarter.isBarterOpen())
       );
     }
@@ -1049,6 +1051,7 @@
         (window.DiaryModule && typeof window.DiaryModule.isOpen === "function" && window.DiaryModule.isOpen()) ||
         isSettingsModalOpen() ||
         document.getElementById("inventory-screen")?.classList.contains("visible") ||
+        Boolean(window.BackpackModule && typeof window.BackpackModule.isOpen === "function" && window.BackpackModule.isOpen()) ||
         document.getElementById("brochure-modal")?.classList.contains("visible") ||
         document.getElementById("loot-center-modal")?.classList.contains("visible") ||
         Boolean(window.EconomyBarter && typeof window.EconomyBarter.isBarterOpen === "function" && window.EconomyBarter.isBarterOpen()) ||
@@ -1269,6 +1272,9 @@
       playCardSound("click");
       if (window.TimeSystem && typeof window.TimeSystem.pause === "function") window.TimeSystem.pause("menu");
       if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(true);
+      if (window.BackpackModule && typeof window.BackpackModule.isOpen === "function" && window.BackpackModule.isOpen()) {
+        window.BackpackModule.close(true);
+      }
 
       const now = performance.now();
       if (state.neighborArrivalTimerId) {
@@ -1528,6 +1534,7 @@
       setBackButtonTarget(null);
       if (window.SceneCamera && typeof window.SceneCamera.reset === "function") window.SceneCamera.reset();
       if (window.DiaryModule && typeof window.DiaryModule.reset === "function") window.DiaryModule.reset();
+      if (window.BackpackModule && typeof window.BackpackModule.reset === "function") window.BackpackModule.reset();
       if (window.HandsModule && typeof window.HandsModule.reset === "function") window.HandsModule.reset();
       if (window.NpcNarrativeDB && typeof window.NpcNarrativeDB.initRun === "function") window.NpcNarrativeDB.initRun();
       if (window.HandsModule && typeof window.HandsModule.setOutfit === "function") window.HandsModule.setOutfit("robe");
@@ -2118,7 +2125,7 @@
     let activeNpcSpeechCancel = null;
 
     function isOverlayModalBlockingNpc() {
-      const invOpen = document.getElementById("inventory-screen")?.classList.contains("visible");
+      const invOpen = document.getElementById("inventory-screen")?.classList.contains("visible") || Boolean(window.BackpackModule && typeof window.BackpackModule.isOpen === "function" && window.BackpackModule.isOpen());
       const broOpen = document.getElementById("brochure-modal")?.classList.contains("visible");
       const ochkoBlocksNpc = isOchkoModalOpen && !document.body.classList.contains("ochko-match-open");
       return Boolean(isMenuOpen || ochkoBlocksNpc || invOpen || broOpen);
@@ -2916,6 +2923,7 @@
         state.inGasMasksPeephole ||
         state.gasMasksInApartment ||
         Boolean(document.getElementById("inventory-screen")?.classList.contains("visible")) ||
+        Boolean(window.BackpackModule && typeof window.BackpackModule.isOpen === "function" && window.BackpackModule.isOpen()) ||
         Boolean(document.getElementById("brochure-modal")?.classList.contains("visible")) ||
         Boolean(document.getElementById("loot-center-modal")?.classList.contains("visible"))
       );
@@ -3163,6 +3171,127 @@
       renderUI(true);
     }
 
+    let backpackExternalReturnPocket = null;
+    let backpackPausedLight = false;
+
+    if (window.BackpackModule && typeof window.BackpackModule.init === "function") {
+      window.BackpackModule.init({
+        getInventoryState() {
+          const eco = (k) => (window.EconomyBarter && typeof window.EconomyBarter.getItemCount === "function")
+            ? (window.EconomyBarter.getItemCount(k) || 0)
+            : 0;
+          const inKitchenOrCabinet = (state.logicalRoom === "kitchen" || state.currentScene === "cabinet");
+          return {
+            invStew: state.invStew || 0,
+            invPotato: state.invPotato || 0,
+            candlesCount: state.candlesCount || 0,
+            sweets: eco("sweets"),
+            coffee: eco("coffee"),
+            kerosene: eco("kerosene"),
+            bandage: eco("bandage"),
+            alcohol: eco("alcohol"),
+            hasAdminPills: Boolean(state.hasAdminPills),
+            hasMedkit: true,
+            iodine: eco("iodine"),
+            valerian: eco("valerian"),
+            paracetamol: eco("paracetamol"),
+            hasNotebook: true,
+            hasBrochure1: Boolean(state.hasBrochure1),
+            hasBrochure2: Boolean(state.hasBrochure2),
+            hasDiceRules: Boolean(state.hasDiceRules),
+            hasDiceSet: Boolean(state.hasDiceSet),
+            inKitchenOrCabinet,
+            canPutStewOnShelf: inKitchenOrCabinet && state.stewCount < 6,
+            canPutPotatoOnShelf: inKitchenOrCabinet && state.potatoStage < 5
+          };
+        },
+        eatStew() {
+          if (state.invStew <= 0) return { ok: false };
+          state.invStew--;
+          playSnd1("ОТКРЫВАЕТ КОНСЕРВУ", 0.95);
+          updateBackpackBadge();
+          updateSurvivalFxOverlay();
+          return { ok: true, text: "Вы открыли и съели банку тушёнки. Стало немного теплее." };
+        },
+        putStewOnShelf() {
+          if (state.invStew <= 0 || state.stewCount >= 6) return { ok: false };
+          state.invStew--;
+          state.stewCount++;
+          playCardSound("deal");
+          updateBackpackBadge();
+          renderCabinetItems();
+          return { ok: true, text: "Вы вернули банку тушёнки обратно на полку шкафа." };
+        },
+        eatPotato() {
+          if (state.invPotato <= 0) return { ok: false };
+          let text = "Вы съели картошку.";
+          if (window.EconomyBarter && typeof window.EconomyBarter.useItem === "function") {
+            const res = window.EconomyBarter.useItem("potato");
+            if (res && res.text) text = res.text;
+          } else {
+            state.invPotato--;
+          }
+          updateBackpackBadge();
+          updateSurvivalFxOverlay();
+          return { ok: true, text };
+        },
+        putPotatoOnShelf() {
+          if (state.invPotato <= 0 || state.potatoStage >= 5) return { ok: false };
+          state.invPotato--;
+          state.potatoStage++;
+          playCardSound("deal");
+          updateBackpackBadge();
+          renderCabinetItems();
+          return { ok: true, text: "Вы вернули порцию картошки обратно в мешок на полке." };
+        },
+        igniteCandle() {
+          if (state.lightMode === "candle") return { ok: false, text: "Свеча уже горит у вас в руках." };
+          const ok = igniteCandle();
+          updateBackpackBadge();
+          return {
+            ok,
+            text: ok ? "Вы зажгли восковую свечу." : "Свечей больше нет — придётся зажечь спичку."
+          };
+        },
+        useEconomyItem(key) {
+          if (!window.EconomyBarter || typeof window.EconomyBarter.useItem !== "function") return { ok: false };
+          const res = window.EconomyBarter.useItem(key);
+          updateBackpackBadge();
+          updateSurvivalFxOverlay();
+          return res || { ok: true };
+        },
+        openDiary() {
+          backpackExternalReturnPocket = "notes";
+          if (window.DiaryModule && typeof window.DiaryModule.open === "function") {
+            window.DiaryModule.open();
+          }
+        },
+        openBrochure(part) {
+          openBrochure(part);
+        },
+        openOchkoBox() {
+          backpackExternalReturnPocket = "dice";
+          openOchkoBoxOnly();
+        },
+        onClose() {
+          backpackExternalReturnPocket = null;
+          if (window.TimeSystem && typeof window.TimeSystem.resume === "function") window.TimeSystem.resume("inventory");
+          if (backpackPausedLight) {
+            backpackPausedLight = false;
+            resumeLightFromView();
+          }
+          syncWatchTopBtnVisibility();
+          if (activeNpcContext && !isOverlayModalBlockingNpc()) {
+            showNpcForContext(activeNpcContext);
+          }
+          renderCabinetItems();
+          syncCabinetBackButtonLabel();
+          updateBackpackBadge();
+          renderUI(false);
+        }
+      });
+    }
+
     function openInventoryScreen() {
       if (!hasActiveGameSession || gameStarting || isUiBusy()) return;
       if (document.getElementById("loot-center-modal")?.classList.contains("visible")) return;
@@ -3171,6 +3300,16 @@
       if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") window.HandsModule.hideWatch(true);
       stopNpcSpeech();
       stopNpcRigOnly();
+
+      if (window.BackpackModule && typeof window.BackpackModule.open === "function") {
+        backpackPausedLight = !state.lightPaused;
+        pauseLightForView();
+        window.BackpackModule.open();
+        syncWatchTopBtnVisibility();
+        playCardSound("click");
+        return;
+      }
+
       renderInventoryGrid();
       document.getElementById("inventory-screen").classList.add("visible");
       syncWatchTopBtnVisibility();
@@ -3732,7 +3871,19 @@
           try { localStorage.setItem("ochko_player_skins", JSON.stringify(data.playerSkins)); } catch (err) {}
         }
         hidePrewarmedOchkoBoxModal();
-        renderInventoryGrid();
+        if (backpackExternalReturnPocket && window.BackpackModule && typeof window.BackpackModule.isOpen === "function" && window.BackpackModule.isOpen()) {
+          const pid = backpackExternalReturnPocket;
+          backpackExternalReturnPocket = null;
+          window.BackpackModule.returnToPocket(pid);
+        } else {
+          renderInventoryGrid();
+        }
+      } else if (data.type === "NOTEBOOK_CLOSED") {
+        if (backpackExternalReturnPocket && window.BackpackModule && typeof window.BackpackModule.isOpen === "function" && window.BackpackModule.isOpen()) {
+          const pid = backpackExternalReturnPocket;
+          backpackExternalReturnPocket = null;
+          window.BackpackModule.returnToPocket(pid);
+        }
       } else if (data.type === "OCHKO_OPPONENT_EMOTION") {
         setNpcEmotion(data.emotion, { pushLantern: Boolean(data.pushLantern) });
       } else if (data.type === "OCHKO_MATCH_FINISHED") {
