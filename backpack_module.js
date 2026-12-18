@@ -1311,24 +1311,25 @@
   };
 
   const ASSET_PATHS = {
-    closed:        "рюкзак/closed.jpg",
-    handSheet:     "рюкзак/hands.jpg",
-    leftHand:      "рюкзак/left_hand.jpg",
-    trim1:         "рюкзак/trim1.jpg",
-    trim2:         "рюкзак/trim2.jpg",
-    medkitClosed:  "рюкзак/medkit_closed.jpg",
-    medkitOpen:    "рюкзак/medkit_open.jpg",
+    closed:        "рюкзак/closed.png",
+    handSheet:     "рюкзак/hands.png",
+    leftHand:      "рюкзак/left_hand.png",
+    trim1:         "рюкзак/trim1.png",
+    trim2:         "рюкзак/trim2.png",
+    medkitClosed:  "рюкзак/medkit_closed.png",
+    medkitOpen:    "рюкзак/medkit_open.png",
     diceBoxClosed: "рюкзак/dice_box_closed.png",
     notebookCoverCandidates: [
+      "блокнот/обложка.png",
       "блокнот/обложка.jpg",
       "блокнот/обложка.jfif",
       "обложка.jfif"
     ],
     pockets: {
-      food_light: { openFlap: "рюкзак/p1_flap.jpg", insideBg: "рюкзак/p1_in.jpg" },
-      meds:       { openFlap: "рюкзак/p2_flap.jpg", insideBg: "рюкзак/p2_in.jpg" },
-      notes:      { openFlap: "рюкзак/p3_flap.jpg", insideBg: "рюкзак/p3_in.jpg" },
-      dice:       { turnedClosed: "рюкзак/p4_turned.jpg", openFlap: "рюкзак/p4_flap.jpg", insideBg: "рюкзак/p4_in.jpg" }
+      food_light: { openFlap: "рюкзак/p1_flap.png", insideBg: "рюкзак/p1_in.png" },
+      meds:       { openFlap: "рюкзак/p2_flap.png", insideBg: "рюкзак/p2_in.png" },
+      notes:      { openFlap: "рюкзак/p3_flap.png", insideBg: "рюкзак/p3_in.png" },
+      dice:       { turnedClosed: "рюкзак/p4_turned.png", openFlap: "рюкзак/p4_flap.png", insideBg: "рюкзак/p4_in.png" }
     }
   };
 
@@ -1945,12 +1946,12 @@
 
   function rebuildCroppedHandSprites() {
     const src = assetState.raw.handSheet || buildPlaceholderHandSheet();
-    const openC = cropSourceToCanvas(src, cfg.assets.handCrops.open);
+    const openC = cropSourceToCanvas(src, (cfg.assets.crops && cfg.assets.crops.handHover) || [0, 0, 50, 100]);
     processSpriteWhiteKeyBFS(openC, cfg.assets.whiteTolerance);
     assetState.handOpenAspect = openC.width / openC.height;
     assetState.handOpenUrl = safeCanvasToDataUrl(openC, src.src || "");
 
-    const grabC = cropSourceToCanvas(src, cfg.assets.handCrops.grab);
+    const grabC = cropSourceToCanvas(src, (cfg.assets.crops && cfg.assets.crops.handGrab) || [50, 0, 100, 100]);
     processSpriteWhiteKeyBFS(grabC, cfg.assets.whiteTolerance);
     assetState.handGrabAspect = grabC.width / grabC.height;
     assetState.handGrabUrl = safeCanvasToDataUrl(grabC, src.src || "");
@@ -2101,8 +2102,24 @@
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = () => reject(new Error("Failed to load " + url));
-      img.src = url;
+      img.src = encodeURI(url);
     });
+  }
+
+  function expandExtCandidates(url) {
+    const m = String(url || "").match(/^(.*)\.([a-zA-Z0-9]+)$/);
+    if (!m) return [url];
+    const base = m[1];
+    const primaryExt = m[2].toLowerCase();
+    const order = [primaryExt, "png", "jpg", "jpeg", "webp"];
+    const seen = new Set();
+    const out = [];
+    for (const ext of order) {
+      if (seen.has(ext)) continue;
+      seen.add(ext);
+      out.push(base + "." + ext);
+    }
+    return out;
   }
 
   async function loadFirstAvailableImage(candidates) {
@@ -2117,12 +2134,17 @@
     return null;
   }
 
+  function loadImageSmart(url) {
+    return loadFirstAvailableImage(expandExtCandidates(url));
+  }
+
   function loadAllAssetsOnce() {
     if (assetsStarted) return;
     assetsStarted = true;
 
     const loadGlobal = (key, url) => {
-      loadImageUrl(url).then((img) => {
+      loadImageSmart(url).then((img) => {
+        if (!img) return;
         assetState.raw[key] = img;
         if (key === "closed") rebuildClosedBagSprite();
         else if (key === "handSheet" || key === "leftHand") rebuildCroppedHandSprites();
@@ -2161,19 +2183,22 @@
       const paths = ASSET_PATHS.pockets[pid];
       if (!paths) return;
       if (paths.openFlap) {
-        loadImageUrl(paths.openFlap).then((img) => {
+        loadImageSmart(paths.openFlap).then((img) => {
+          if (!img) return;
           assetState.pockets[pid].raw.openFlap = img;
           rebuildPocketOpenFlap(pid);
         }).catch(() => {});
       }
       if (paths.turnedClosed) {
-        loadImageUrl(paths.turnedClosed).then((img) => {
+        loadImageSmart(paths.turnedClosed).then((img) => {
+          if (!img) return;
           assetState.pockets[pid].raw.turnedClosed = img;
           rebuildPocketTurnedClosed(pid);
         }).catch(() => {});
       }
       if (paths.insideBg) {
-        loadImageUrl(paths.insideBg).then((img) => {
+        loadImageSmart(paths.insideBg).then((img) => {
+          if (!img) return;
           const ps = assetState.pockets[pid];
           ps.raw.insideBg = img;
           ps.insideBgSource = img;
@@ -2264,7 +2289,7 @@
     dom.bagOpenFlapImg.style.opacity = String(fa);
 
     const pCfg = cfg.pockets[appState.activePocket];
-    const fc = pCfg.flapCorrection || { dx: 0, dy: 0, scale: 1, rotZ: 0 };
+    const fc = pCfg.openFlapOffset || pCfg.flapCorrection || { dx: 0, dy: 0, scale: 1, rotZ: 0 };
     dom.bagClosedImg.style.transform = "translate(-50%, -50%)";
     dom.bagOpenFlapImg.style.transform =
       `translate(-50%, -50%) translate(${fc.dx}px, ${fc.dy}px) rotate(${fc.rotZ}deg) scale(${fc.scale})`;
@@ -2427,356 +2452,474 @@
 
   /* ==================== ANIMATION EVALUATORS ==================== */
   function evaluateRaise(t) {
-    const p = clamp01(t);
-    const anim = cfg.animations.raise;
-    const h = cfg.bag.poses.hidden, c = cfg.bag.poses.closed;
-    let e = easeOutCubic(p), dy = 0, dRotX = 0, dRotZ = 0, scaleMul = 1;
+      t = clamp01(t);
+      const r = cfg.animations.raise;
+      const from = cfg.bag.poses.hidden;
+      const to = cfg.bag.poses.closed;
+      const arcSin = Math.sin(t * Math.PI);
+      let pose;
 
-    if (anim.preset === "heavy_lift") {
-      e = easeOutCubic(p);
-      dy = -Math.sin(p * Math.PI) * anim.overshootPx * 0.45 + Math.sin(p * Math.PI * 2) * anim.overshootPx * 0.14;
-      dRotX = Math.sin(p * Math.PI) * 5;
-      dRotZ = Math.sin(p * Math.PI) * -anim.swingDeg;
-      scaleMul = 1 + Math.sin(p * Math.PI) * 0.025;
-    } else if (anim.preset === "pendulum_swing") {
-      e = easeOutBack(p, 1.15);
-      dRotZ = Math.sin(p * Math.PI * 2.2) * anim.swingDeg * 1.45 * (1 - p * 0.55);
-      dy = -Math.sin(p * Math.PI) * anim.overshootPx * 0.35;
-    } else if (anim.preset === "smooth_fade") {
-      e = easeInOutCubic(p);
-    } else if (anim.preset === "shoulder_drop") {
-      e = easeOutQuart(p);
-      const bounce = p > 0.65 ? Math.sin(((p - 0.65) / 0.35) * Math.PI) * anim.overshootPx * 0.55 : 0;
-      dy = bounce;
-      dRotX = (1 - p) * 10 - bounce * 0.18;
-      dRotZ = Math.sin(p * Math.PI) * anim.swingDeg;
-    } else if (anim.preset === "quick_snatch") {
-      e = easeOutBack(p, 1.65);
-      dRotZ = (1 - p) * -anim.swingDeg * 1.3;
-    }
-    setClosedBagImageVariant(false, appState.activePocket);
-    applyBagPoseToDOM(lerpPose(h, c, e, { dy, dRotX, dRotZ, scaleMul }), 0);
-    dom.topdownLayer.style.opacity = "0";
-    dom.darkCutOverlay.style.opacity = "0";
-    setContainerLayerVisible(false);
-    applyHandPoseToDOM(null, false);
-  }
-
-  function evaluateHandEnter(t, pid = appState.activePocket, hoverOnly = false, nowMs = performance.now()) {
-    const p = clamp01(t);
-    const hp = cfg.pockets[pid].handPoses;
-    const ha = cfg.animations.handAnim;
-    const e = easeOutCubic(p);
-    let dx = 0, dy = 0, dRotZ = 0;
-
-    if (ha.enterPreset === "arc_right") {
-      dy = -Math.sin(p * Math.PI) * ha.arcPx;
-      dRotZ = -Math.sin(p * Math.PI) * 6;
-    } else if (ha.enterPreset === "slide_bottom") {
-      dy = (1 - e) * (ha.arcPx * 1.35);
-    } else if (ha.enterPreset === "reach_diagonal") {
-      dx = (1 - e) * ha.arcPx * 0.7;
-      dy = Math.sin(p * Math.PI) * ha.arcPx * 0.5;
-      dRotZ = (1 - e) * 10;
-    } else if (ha.enterPreset === "fade_hover") {
-      dy = (1 - e) * 18;
-    }
-
-    if (hoverOnly && p > 0.85) {
-      const breathe = Math.sin(nowMs * 0.0045) * 4.5;
-      dy += breathe;
-      dRotZ += Math.cos(nowMs * 0.0035) * 1.2;
-    }
-    const pose = lerpPose(hp.offscreen, hp.hover, e, { dx, dy, dRotZ });
-    applyHandPoseToDOM(pose, false);
-  }
-
-  function evaluateHandFullAction(t, pid = appState.activePocket, withFlap = false) {
-    const p = clamp01(t);
-    const pCfg = cfg.pockets[pid];
-    const hp = pCfg.handPoses;
-    const ha = cfg.animations.handAnim;
-    const fl = cfg.animations.flapOpen;
-
-    const dToGrab = ha.toGrabMs;
-    const dHold = ha.grabHoldMs;
-    const dPull = Math.max(ha.pullMs, fl.durationMs);
-    const dExit = ha.exitMs;
-    const total = Math.max(1, dToGrab + dHold + dPull + dExit);
-    const ms = p * total;
-
-    const bagBase = cfg.bag.poses.closed;
-    let bagPose = { ...bagBase };
-    let flapAlpha = 0;
-    let useTurnedClosed = false;
-    let handPose = null;
-    let useGrab = false;
-
-    if (ms < dToGrab) {
-      const u = easeInOutCubic(ms / Math.max(1, dToGrab));
-      handPose = lerpPose(hp.hover, hp.grab, u);
-      useGrab = u > 0.82;
-    } else if (ms < dToGrab + dHold) {
-      const u = (ms - dToGrab) / Math.max(1, dHold);
-      const press = Math.sin(u * Math.PI);
-      handPose = lerpPose(hp.grab, hp.grab, 1, { dy: press * 3, scaleMul: 1 - press * 0.02 });
-      useGrab = true;
-      bagPose = lerpPose(bagBase, bagBase, 1, { dy: press * 2, dRotZ: press * 0.6 });
-    } else if (ms < dToGrab + dHold + dPull) {
-      const pullMs = ms - dToGrab - dHold;
-      const uH = clamp01(pullMs / Math.max(1, ha.pullMs));
-      const uF = clamp01(pullMs / Math.max(1, fl.durationMs));
-      let eH = easeOutCubic(uH), hdx = 0, hdy = 0, hRotZ = 0;
-
-      if (ha.pullPreset === "crisp_tug") {
-        eH = easeOutBack(uH, 1.15);
-        hdy = -Math.sin(uH * Math.PI) * 16;
-      } else if (ha.pullPreset === "tug_recoil") {
-        eH = uH < 0.25 ? -0.18 * Math.sin((uH / 0.25) * Math.PI) : easeOutCubic((uH - 0.25) / 0.75);
-        hRotZ = Math.sin(uH * Math.PI) * -9;
-      } else if (ha.pullPreset === "smooth_lift") {
-        eH = easeInOutCubic(uH);
-        hdy = -Math.sin(uH * Math.PI) * 26;
-      } else if (ha.pullPreset === "side_sweep") {
-        eH = easeOutCubic(uH);
-        hdx = Math.sin(uH * Math.PI) * 32;
-        hRotZ = Math.sin(uH * Math.PI) * 14;
-      }
-      handPose = lerpPose(hp.grab, hp.pullEnd, eH, { dx: hdx, dy: hdy, dRotZ: hRotZ });
-      useGrab = uH < 0.85;
-
-      if (withFlap) {
-        const k = fl.kickStrength;
-        const turnSwitch = 0.22;
-        useTurnedClosed = uF >= turnSwitch;
-        let kickDy = 0, kickRotX = 0, kickRotY = 0, kickRotZ = 0, kickScale = 1;
-        if (fl.preset === "buckle_pop") {
-          const s = Math.sin(uF * Math.PI);
-          kickDy = -s * 12 * k;
-          kickRotX = s * 7 * k;
-          kickRotZ = -Math.sin(uF * Math.PI * 2) * 2.4 * k;
-          flapAlpha = clamp01((uF - 0.14) / 0.42);
-        } else if (fl.preset === "tug_recoil") {
-          kickDy = (uF < 0.28 ? Math.sin((uF / 0.28) * Math.PI) * 10 : -Math.sin(((uF - 0.28) / 0.72) * Math.PI) * 14) * k;
-          kickRotX = Math.sin(uF * Math.PI) * 6 * k;
-          flapAlpha = clamp01((uF - 0.22) / 0.36);
-        } else if (fl.preset === "smooth_dissolve") {
-          flapAlpha = easeInOutCubic(uF);
-        } else if (fl.preset === "turn_pocket_4") {
-          const pulse = Math.sin(uF * Math.PI);
-          kickRotY = pulse * 14 * k;
-          kickRotZ = -pulse * 3.5 * k;
-          kickScale = 1 + pulse * 0.03;
-          flapAlpha = clamp01((uF - 0.32) / 0.42);
-        } else if (fl.preset === "hard_snap") {
-          const s = Math.sin(uF * Math.PI);
-          kickDy = -s * 18 * k;
-          kickRotZ = Math.sin(uF * Math.PI * 3) * 3.2 * k;
-          flapAlpha = uF < 0.2 ? 0 : Math.min(1, (uF - 0.2) / 0.22);
-        }
-        bagPose = lerpPose(bagBase, bagBase, 1, {
-          dy: kickDy, dRotX: kickRotX, dRotY: kickRotY, dRotZ: kickRotZ, scaleMul: kickScale
+      if (r.preset === "swing_from_shoulder") {
+        const e = easeOutCubic(t);
+        pose = lerpPose(from, to, e, {
+          dx: r.arcX * arcSin - arcSin * 140,
+          dy: r.arcY * arcSin - arcSin * 45,
+          dRotY: lerp(-26, 0, e),
+          dRotZ: Math.sin(t * Math.PI * 2.4) * (1 - t) * 12
         });
-      }
-    } else {
-      const u = clamp01((ms - dToGrab - dHold - dPull) / Math.max(1, dExit));
-      const e = easeInQuad(u);
-      handPose = lerpPose(hp.pullEnd, hp.offscreen, e, { opMul: 1 - e });
-      useGrab = false;
-      flapAlpha = withFlap ? 1 : 0;
-      useTurnedClosed = withFlap;
-    }
-
-    setClosedBagImageVariant(useTurnedClosed, pid);
-    applyBagPoseToDOM(bagPose, flapAlpha);
-    applyHandPoseToDOM(handPose, useGrab);
-    dom.topdownLayer.style.opacity = "0";
-    dom.darkCutOverlay.style.opacity = "0";
-    setContainerLayerVisible(false);
-  }
-
-  function evaluateDiveToTop(t, pid = appState.activePocket) {
-    const p = clamp01(t);
-    const dv = cfg.animations.diveToTop;
-    const bagStart = cfg.bag.poses.closed;
-    const bagEnd = cfg.pockets[pid].diveEnd;
-    setClosedBagImageVariant(true, pid);
-    applyHandPoseToDOM(null, false);
-    setContainerLayerVisible(false);
-
-    let bagE = easeInOutCubic(p), topOp = 0, topScale = 1, darkOp = 0;
-
-    if (dv.preset === "lean_in_zoom") {
-      bagE = easeInQuad(p);
-      topOp = clamp01((p - dv.fadeStart) / Math.max(0.05, 1 - dv.fadeStart));
-      topScale = lerp(dv.topStartScale, 1.0, easeOutCubic(topOp));
-    } else if (dv.preset === "cinematic_dark_cut") {
-      bagE = easeInOutCubic(clamp01(p / 0.55));
-      if (p < 0.5) {
-        darkOp = easeInQuad(p / 0.5) * 0.96;
-        topOp = 0;
+      } else if (r.preset === "heavy_heft") {
+        const e = easeOutBack(t, r.overshoot);
+        pose = lerpPose(from, to, clamp01(t * 1.15), {
+          dx: r.arcX * arcSin,
+          dy: (lerp(from.y, to.y, e) - lerp(from.y, to.y, clamp01(t * 1.15))) + r.arcY * arcSin,
+          dRotX: arcSin * 13
+        });
+      } else if (r.preset === "depth_tilt_up") {
+        const e = easeInOutCubic(t);
+        pose = lerpPose(from, to, e, {
+          dx: r.arcX * arcSin * 0.4,
+          dy: r.arcY * arcSin * 0.4,
+          dz: lerp(-240, 0, e),
+          dRotX: lerp(34, 0, e),
+          scaleMul: lerp(0.78, 1, e)
+        });
+      } else if (r.preset === "drop_from_top") {
+        const e = easeOutBack(t, r.overshoot * 0.85);
+        const topStart = { ...to, y: to.y - 340, opacity: 0 };
+        pose = lerpPose(topStart, to, t, {
+          dx: r.arcX * arcSin * 0.5,
+          dy: lerp(topStart.y, to.y, e) - lerp(topStart.y, to.y, t),
+          dRotZ: Math.sin(t * Math.PI * 2) * (1 - t) * 9
+        });
       } else {
-        darkOp = (1 - easeOutQuad((p - 0.5) / 0.5)) * 0.96;
-        topOp = 1;
-        topScale = lerp(Math.min(1.06, dv.topStartScale), 1.0, easeOutCubic((p - 0.5) / 0.5));
+        // snappy_direct
+        const e = easeOutQuart(t);
+        pose = lerpPose(from, to, e, { dx: r.arcX * arcSin * 0.25, dy: r.arcY * arcSin * 0.25 });
       }
-    } else if (dv.preset === "tilt_and_dive") {
-      bagE = easeInOutCubic(p);
-      topOp = clamp01((p - dv.fadeStart) / Math.max(0.05, 1 - dv.fadeStart));
-      topScale = lerp(dv.topStartScale * 0.95, 1.0, easeOutCubic(topOp));
-    } else if (dv.preset === "snap_crossfade") {
-      bagE = easeOutCubic(p);
-      topOp = easeInOutCubic(p);
-      topScale = lerp(0.96, 1.0, topOp);
-    } else if (dv.preset === "set_down_jolt") {
-      bagE = easeInQuad(p);
-      topOp = clamp01((p - dv.fadeStart) / Math.max(0.05, 1 - dv.fadeStart));
-      const jolt = p > 0.78 ? Math.sin(((p - 0.78) / 0.22) * Math.PI) * 0.03 : 0;
-      topScale = lerp(dv.topStartScale, 1.0, easeOutCubic(topOp)) + jolt;
+
+      pose.opacity = clamp01(lerp(from.opacity, to.opacity, Math.min(1, t * 2.4)));
+      dom.topdownLayer.style.opacity = "0";
+      setContainerLayerVisible(false);
+      dom.darkCutOverlay.style.opacity = "0";
+      stopThreeLoop();
+      setClosedBagImageVariant(false);
+      applyBagPoseToDOM(pose, 0);
+      applyHandPoseToDOM({ ...cfg.pockets[appState.activePocket].handPoses.entry, opacity: 0 }, false, 0);
     }
 
-    const bagPose = lerpPose(bagStart, bagEnd, bagE, {
-      dRotX: dv.preset === "tilt_and_dive" ? bagE * 14 : 0,
-      opMul: 1 - topOp * 0.85
-    });
-    applyBagPoseToDOM(bagPose, 1);
-    dom.topdownLayer.style.opacity = String(topOp);
-    dom.topdownLayer.style.transform = `scale(${topScale.toFixed(4)})`;
-    dom.darkCutOverlay.style.opacity = String(darkOp);
-    if (topOp > 0.02) renderAll3DOnce();
-  }
+    // 2. Second Hand Enter (5 presets)
+    function evaluateHandEnter(t, pid = appState.activePocket, hoverOnly = false, nowMs = performance.now()) {
+      t = clamp01(t);
+      const hp = cfg.pockets[pid].handPoses;
+      const ha = cfg.animations.handAnim;
+      const A = hp.entry, B = hp.hover;
+      const arc = ha.arcLift;
+      let p;
 
-  function evaluateCloseBack(t, pid = appState.activePocket) {
-    const p = clamp01(t);
-    const cb = cfg.animations.closeBack;
-    const bagClosed = cfg.bag.poses.closed;
-    const bagDiveEnd = cfg.pockets[pid].diveEnd;
-    applyHandPoseToDOM(null, false);
-    setContainerLayerVisible(false);
-    dom.darkCutOverlay.style.opacity = "0";
+      if (ha.preset === "high_arc") {
+        const e = easeOutCubic(t);
+        p = lerpPose(A, B, e, { dy: Math.sin(t * Math.PI) * arc, dRotZ: Math.sin(t * Math.PI) * -16 });
+        p.opacity = clamp01(t * 3.0) * B.opacity;
+      } else if (ha.preset === "vertical_rise") {
+        const e = easeOutQuart(t);
+        p = lerpPose({ ...B, y: B.y + 310, rotX: B.rotX + 22, opacity: 0 }, B, e);
+        p.opacity = clamp01(t * 2.6) * B.opacity;
+      } else if (ha.preset === "side_glide") {
+        const e = easeOutCubic(t);
+        p = lerpPose({ ...B, x: 1460, rotZ: B.rotZ + 14, opacity: 0 }, B, e);
+        p.opacity = clamp01(t * 2.8) * B.opacity;
+      } else if (ha.preset === "fast_aim") {
+        const e = t < 0.65 ? easeOutQuart(t / 0.65) * 0.86 : 0.86 + easeInOutCubic((t - 0.65) / 0.35) * 0.14;
+        p = lerpPose(A, B, e, { dy: Math.sin(t * Math.PI) * arc * 0.4 });
+        p.opacity = clamp01(t * 4.0) * B.opacity;
+      } else {
+        // depth_reach
+        const e = easeOutCubic(t);
+        p = lerpPose({ ...A, z: 220, scale: B.scale * 1.42, y: B.y + 170, opacity: 0 }, B, e);
+        p.opacity = clamp01(t * 2.8) * B.opacity;
+      }
 
-    if (cb.preset === "reverse_dive") {
-      const e = easeInOutCubic(p);
-      const topOp = clamp01(1 - e * 1.45);
-      const flapAlpha = clamp01(1 - clamp01((p - 0.55) / 0.45));
-      setClosedBagImageVariant(p < 0.72, pid);
-      applyBagPoseToDOM(lerpPose(bagDiveEnd, bagClosed, e), flapAlpha);
+      if (hoverOnly && t >= 0.99 && ha.handBreathAmp > 0) {
+        p.y += Math.sin(nowMs * 0.0026) * ha.handBreathAmp;
+      }
+
+      setClosedBagImageVariant(t > 0.35, pid);
+      if (!hoverOnly) {
+        dom.topdownLayer.style.opacity = "0";
+        setContainerLayerVisible(false);
+        dom.darkCutOverlay.style.opacity = "0";
+        stopThreeLoop();
+        applyBagPoseToDOM(cfg.bag.poses.closed, 0);
+      }
+      applyHandPoseToDOM(p, false, 0);
+    }
+
+    // 3. Flap Open / Step 1->2 (5 presets)
+    function evaluateHandFullAction(t, pid = appState.activePocket, withFlap = false) {
+      t = clamp01(t);
+      const hp = cfg.pockets[pid].handPoses;
+      const ha = cfg.animations.handAnim;
+      const fl = cfg.animations.flapOpen;
+
+      const t1 = Math.max(10, ha.toGrabMs);
+      const t2 = Math.max(0, ha.grabHoldMs);
+      const t3 = Math.max(10, withFlap ? Math.max(ha.pullMs, fl.durationMs) : ha.pullMs);
+      const t4 = Math.max(10, ha.exitMs);
+      const total = t1 + t2 + t3 + t4;
+      const ms = t * total;
+
+      let flapAlpha = 0;
+      let bagExtra = { dx: 0, dy: 0, dz: 0, dRotX: 0, dRotZ: 0 };
+      let handP = hp.hover;
+      let useGrab = false;
+
+      const cfFrac = Math.min(0.85, fl.crossfadeMs / Math.max(100, t3));
+      const calcFlapFade = (u) => cfFrac < 0.02 ? (u >= fl.switchAt ? 1 : 0) : easeInOutCubic((u - fl.switchAt + cfFrac * 0.5) / Math.max(0.02, cfFrac));
+
+      if (ms < t1) {
+        const u = ms / t1;
+        const targetGrab = fl.preset === "flip_up_sweep" ? { ...hp.grab, y: hp.grab.y + 34 } : hp.grab;
+        handP = lerpPose(hp.hover, targetGrab, easeOutQuad(u), { dy: Math.sin(u * Math.PI) * ha.arcLift * 0.25 });
+        useGrab = u > 0.52;
+        if (fl.preset === "press_and_slide") bagExtra.dz = -u * 38;
+      } else if (ms < t1 + t2) {
+        const u = t2 > 0 ? (ms - t1) / t2 : 1;
+        handP = { ...hp.grab };
+        useGrab = true;
+        if (fl.preset === "press_and_slide") bagExtra.dz = -38;
+        if (fl.preset === "instant_rip") {
+          handP.x += Math.sin(u * 36) * 3;
+        }
+      } else if (ms < t1 + t2 + t3) {
+        const u = (ms - t1 - t2) / t3;
+        useGrab = true;
+        if (fl.preset === "unbuckle_tug") {
+          handP = lerpPose(hp.grab, hp.pull, easeOutCubic(u));
+          const s = Math.sin(u * Math.PI);
+          bagExtra.dx = fl.recoilX * s; bagExtra.dy = fl.recoilY * s;
+          bagExtra.dRotX = fl.recoilRotX * s; bagExtra.dRotZ = fl.recoilRotZ * s;
+          if (withFlap) flapAlpha = calcFlapFade(u);
+        } else if (fl.preset === "flip_up_sweep") {
+          const fromG = { ...hp.grab, y: hp.grab.y + 34 };
+          const toP = { ...hp.pull, y: hp.pull.y - 52, rotZ: hp.pull.rotZ + 20 };
+          handP = lerpPose(fromG, toP, easeOutCubic(u));
+          useGrab = u < 0.72;
+          const s = Math.sin(u * Math.PI);
+          bagExtra.dy = -Math.abs(fl.recoilY) * s;
+          bagExtra.dRotX = -(Math.abs(fl.recoilRotX) + 4) * s;
+          if (withFlap) flapAlpha = calcFlapFade(u);
+        } else if (fl.preset === "double_yank") {
+          if (u < 0.44) {
+            const k = Math.sin((u / 0.44) * Math.PI);
+            handP = lerpPose(hp.grab, hp.pull, k * 0.48);
+            bagExtra.dy = fl.recoilY * 0.65 * k;
+            bagExtra.dRotZ = fl.recoilRotZ * 1.1 * k;
+          } else {
+            const k = easeOutBack((u - 0.44) / 0.56, 0.9);
+            handP = lerpPose(hp.grab, hp.pull, Math.min(1.08, k));
+            const s = Math.sin(((u - 0.44) / 0.56) * Math.PI);
+            bagExtra.dx = fl.recoilX * s; bagExtra.dy = fl.recoilY * 1.25 * s;
+            bagExtra.dRotX = fl.recoilRotX * s;
+            if (withFlap) flapAlpha = calcFlapFade((u - 0.44) / 0.56);
+          }
+        } else if (fl.preset === "press_and_slide") {
+          const k = easeOutCubic(u);
+          handP = lerpPose(hp.grab, { ...hp.pull, x: hp.pull.x + 58 }, k);
+          bagExtra.dz = lerp(-38, 0, k);
+          bagExtra.dx = fl.recoilX * Math.sin(u * Math.PI);
+          if (withFlap) flapAlpha = calcFlapFade(u);
+        } else {
+          // instant_rip
+          const k = easeOutQuart(u);
+          handP = lerpPose(hp.grab, hp.pull, k);
+          const shake = (1 - k) * Math.sin(u * 55) * 6;
+          handP.x += shake;
+          bagExtra.dx = -shake * 0.45 + fl.recoilX * (1 - k);
+          bagExtra.dy = fl.recoilY * (1 - k);
+          if (withFlap) flapAlpha = u >= Math.min(fl.switchAt, 0.25) ? 1 : 0;
+        }
+      } else {
+        const u = (ms - t1 - t2 - t3) / t4;
+        if (withFlap) flapAlpha = 1;
+        handP = lerpPose(hp.pull, { ...hp.entry, opacity: 0 }, easeInQuad(u));
+        useGrab = false;
+      }
+
+      dom.topdownLayer.style.opacity = "0";
+      setContainerLayerVisible(false);
+      dom.darkCutOverlay.style.opacity = "0";
+      stopThreeLoop();
+      setClosedBagImageVariant(true, pid);
+      const base = cfg.bag.poses.closed;
+      applyBagPoseToDOM({
+        ...base,
+        x: base.x + bagExtra.dx,
+        y: base.y + bagExtra.dy,
+        z: base.z + bagExtra.dz,
+        rotX: base.rotX + bagExtra.dRotX,
+        rotZ: base.rotZ + bagExtra.dRotZ
+      }, withFlap ? flapAlpha : 0);
+      applyHandPoseToDOM(handP, useGrab, 0);
+    }
+
+    // 4. Dive to 3D Pocket Step 2->3 (5 presets, strictly bag.poses.closed -> pockets[pid].diveEnd)
+    function evaluateDiveToTop(t, pid = appState.activePocket) {
+      t = clamp01(t);
+      const d = cfg.animations.diveToTop;
+      const A = cfg.bag.poses.closed;
+      const B = cfg.pockets[pid].diveEnd;
+      const cfs = Math.min(d.crossfadeStart, d.crossfadeEnd - 0.05);
+      const cfe = Math.max(d.crossfadeEnd, cfs + 0.05);
+      let bagP, crossT = clamp01((t - cfs) / (cfe - cfs)), darkOp = 0;
+
+      if (d.preset === "lower_tilt_direct") {
+        bagP = lerpPose(A, B, easeInOutCubic(t));
+      } else if (d.preset === "two_stage_aim_zoom") {
+        if (t < 0.45) {
+          const k = easeOutCubic(t / 0.45);
+          bagP = {
+            ...A,
+            x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k),
+            rotX: lerp(A.rotX, B.rotX, k), rotY: lerp(A.rotY, B.rotY, k), rotZ: lerp(A.rotZ, B.rotZ, k),
+            pivotX: lerp(A.pivotX, B.pivotX, k), pivotY: lerp(A.pivotY, B.pivotY, k)
+          };
+        } else {
+          const k = easeInQuad((t - 0.45) / 0.55);
+          bagP = {
+            ...B,
+            scale: lerp(A.scale, B.scale, k),
+            scaleX: lerp(A.scaleX, B.scaleX, k),
+            scaleY: lerp(A.scaleY, B.scaleY, k),
+            z: lerp(A.z, B.z, k)
+          };
+        }
+      } else if (d.preset === "arc_turn_reveal") {
+        const e = easeInOutCubic(t);
+        const arc = Math.sin(t * Math.PI);
+        bagP = lerpPose(A, B, e, { dy: -arc * 36, dRotY: arc * 16, dRotZ: -arc * 9 });
+      } else if (d.preset === "fast_dive_dark_cut") {
+        const e = easeOutQuart(Math.min(1, t * 1.25));
+        bagP = lerpPose(A, B, e);
+        darkOp = Math.sin(clamp01((t - 0.35) / 0.45) * Math.PI) * (d.darkCutAlpha / 100);
+      } else {
+        // set_down_jolt
+        const e = easeOutBack(Math.min(1, t * 1.05), 0.85);
+        bagP = lerpPose(A, B, Math.min(1.06, e), { dy: Math.sin(t * Math.PI) * 44 });
+      }
+
+      const bagOp = 1 - easeInOutCubic(crossT);
+      const topOp = easeInOutCubic(crossT);
+      const topSc = d.preset === "set_down_jolt"
+        ? lerp(d.topStartScale, 1, easeOutBack(crossT, 0.85))
+        : lerp(d.topStartScale, 1, easeOutCubic(crossT));
+
+      setContainerLayerVisible(false);
+      dom.darkCutOverlay.style.opacity = String(darkOp);
+      applyBagPoseToDOM({ ...bagP, opacity: bagP.opacity * bagOp }, 1);
       dom.topdownLayer.style.opacity = String(topOp);
-      dom.topdownLayer.style.transform = `scale(${lerp(1, 0.9, e).toFixed(4)})`;
-    } else if (cb.preset === "quick_flap_snap") {
-      const e = easeOutCubic(p);
-      setClosedBagImageVariant(p < 0.45, pid);
-      applyBagPoseToDOM(lerpPose(bagDiveEnd, bagClosed, e, { dy: Math.sin(p * Math.PI) * 8 }), p < 0.45 ? 1 : 1 - (p - 0.45) / 0.55);
-      dom.topdownLayer.style.opacity = String(clamp01(1 - p * 2.2));
-      dom.topdownLayer.style.transform = "scale(1)";
-    } else {
-      const e = easeInOutCubic(p);
-      setClosedBagImageVariant(false, pid);
-      applyBagPoseToDOM(bagClosed, 0);
-      dom.topdownLayer.style.opacity = String(1 - e);
-      dom.topdownLayer.style.transform = "scale(1)";
+      dom.topdownLayer.style.transform = `scale(${topSc.toFixed(4)})`;
+      applyHandPoseToDOM({ ...cfg.pockets[pid].handPoses.entry, opacity: 0 }, false, 0);
+
+      if (topOp > 0.01) startThreeLoop();
+      else stopThreeLoop();
     }
-  }
 
-  function evaluateContainerExtract(t, cid = appState.activeContainer) {
-    const p = clamp01(t);
-    const cm = CONTAINER_META[cid];
-    const cCfg = cfg.containers[cid];
-    const body = pocketBodies[cm.pocketId] ? pocketBodies[cm.pocketId].find((b) => b.type === cm.itemType) : null;
+    // 5. Close Back (5 presets; exact_reverse has ZERO pose jump at t > 0.85)
+    function evaluateCloseBack(t, pid = appState.activePocket) {
+      t = clamp01(t);
+      const cb = cfg.animations.closeBack;
+      const A = cfg.pockets[pid].diveEnd;
+      const B = cfg.bag.poses.closed;
+      setContainerLayerVisible(false);
+      dom.darkCutOverlay.style.opacity = "0";
 
-    if (body && threeReady) {
-      if (p < 0.62) {
-        const u = easeOutCubic(p / 0.62);
-        if (!body.frozenForExtract) {
-          body.frozenForExtract = true;
-          const pos = body.rb ? body.rb.translation() : body.mesh.position;
-          body.extractStartPos = { x: pos.x, y: pos.y, z: pos.z };
-        }
-        const startY = body.extractStartPos ? body.extractStartPos.y : 0.4;
-        const startX = body.extractStartPos ? body.extractStartPos.x : 0;
-        const startZ = body.extractStartPos ? body.extractStartPos.z : 0;
-        const liftY = lerp(startY, startY + 2.8, u);
-        const curX = lerp(startX, 0, u * 0.7);
-        const curZ = lerp(startZ, 0, u * 0.7);
-        if (body.rb) {
-          body.rb.setTranslation({ x: curX, y: liftY, z: curZ }, false);
-          body.rb.setLinvel({ x: 0, y: 0, z: 0 }, false);
-          body.rb.setAngvel({ x: 0, y: 0, z: 0 }, false);
-        }
-        body.mesh.position.set(curX, liftY, curZ);
-        if (cCfg.extractPreset === "tilt_lift") {
-          body.mesh.rotation.set(u * 0.5, u * 0.3, -u * 0.25);
-        }
-        renderAll3DOnce();
+      if (cb.preset === "exact_reverse") {
+        evaluateDiveToTop(1 - t, pid);
+        setClosedBagImageVariant(t < 0.85, pid);
+        const flapFade = clamp01(1 - Math.max(0, (t - 0.82) / 0.18));
+        dom.bagOpenFlapImg.style.opacity = String(flapFade);
+        dom.bagClosedImg.style.opacity = String(1 - flapFade);
+        return;
       }
+      setClosedBagImageVariant(t < 0.72, pid);
+
+      let bagP, topOp, flapOp;
+      if (cb.preset === "quick_snap_back") {
+        const e = easeOutQuart(t);
+        bagP = lerpPose(A, B, e);
+        topOp = clamp01(1 - t * 3.0);
+        flapOp = t < 0.72 ? 1 : 0;
+        if (t >= 0.72 && t < 0.92) bagP.y += Math.sin(((t - 0.72) / 0.20) * Math.PI) * 10;
+      } else if (cb.preset === "lift_back_to_hand") {
+        topOp = clamp01(1 - t * 2.8);
+        const e = easeOutBack(t, 0.9);
+        bagP = lerpPose({ ...B, y: B.y + 230, rotX: B.rotX + 16 }, B, Math.min(1.06, e));
+        flapOp = 0;
+      } else if (cb.preset === "turn_away_reset") {
+        const e = easeInOutCubic(t);
+        bagP = lerpPose(A, B, e, { dRotY: Math.sin(t * Math.PI) * -22 });
+        topOp = clamp01(1 - t * 2.2);
+        flapOp = clamp01(1 - t * 1.5);
+      } else {
+        // calm_crossfade
+        bagP = { ...B };
+        topOp = 1 - easeInOutCubic(t);
+        flapOp = 0;
+      }
+      applyBagPoseToDOM(bagP, flapOp);
+      dom.topdownLayer.style.opacity = String(topOp);
+      dom.topdownLayer.style.transform = "scale(1)";
+      if (topOp > 0.01) startThreeLoop();
+      else stopThreeLoop();
     }
 
-    const showCont = clamp01((p - 0.42) / 0.58);
-    dom.topdownLayer.style.opacity = String(1 - showCont * 0.85);
-    setContainerLayerVisible(showCont > 0.01);
-    dom.containerLayer.style.opacity = String(showCont);
-    const s = lerp(0.76, 1.0, easeOutBack(showCont, 1.1));
-    const yOff = lerp(64, 0, easeOutCubic(showCont));
-    dom.containerStageBox.style.transform = `translateY(${yOff.toFixed(1)}px) scale(${s.toFixed(4)})`;
-    renderLeftHoldHand(cid);
-  }
+    // Container Extract (2 presets: fly_to_camera / pocket_drop_rise)
+    function evaluateContainerExtract(t, cid = appState.activeContainer) {
+      t = clamp01(t);
+      if (!appState.containerOpen) {
+        dom.containerOpenBase.style.opacity = "0";
+        dom.containerOpenBase.style.pointerEvents = "none";
+        dom.containerLidPivot.style.opacity = "1";
+        dom.containerLidPivot.style.transform = "rotateX(0deg) rotateY(0deg)";
+      }
+      const cCfg = cfg.containers[cid];
+      const cm = CONTAINER_META[cid];
+      const list = pocketBodies[cm.pocketId] || [];
+      const body = list.find((b) => b.type === cm.itemType);
 
-  /* ==================== ANIMATION RUNNER & IDLE LOOP ==================== */
-  function stopAllAnimationsAndLoops() {
-    if (activeAnimCancel) { activeAnimCancel(); activeAnimCancel = null; }
-    if (hoverRafId) { cancelAnimationFrame(hoverRafId); hoverRafId = null; }
-    stopThreeLoop();
-    stopMedkit3DLoop();
-  }
+      if (cCfg.extractPreset === "fly_to_camera") {
+        if (body && camera && THREE) {
+          const activeFly = t > 0.001 && t < 0.999;
+          if (!activeFly && body.frozenForExtract) {
+            unfreezeAllBodies();
+          }
+          if (activeFly && !body.frozenForExtract) {
+            body.frozenForExtract = true;
+            if (rapierReady && body.rb) {
+              const tp = body.rb.translation(), rp = body.rb.rotation();
+              body.extractOrigPos = { x: tp.x, y: tp.y, z: tp.z };
+              body.extractOrigRot = { x: rp.x, y: rp.y, z: rp.z, w: rp.w };
+              body.rb.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+            } else {
+              body.extractOrigPos = { x: body.mesh.position.x, y: body.mesh.position.y, z: body.mesh.position.z };
+              body.extractOrigRot = { x: body.mesh.quaternion.x, y: body.mesh.quaternion.y, z: body.mesh.quaternion.z, w: body.mesh.quaternion.w };
+            }
+          }
+          const origP = body.extractOrigPos || { x: body.mesh.position.x, y: body.mesh.position.y, z: body.mesh.position.z };
+          const origR = body.extractOrigRot || { x: body.mesh.quaternion.x, y: body.mesh.quaternion.y, z: body.mesh.quaternion.z, w: body.mesh.quaternion.w };
+          const e = easeOutCubic(t);
+          const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+          const tgt = camera.position.clone().addScaledVector(fwd, 2.2);
+          const nx = lerp(origP.x, tgt.x, e), ny = lerp(origP.y, tgt.y, e), nz = lerp(origP.z, tgt.z, e);
+          const qStart = new THREE.Quaternion(origR.x, origR.y, origR.z, origR.w);
+          const qEnd = new THREE.Quaternion();
+          qStart.slerp(qEnd, e);
+          if (rapierReady && body.rb && activeFly) {
+            body.rb.setNextKinematicTranslation({ x: nx, y: ny, z: nz });
+            body.rb.setNextKinematicRotation({ x: qStart.x, y: qStart.y, z: qStart.z, w: qStart.w });
+          }
+          body.mesh.position.set(nx, ny, nz);
+          body.mesh.quaternion.copy(qStart);
+          if (renderer && scene) renderer.render(scene, camera);
+        }
+        const opCont = clamp01((t - 0.55) / 0.45);
+        dom.topdownLayer.style.opacity = String(1 - opCont);
+        setContainerLayerVisible(opCont > 0.005);
+        dom.containerLayer.style.opacity = String(opCont);
+        dom.containerStageBox.style.transform = `scale(${lerp(0.72, 1, easeOutCubic(opCont)).toFixed(4)})`;
+      } else {
+        // pocket_drop_rise
+        const opCont = clamp01((t - 0.42) / 0.42);
+        dom.topdownLayer.style.opacity = String(1 - opCont);
+        setContainerLayerVisible(opCont > 0.005);
+        dom.containerLayer.style.opacity = String(opCont);
+        dom.containerStageBox.style.transform = `translateY(${lerp(260, 0, easeOutBack(opCont, 0.85)).toFixed(1)}px)`;
+      }
+      applyContainerDomAssets();
+      renderLeftHoldHand(cid);
+    }
+
+    function evaluateFullCycle(t, pid = appState.activePocket) {
+      t = clamp01(t);
+      if (t < 0.25) evaluateRaise(t / 0.25);
+      else if (t < 0.40) evaluateHandEnter((t - 0.25) / 0.15, pid);
+      else if (t < 0.72) evaluateHandFullAction((t - 0.40) / 0.32, pid, true);
+      else evaluateDiveToTop((t - 0.72) / 0.28, pid);
+    }
+
+    /* ==================== ANIMATION RUNNER ==================== */
+    
 
   function stopIdleLoop() {
-    if (idleRafId) {
-      cancelAnimationFrame(idleRafId);
-      idleRafId = null;
+    if (appState.idleRafId) {
+      cancelAnimationFrame(appState.idleRafId);
+      appState.idleRafId = null;
     }
   }
 
   function startIdleLoop() {
-    if (idleRafId || !isOpenFlag) return;
-    const tick = (now) => {
-      if (!isOpenFlag) { idleRafId = null; return; }
-      if (appState.phase === "closed") {
-        const t = now * 0.0018;
-        const base = cfg.bag.poses.closed;
-        const dy = Math.sin(t) * 2.2;
-        const dRotZ = Math.cos(t * 0.72) * 0.32;
-        setClosedBagImageVariant(false, appState.activePocket);
-        applyBagPoseToDOM(lerpPose(base, base, 1, { dy, dRotZ }), 0);
-        if (appState.hoveredPocket && appState.handHoverAmount > 0.85) {
-          evaluateHandEnter(1, appState.hoveredPocket, true, now);
+    if (appState.idleRafId) return;
+    function tick(now) {
+      if (!appState.isOpen) {
+        appState.idleRafId = null;
+        return;
+      }
+      if (appState.phase === "closed" && !appState.anim) {
+        if (appState.hoveredPocket) {
+          appState.handHoverAmount = Math.min(1, appState.handHoverAmount + 0.08);
+          evaluateHandEnter(appState.handHoverAmount, appState.hoveredPocket, true, now);
+        } else if (appState.handHoverAmount > 0.001) {
+          appState.handHoverAmount = Math.max(0, appState.handHoverAmount - 0.10);
+          if (appState.handHoverAmount <= 0.001) {
+            appState.handHoverAmount = 0;
+            applyHandPoseToDOM(null, false);
+          } else {
+            evaluateHandEnter(appState.handHoverAmount, appState.activePocket, false, now);
+          }
         }
       }
-      idleRafId = requestAnimationFrame(tick);
-    };
-    idleRafId = requestAnimationFrame(tick);
+      appState.idleRafId = requestAnimationFrame(tick);
+    }
+    appState.idleRafId = requestAnimationFrame(tick);
+  }
+
+  function clearHoverState() {
+    appState.hoveredPocket = null;
+    appState.handHoverAmount = 0;
+    if (typeof syncHoverHighlights === "function") syncHoverHighlights();
+    applyHandPoseToDOM(null, false);
   }
 
   function unfreezeAllBodies() {
     for (const pid of POCKET_ORDER) {
-      for (const b of pocketBodies[pid]) {
+      const list = pocketBodies[pid];
+      if (!list) continue;
+      for (const b of list) {
         if (b.frozenForExtract) {
           b.frozenForExtract = false;
-          if (b.extractStartPos && b.rb) {
-            b.rb.setTranslation(b.extractStartPos, true);
-            b.rb.setLinvel({ x: 0, y: 0, z: 0 }, false);
-            b.rb.setAngvel({ x: 0, y: 0, z: 0 }, false);
-            b.mesh.position.set(b.extractStartPos.x, b.extractStartPos.y, b.extractStartPos.z);
+          if (rapierReady && RAPIER && b.rb) {
+            try {
+              b.rb.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+              if (b.extractOrigPos) b.rb.setTranslation(b.extractOrigPos, true);
+              if (b.extractOrigRot) b.rb.setRotation(b.extractOrigRot, true);
+              b.rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
+              b.rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
+              b.rb.wakeUp();
+            } catch (_) {}
           }
+          b.extractOrigPos = null;
+          b.extractOrigRot = null;
         }
       }
     }
   }
 
-  function clearHoverState() {
-    if (hoverRafId) { cancelAnimationFrame(hoverRafId); hoverRafId = null; }
-    appState.hoveredPocket = null;
-    appState.handHoverAmount = 0;
-    syncHoverHighlights();
+  function stopAllAnimationsAndLoops() {
+    if (appState.anim) {
+      if (appState.anim.raf) cancelAnimationFrame(appState.anim.raf);
+      if (typeof appState.anim.resolve === "function") appState.anim.resolve(false);
+      appState.anim = null;
+    }
   }
 
   function runTween(rawDurationMs, onFrame) {
@@ -3055,8 +3198,9 @@
       dot.type = "button";
       dot.className = "bp-hotspot-dot";
       dot.dataset.pid = pid;
-      dot.style.left = `${pCfg.hotspot.x}px`;
-      dot.style.top = `${pCfg.hotspot.y}px`;
+      const dotPos = pCfg.dot || pCfg.hotspot || { x: 640, y: 360 };
+      dot.style.left = `${dotPos.x}px`;
+      dot.style.top = `${dotPos.y}px`;
       dot.innerHTML = `<span class="ring"></span><span class="core"></span><span class="tooltip">${POCKET_META[pid].short}</span>`;
 
       dot.addEventListener("pointerenter", () => onPocketHoverEnter(pid));
