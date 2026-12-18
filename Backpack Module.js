@@ -1311,24 +1311,25 @@
   };
 
   const ASSET_PATHS = {
-    closed:        "рюкзак/closed.jpg",
-    handSheet:     "рюкзак/hands.jpg",
-    leftHand:      "рюкзак/left_hand.jpg",
-    trim1:         "рюкзак/trim1.jpg",
-    trim2:         "рюкзак/trim2.jpg",
-    medkitClosed:  "рюкзак/medkit_closed.jpg",
-    medkitOpen:    "рюкзак/medkit_open.jpg",
+    closed:        "рюкзак/closed.png",
+    handSheet:     "рюкзак/hands.png",
+    leftHand:      "рюкзак/left_hand.png",
+    trim1:         "рюкзак/trim1.png",
+    trim2:         "рюкзак/trim2.png",
+    medkitClosed:  "рюкзак/medkit_closed.png",
+    medkitOpen:    "рюкзак/medkit_open.png",
     diceBoxClosed: "рюкзак/dice_box_closed.png",
     notebookCoverCandidates: [
+      "блокнот/обложка.png",
       "блокнот/обложка.jpg",
       "блокнот/обложка.jfif",
       "обложка.jfif"
     ],
     pockets: {
-      food_light: { openFlap: "рюкзак/p1_flap.jpg", insideBg: "рюкзак/p1_in.jpg" },
-      meds:       { openFlap: "рюкзак/p2_flap.jpg", insideBg: "рюкзак/p2_in.jpg" },
-      notes:      { openFlap: "рюкзак/p3_flap.jpg", insideBg: "рюкзак/p3_in.jpg" },
-      dice:       { turnedClosed: "рюкзак/p4_turned.jpg", openFlap: "рюкзак/p4_flap.jpg", insideBg: "рюкзак/p4_in.jpg" }
+      food_light: { openFlap: "рюкзак/p1_flap.png", insideBg: "рюкзак/p1_in.png" },
+      meds:       { openFlap: "рюкзак/p2_flap.png", insideBg: "рюкзак/p2_in.png" },
+      notes:      { openFlap: "рюкзак/p3_flap.png", insideBg: "рюкзак/p3_in.png" },
+      dice:       { turnedClosed: "рюкзак/p4_turned.png", openFlap: "рюкзак/p4_flap.png", insideBg: "рюкзак/p4_in.png" }
     }
   };
 
@@ -2101,8 +2102,24 @@
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = () => reject(new Error("Failed to load " + url));
-      img.src = url;
+      img.src = encodeURI(url);
     });
+  }
+
+  function expandExtCandidates(url) {
+    const m = String(url || "").match(/^(.*)\.([a-zA-Z0-9]+)$/);
+    if (!m) return [url];
+    const base = m[1];
+    const primaryExt = m[2].toLowerCase();
+    const order = [primaryExt, "png", "jpg", "jpeg", "webp"];
+    const seen = new Set();
+    const out = [];
+    for (const ext of order) {
+      if (seen.has(ext)) continue;
+      seen.add(ext);
+      out.push(base + "." + ext);
+    }
+    return out;
   }
 
   async function loadFirstAvailableImage(candidates) {
@@ -2117,12 +2134,17 @@
     return null;
   }
 
+  function loadImageSmart(url) {
+    return loadFirstAvailableImage(expandExtCandidates(url));
+  }
+
   function loadAllAssetsOnce() {
     if (assetsStarted) return;
     assetsStarted = true;
 
     const loadGlobal = (key, url) => {
-      loadImageUrl(url).then((img) => {
+      loadImageSmart(url).then((img) => {
+        if (!img) return;
         assetState.raw[key] = img;
         if (key === "closed") rebuildClosedBagSprite();
         else if (key === "handSheet" || key === "leftHand") rebuildCroppedHandSprites();
@@ -2161,19 +2183,22 @@
       const paths = ASSET_PATHS.pockets[pid];
       if (!paths) return;
       if (paths.openFlap) {
-        loadImageUrl(paths.openFlap).then((img) => {
+        loadImageSmart(paths.openFlap).then((img) => {
+          if (!img) return;
           assetState.pockets[pid].raw.openFlap = img;
           rebuildPocketOpenFlap(pid);
         }).catch(() => {});
       }
       if (paths.turnedClosed) {
-        loadImageUrl(paths.turnedClosed).then((img) => {
+        loadImageSmart(paths.turnedClosed).then((img) => {
+          if (!img) return;
           assetState.pockets[pid].raw.turnedClosed = img;
           rebuildPocketTurnedClosed(pid);
         }).catch(() => {});
       }
       if (paths.insideBg) {
-        loadImageUrl(paths.insideBg).then((img) => {
+        loadImageSmart(paths.insideBg).then((img) => {
+          if (!img) return;
           const ps = assetState.pockets[pid];
           ps.raw.insideBg = img;
           ps.insideBgSource = img;
