@@ -334,6 +334,10 @@
   let lastWalkTickTime = 0;
   let walkObserver = null;
 
+  // Режим скрытия спрайта руки с сохранением живого света + тёплая подсветка обучения
+  let hideVisualKeepLight = false;
+  let handHintTimerId = null;
+
   /* --------------------------------------------------------------------------
    * 2. МАТЕМАТИКА И 1-В-1 РЕНДЕР ПРОПОВ
    * ------------------------------------------------------------------------ */
@@ -655,6 +659,19 @@
         padding: 8px 6px;
         font-size: 11.5px;
         white-space: nowrap;
+      }
+
+      @keyframes handsWarmHintGlow {
+        0%, 100% {
+          filter: drop-shadow(0 0 8px rgba(235, 172, 82, 0.42)) drop-shadow(0 0 18px rgba(210, 120, 38, 0.22));
+        }
+        50% {
+          filter: drop-shadow(0 0 14px rgba(235, 172, 82, 0.72)) drop-shadow(0 0 28px rgba(210, 120, 38, 0.38));
+        }
+      }
+
+      #hands-primary-wrap.warm-hint-glow {
+        animation: handsWarmHintGlow 1.2s ease-in-out infinite;
       }
     `;
     document.head.appendChild(style);
@@ -2328,6 +2345,37 @@
       return;
     }
 
+    // 1.8) Режим «скрыть спрайт руки, но оставить живой свет» (прозрачный рюкзак поверх игры)
+    if (hideVisualKeepLight) {
+      overlayLayerEl.style.display = "none";
+      igniterPerspEl.style.display = "none";
+      if (state.mode === "match") {
+        const m = getMatchCalib();
+        lightState.x1280 = 640;
+        lightState.y1280 = 405;
+        lightState.radius640 = m.light.radius;
+        lightState.igniteScale = 1;
+        lightState.active = true;
+      } else if (state.mode === "candle") {
+        const c = getCandleCalib();
+        lightState.x1280 = 640;
+        lightState.y1280 = 405;
+        lightState.radius640 = c.light.radius;
+        lightState.igniteScale = 1;
+        lightState.active = true;
+      } else if (state.mode === "kerosene") {
+        lightState.x1280 = 640 + state.smoothTorchX;
+        lightState.y1280 = 360 + state.smoothTorchY;
+        lightState.radius640 = KEROSENE_RADIUS_640;
+        lightState.igniteScale = 1;
+        lightState.active = true;
+      } else {
+        lightState.active = false;
+        lightState.igniteScale = 1;
+      }
+      return;
+    }
+
     // 2) Керосиновая лампа / выключено / скрыто
     if (!state.visible || (state.mode !== "match" && state.mode !== "candle")) {
       overlayLayerEl.style.display = "none";
@@ -2834,6 +2882,56 @@
     }
   }
 
+  function clearHandHint() {
+    if (handHintTimerId !== null) {
+      clearTimeout(handHintTimerId);
+      handHintTimerId = null;
+    }
+    if (primaryWrapEl) {
+      primaryWrapEl.classList.remove("warm-hint-glow");
+    }
+  }
+
+  function pulseHandHint(durationMs = 3200) {
+    if (!isInitialized) init();
+    clearHandHint();
+    if (!primaryWrapEl) return;
+    primaryWrapEl.classList.add("warm-hint-glow");
+    const ms = Math.max(200, Number(durationMs) || 3200);
+    handHintTimerId = setTimeout(() => {
+      handHintTimerId = null;
+      if (primaryWrapEl) {
+        primaryWrapEl.classList.remove("warm-hint-glow");
+      }
+    }, ms);
+  }
+
+  function setVisualHiddenKeepLight(flag) {
+    if (!isInitialized) init();
+    const next = Boolean(flag);
+    hideVisualKeepLight = next;
+    const now = performance.now();
+    if (hideVisualKeepLight) {
+      if (overlayLayerEl) overlayLayerEl.style.display = "none";
+      if (igniterPerspEl) igniterPerspEl.style.display = "none";
+      renderCurrentFrame(now);
+      if (typeof state.onLightingUpdate === "function") {
+        try { state.onLightingUpdate(now); } catch (_) {}
+      }
+    } else {
+      renderCurrentFrame(now);
+      if (typeof state.onLightingUpdate === "function") {
+        try { state.onLightingUpdate(now); } catch (_) {}
+      }
+      if (needsRafLoop()) {
+        startRafLoop();
+      } else if (state.visible && (state.mode === "match" || state.mode === "candle")) {
+        ensureIdleFallbackInterval();
+      }
+    }
+    return hideVisualKeepLight;
+  }
+
   function setVisible(visible) {
     if (!isInitialized) init();
     state.visible = Boolean(visible);
@@ -2975,6 +3073,8 @@
   function reset() {
     stopKnock();
     hideWatch(true);
+    clearHandHint();
+    hideVisualKeepLight = false;
     currentOutfit = "robe";
     manualWatchMinutes = null;
     activeAnim = null;
@@ -3156,6 +3256,9 @@
     isAnimating: () => Boolean(activeAnim),
     isExtinguishing: () => Boolean(activeAnim && activeAnim.type === "matchExtinguish"),
     setVisible,
+    setVisualHiddenKeepLight,
+    pulseHandHint,
+    clearHandHint,
     syncFrame,
     renderFrame: syncFrame,
     triggerMatchIgnite,

@@ -302,13 +302,30 @@
       }
 
       /* Совместимость с карточками выбора у двери / глазка */
-      body.sd-side-right #neighbor-choice-overlay {
-        padding-right: 446px;
-        padding-left: 24px;
+      #neighbor-choice-overlay {
+        padding-bottom: 24px !important;
+        padding-top: 20px !important;
+        flex-wrap: nowrap !important;
+        align-items: flex-end !important;
+        justify-content: center !important;
+        transition: padding 0.25s ease;
       }
-      body.sd-side-left #neighbor-choice-overlay {
-        padding-left: 446px;
-        padding-right: 24px;
+      body.sd-side-right #neighbor-choice-overlay {
+        padding-right: 432px !important;
+        padding-left: 24px !important;
+      }
+      body.sd-side-left #neighbor-choice-overlay,
+      body.dialog-side-left #neighbor-choice-overlay {
+        padding-left: 432px !important;
+        padding-right: 24px !important;
+      }
+      /* Когда диалоговая панель скрыта — центрируем карточки по всему экрану */
+      body.sd-panel-collapsed #neighbor-choice-overlay {
+        padding-left: 24px !important;
+        padding-right: 24px !important;
+      }
+      #stage-16x9:has(#scene-back-btn.visible) #neighbor-choice-overlay {
+        padding-bottom: 76px !important;
       }
 
       /* Боковой чёрный диалоговый блок в стиле Static Dread */
@@ -326,7 +343,8 @@
         right: 42px;
         left: auto;
       }
-      body.sd-side-left #sd-dialog-panel {
+      body.sd-side-left #sd-dialog-panel,
+      body.dialog-side-left #sd-dialog-panel {
         left: 42px;
         right: auto;
       }
@@ -340,7 +358,8 @@
       body.sd-side-right #sd-dialog-panel.sd-hidden {
         transform: translate3d(440px, 0, 0);
       }
-      body.sd-side-left #sd-dialog-panel.sd-hidden {
+      body.sd-side-left #sd-dialog-panel.sd-hidden,
+      body.dialog-side-left #sd-dialog-panel.sd-hidden {
         transform: translate3d(-440px, 0, 0);
       }
 
@@ -654,7 +673,8 @@
         border-right: none;
         border-radius: 6px 0 0 6px;
       }
-      body.sd-side-left #sd-reopen-tab {
+      body.sd-side-left #sd-reopen-tab,
+      body.dialog-side-left #sd-reopen-tab {
         left: 0;
         right: auto;
         border-left: none;
@@ -1105,6 +1125,7 @@
    * 6. УПРАВЛЕНИЕ ЭФФЕКТИВНОЙ СТОРОНОЙ ПАНЕЛИ
    * ------------------------------------------------------------------------ */
   let cameraForcedSide = null;
+  let tempForcedSide = null;
   let reopenTabEl = null;
 
   function getBaseSideWithCabinetGuard() {
@@ -1114,6 +1135,12 @@
 
   function getEffectiveSide() {
     if (isCabinetSceneActive()) return "right";
+    if (tempForcedSide === "left" || tempForcedSide === "right") {
+      return tempForcedSide;
+    }
+    if (document.body.classList.contains("dialog-side-left")) {
+      return "left";
+    }
     if (cameraForcedSide === "left" || cameraForcedSide === "right") {
       return cameraForcedSide;
     }
@@ -1596,6 +1623,7 @@
     if (!isGameVisible) {
       panelEl.classList.add("sd-hidden");
       reopenTabEl.classList.remove("visible");
+      document.body.classList.toggle("sd-panel-collapsed", true);
       updateAnimPausedState();
       return;
     }
@@ -1607,6 +1635,7 @@
       panelEl.classList.add("sd-hidden");
       if (lastShownRawText) reopenTabEl.classList.add("visible");
     }
+    document.body.classList.toggle("sd-panel-collapsed", !visible || !isGameVisible);
     updateAnimPausedState();
   }
 
@@ -1615,6 +1644,10 @@
     splitTextIntoPages,
     getEffectiveSide,
     applyEffectiveSideToDom,
+    setTempSide(sideOrNull) {
+      tempForcedSide = (sideOrNull === "left" || sideOrNull === "right") ? sideOrNull : null;
+      applyEffectiveSideToDom();
+    },
     stopTyping,
     skipTyping() {
       if (isTyping) finishTypingCurrentPage();
@@ -1632,6 +1665,7 @@
       updateActionButtonContent(false);
       if (panelEl) panelEl.classList.add("sd-hidden");
       if (reopenTabEl) reopenTabEl.classList.remove("visible");
+      document.body.classList.toggle("sd-panel-collapsed", true);
       updateAnimPausedState();
     },
     show(text, opts = {}) {
@@ -2106,6 +2140,20 @@
         attributes: true,
         attributeFilter: ["style"]
       });
+    });
+
+    // 3.5. Наблюдение за внешним переключением body.dialog-side-left (например, из peephole_factions.js)
+    let lastBodyDialogSideLeft = document.body.classList.contains("dialog-side-left");
+    const bodySideObserver = new MutationObserver(() => {
+      const hasLeft = document.body.classList.contains("dialog-side-left");
+      if (hasLeft !== lastBodyDialogSideLeft) {
+        lastBodyDialogSideLeft = hasLeft;
+        applyEffectiveSideToDom();
+      }
+    });
+    bodySideObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"]
     });
 
     // 4. Надёжный true-capture перехват клика по «Настройки» на родителе #main-menu

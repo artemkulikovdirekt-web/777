@@ -299,6 +299,9 @@
     if (typeof document !== "undefined" && document.body) {
       document.body.classList.toggle("dialog-side-left", Boolean(enabled));
     }
+    if (window.DialogUI && typeof window.DialogUI.setTempSide === "function") {
+      window.DialogUI.setTempSide(enabled ? "left" : null);
+    }
   }
 
   function playLowThumpAudio() {
@@ -333,12 +336,6 @@
     const style = document.createElement("style");
     style.id = "peephole-factions-styles";
     style.textContent = `
-      /* Панель диалога СЛЕВА при визите патруля ГО в глазке */
-      body.dialog-side-left #sd-dialog-panel {
-        left: 18px !important;
-        right: auto !important;
-      }
-
       /* Резкий рывок камеры при нападении мародёра (0 новых видеоассетов) */
       #stage-16x9.killer-lunge #npc-layer,
       #stage-16x9.killer-lunge .scene-slot.current,
@@ -517,6 +514,13 @@
     return cnt;
   }
 
+  function preloadPatrol() {
+    if (window.MonsterRigPlayer && typeof window.MonsterRigPlayer.preload === "function") {
+      return window.MonsterRigPlayer.preload({ sceneId: "slot_1796800517022", context: "hallway" }).catch(() => {});
+    }
+    return Promise.resolve();
+  }
+
   async function startPatrolPeephole() {
     injectStyles();
     if (window.HandsModule && typeof window.HandsModule.hideWatch === "function") {
@@ -532,10 +536,28 @@
     callBridge("stopDoorKnockLoop");
     callBridge("pauseLightForView");
 
+    const preloadPromise = preloadPatrol();
+
     if (st.currentScene !== "ev_peephole_lit_2") {
       await callBridge("crossfadeToScene", "ev_peephole_lit_1", false);
-      await new Promise((r) => setTimeout(r, 220));
+      await Promise.all([new Promise((r) => setTimeout(r, 220)), preloadPromise]);
       await callBridge("crossfadeToScene", "ev_peephole_lit_2", false);
+      await callBridge("showNpcForContext", {
+        player: "monster",
+        sceneId: "slot_1796800517022",
+        rigContext: "hallway",
+        emotion: "neutral",
+        speechMode: "talk"
+      });
+    } else {
+      await preloadPromise;
+      await callBridge("showNpcForContext", {
+        player: "monster",
+        sceneId: "slot_1796800517022",
+        rigContext: "hallway",
+        emotion: "neutral",
+        speechMode: "talk"
+      });
     }
 
     callBridge("setEventText", TEXTS.patrol.step1, {
@@ -543,14 +565,6 @@
       speakerKind: "npc"
     });
     callBridge("renderUI", true);
-
-    await callBridge("showNpcForContext", {
-      player: "monster",
-      sceneId: "slot_1796800517022",
-      rigContext: "hallway",
-      emotion: "neutral",
-      speechMode: "talk"
-    });
     callBridge("playGasMasksVoice");
   }
 
@@ -574,16 +588,24 @@
     callBridge("playSnd1", "ВХОДНАЯ ДВЕРЬ", 0.92);
     callBridge("playDoorCreakSound");
 
+    const seized = confiscatePlayerLeaflets();
+    grantPatrolPills(5);
+    const patrolEmotion = (isBreach || patrolState.refusedOnce || seized > 0) ? "angry" : "neutral";
+
     st.logicalRoom = "entrance";
     st.isWalking = true;
     try {
       await callBridge("crossfadeToScene", "entrance", false);
+      await callBridge("showNpcForContext", {
+        player: "monster",
+        sceneId: "slot_1796800517022",
+        rigContext: "apartment",
+        emotion: patrolEmotion,
+        speechMode: "talk"
+      });
     } finally {
       st.isWalking = false;
     }
-
-    const seized = confiscatePlayerLeaflets();
-    grantPatrolPills(5);
 
     let msg = TEXTS.patrol.enterCalm;
     if (isBreach) {
@@ -599,14 +621,6 @@
       speakerKind: "npc"
     });
     callBridge("renderUI", true);
-
-    await callBridge("showNpcForContext", {
-      player: "monster",
-      sceneId: "slot_1796800517022",
-      rigContext: "apartment",
-      emotion: (isBreach || patrolState.refusedOnce || seized > 0) ? "angry" : "neutral",
-      speechMode: "talk"
-    });
     callBridge("playGasMasksVoice");
   }
 
@@ -763,6 +777,9 @@
   function triggerGuestVisit(guestIdOrAuto) {
     const chosen = pickNextGuest(guestIdOrAuto);
     if (!chosen) return false;
+    if (window.NpcRigPlayer && typeof window.NpcRigPlayer.preload === "function") {
+      window.NpcRigPlayer.preload({ npcId: chosen.slotId, context: "peephole" }).catch(() => {});
+    }
     guestState.pendingGuest = chosen;
 
     if (!isPlayerOutside() && !isHostBusyForEvent()) {
@@ -823,11 +840,29 @@
     callBridge("stopDoorKnockLoop");
     callBridge("pauseLightForView");
 
+    const preloadPromise = (window.NpcRigPlayer && typeof window.NpcRigPlayer.preload === "function")
+      ? window.NpcRigPlayer.preload({ npcId: guest.slotId, context: "peephole" }).catch(() => {})
+      : Promise.resolve();
+
     const st = getHostState();
     if (st.currentScene !== "ev_peephole_lit_2") {
       await callBridge("crossfadeToScene", "ev_peephole_lit_1", false);
-      await new Promise((r) => setTimeout(r, 220));
+      await Promise.all([new Promise((r) => setTimeout(r, 220)), preloadPromise]);
       await callBridge("crossfadeToScene", "ev_peephole_lit_2", false);
+      await callBridge("showNpcForContext", {
+        type: "peephole",
+        npcId: guest.slotId,
+        emotion: "neutral",
+        speechMode: "talk"
+      });
+    } else {
+      await preloadPromise;
+      await callBridge("showNpcForContext", {
+        type: "peephole",
+        npcId: guest.slotId,
+        emotion: "neutral",
+        speechMode: "talk"
+      });
     }
 
     callBridge("setEventText", guest.greetText, {
@@ -835,13 +870,6 @@
       speakerKind: "npc"
     });
     callBridge("renderUI", true);
-
-    await callBridge("showNpcForContext", {
-      type: "peephole",
-      npcId: guest.slotId,
-      emotion: "neutral",
-      speechMode: "talk"
-    });
     callBridge("playDoorNpcVoice", Boolean(guest.isFemale), "neutral");
     return true;
   }
@@ -1502,6 +1530,7 @@
     reset,
     isActivePeepholeEvent,
     getCenterCards,
+    preloadPatrol,
     startPatrolPeephole,
     startGuestPeephole,
     triggerGuestVisit,

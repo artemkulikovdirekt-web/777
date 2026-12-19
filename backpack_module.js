@@ -524,7 +524,7 @@
         "minZ": -2.6,
         "maxZ": 1.6,
         "floorY": 0,
-        "wallHeight": 3.7,
+        "wallHeight": 5.5,
         "dividerEnabled": true,
         "dividerX": 1.15,
         "dividerThickness": 0.1,
@@ -710,8 +710,8 @@
         ]
       ],
       "maskStrokes": [],
-      "useMaskWalls": false,
-      "maskWallInsetPx": -35,
+      "useMaskWalls": true,
+      "maskWallInsetPx": 0,
       "useBackFloorWall": false,
       "camera": {
         "fov": 51.5,
@@ -726,7 +726,7 @@
         "minZ": -0.6,
         "maxZ": 1.35,
         "floorY": 0,
-        "wallHeight": 3.4,
+        "wallHeight": 4.5,
         "dividerEnabled": false,
         "dividerX": 0,
         "dividerThickness": 0.2,
@@ -900,8 +900,8 @@
         ]
       ],
       "maskStrokes": [],
-      "useMaskWalls": false,
-      "maskWallInsetPx": -60,
+      "useMaskWalls": true,
+      "maskWallInsetPx": 0,
       "useBackFloorWall": false,
       "camera": {
         "fov": 54.5,
@@ -916,7 +916,7 @@
         "minZ": -1.7,
         "maxZ": 3.8,
         "floorY": 0,
-        "wallHeight": 4.5,
+        "wallHeight": 8.2,
         "dividerEnabled": false,
         "dividerX": -2.5,
         "dividerThickness": 0.2,
@@ -1102,8 +1102,8 @@
         ]
       ],
       "maskStrokes": [],
-      "useMaskWalls": false,
-      "maskWallInsetPx": -60,
+      "useMaskWalls": true,
+      "maskWallInsetPx": 0,
       "useBackFloorWall": false,
       "camera": {
         "fov": 74.5,
@@ -1118,7 +1118,7 @@
         "minZ": -0.3,
         "maxZ": 2.15,
         "floorY": 0,
-        "wallHeight": 5.4,
+        "wallHeight": 7.2,
         "dividerEnabled": false,
         "dividerX": 1.1,
         "dividerThickness": 0.26,
@@ -1219,7 +1219,7 @@
       "crossfadeStart": 0.38,
       "crossfadeEnd": 0.72,
       "topStartScale": 0.92,
-      "joltImpulse": 2.4
+      "joltImpulse": 0.55
     },
     "closeBack": {
       "preset": "exact_reverse",
@@ -1242,7 +1242,7 @@
     },
     "itemScales": {
       "stew": 1.97,
-      "potato": 1.73,
+      "potato": 1.38,
       "sweets": 1.43,
       "coffee": 1,
       "candle": 1.35,
@@ -1256,7 +1256,8 @@
       "pills": 1,
       "notebook": 4.49,
       "note": 1,
-      "dice_box": 4.49
+      "dice_box": 5.25,
+      "tape": 1.35
     }
   }
 };
@@ -1298,6 +1299,7 @@
     candle_50:   { name: "Восковая свеча",     shape: "capsule", r: 0.168, halfLen: 0.35, mass: 0.34, scaleKey: "candle", comp: "right", sound: "wax" },
     candle_25:   { name: "Огарок свечи",       shape: "capsule", r: 0.175, halfLen: 0.19, mass: 0.24, scaleKey: "candle", comp: "right", sound: "wax" },
     kerosene:    { name: "Керосин 0.5 л",      shape: "cyl",     r: 0.41, h: 1.60,  mass: 3.6,  scaleKey: "kerosene",    comp: "right", sound: "glass" },
+    tape:        { name: "Малярный скотч",     shape: "cyl",     r: 0.44, h: 0.30,  mass: 0.65, scaleKey: "tape",        comp: "right", sound: "potato" },
     bandage:     { name: "Бинт стерильный",    shape: "capsule", r: 0.23, halfLen: 0.54, mass: 0.8,  scaleKey: "bandage", comp: "any",  sound: "potato" },
     alcohol:     { name: "Спирт 70%",          shape: "cyl",     r: 0.30, h: 1.24,  mass: 2.2,  scaleKey: "alcohol",     comp: "any",   sound: "glass" },
     admin_pills: { name: "Таблетки ГО",        shape: "box",     hx: 0.42, hy: 0.06, hz: 0.24, mass: 0.35, scaleKey: "admin_pills", comp: "any", sound: "wax" },
@@ -1313,9 +1315,9 @@
   const ASSET_PATHS = {
     closed:        "рюкзак/closed.png",
     handSheet:     "рюкзак/hands.png",
-    leftHand:      "рюкзак/left_hand.png",
     trim1:         "рюкзак/trim1.png",
     trim2:         "рюкзак/trim2.png",
+    trim3:         "рюкзак/trim3.jpg",
     medkitClosed:  "рюкзак/medkit_closed.png",
     medkitOpen:    "рюкзак/medkit_open.png",
     diceBoxClosed: "рюкзак/dice_box_closed.png",
@@ -1338,6 +1340,10 @@
   let mounted = false;
   let stylesInjected = false;
   let assetsStarted = false;
+  let corePreloadPromise = null;
+  let bagTurnedActive = false;
+  let pocketNeedsRender = true;
+  let mkNeedsRender = true;
   let isOpenFlag = false;
   let isClosingFlag = false;
   let pausedForExternalModal = false;
@@ -1539,17 +1545,6 @@
       g.fillStyle = "rgba(255,255,255,0.55)"; g.font = "bold 14px sans-serif"; g.textAlign = "center";
       g.fillText("GRAB", 10, 180);
       g.restore();
-      return c;
-    }
-
-    function buildPlaceholderLeftHand() {
-      const c = makeCanvas(360, 420);
-      const g = c.getContext("2d");
-      g.clearRect(0, 0, 360, 420);
-      g.fillStyle = "#cfa98c"; g.strokeStyle = "#14100d"; g.lineWidth = 5;
-      g.beginPath(); g.roundRect(78, 130, 204, 255, 42); g.fill(); g.stroke();
-      g.fillStyle = "#2b211a"; g.font = "bold 16px Georgia, serif"; g.textAlign = "center";
-      g.fillText("ЛЕВАЯ РУКА", 180, 265);
       return c;
     }
 
@@ -1844,8 +1839,8 @@
   /* ==================== ASSET STATE (ONE-TIME BFS & MASK CACHE) ==================== */
   const assetState = {
     raw: {
-      closed: null, handSheet: null, leftHand: null,
-      trim1: null, trim2: null,
+      closed: null, handSheet: null,
+      trim1: null, trim2: null, trim3: null,
       medkitClosed: null, medkitOpen: null,
       notebookCover: null, notebookSpread: null,
       diceBoxClosed: null, diceBoxOpen: null, adminPillsTex: null
@@ -1853,8 +1848,7 @@
     closedUrl: "", closedAspect: 640 / 720,
     handOpenUrl: "", handOpenAspect: 380 / 420,
     handGrabUrl: "", handGrabAspect: 380 / 420,
-    leftHandUrl: "", leftHandAspect: 360 / 420,
-    trim1Source: null, trim2Source: null,
+    trim1Source: null, trim2Source: null, trim3Source: null,
     containerUrls: {
       medkitClosed: "", medkitOpen: "",
       notebookCover: "", notebookSpread: "",
@@ -1873,6 +1867,53 @@
       extractedContoursCache: []
     };
   });
+
+  const MAX_BFS_SIDE = 900;
+
+  function delay(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function downscaleToCanvas(src, maxSide = MAX_BFS_SIDE) {
+    const sw = src.naturalWidth || src.width || 1;
+    const sh = src.naturalHeight || src.height || 1;
+    const scale = Math.min(1, maxSide / Math.max(sw, sh));
+    const dw = Math.max(1, Math.round(sw * scale));
+    const dh = Math.max(1, Math.round(sh * scale));
+    const c = makeCanvas(dw, dh);
+    c.getContext("2d").drawImage(src, 0, 0, sw, sh, 0, 0, dw, dh);
+    return { canvas: c, aspect: sw / sh };
+  }
+
+  function revokeBlobUrl(url) {
+    if (url && typeof url === "string" && url.startsWith("blob:")) {
+      try { URL.revokeObjectURL(url); } catch (_) {}
+    }
+  }
+
+  function canvasToBlobUrl(canvas, prevUrl, fallbackSrc) {
+    return new Promise((resolve) => {
+      try {
+        if (typeof canvas.toBlob === "function") {
+          canvas.toBlob((blob) => {
+            if (blob) {
+              const url = URL.createObjectURL(blob);
+              if (prevUrl && prevUrl !== url) revokeBlobUrl(prevUrl);
+              resolve(url);
+            } else {
+              resolve(fallbackSrc || "");
+            }
+          }, "image/png");
+          return;
+        }
+      } catch (_) {}
+      try {
+        resolve(canvas.toDataURL("image/png"));
+      } catch (_) {
+        resolve(fallbackSrc || "");
+      }
+    });
+  }
 
   function safeCanvasToDataUrl(canvas, fallbackSrc) {
     try {
@@ -1899,84 +1940,71 @@
     }, ms);
   }
 
-  function rebuildClosedBagSprite() {
-    const src = assetState.raw.closed || buildPlaceholderBag(null);
-    const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
-    const c = makeCanvas(sw, sh);
-    c.getContext("2d").drawImage(src, 0, 0);
+  async function rebuildClosedBagSprite() {
+    const src = assetState.raw.closed;
+    if (!src) return;
+    const { canvas: c, aspect } = downscaleToCanvas(src, MAX_BFS_SIDE);
     processSpriteWhiteKeyBFS(c, cfg.assets.whiteTolerance);
-    assetState.closedAspect = sw / sh;
-    assetState.closedUrl = safeCanvasToDataUrl(c, src.src || "");
-    if (dom && dom.bagClosedImg && !dom.bagClosedImg.dataset.showingTurned) {
+    assetState.closedAspect = aspect;
+    assetState.closedUrl = await canvasToBlobUrl(c, assetState.closedUrl, src.src || "");
+    if (dom && dom.bagClosedImg) {
       dom.bagClosedImg.src = assetState.closedUrl;
       applyNormalizedImgDimensions(dom.bagClosedImg, BAG_BASE_H, assetState.closedAspect);
     }
   }
 
-  function rebuildPocketOpenFlap(pid) {
+  async function rebuildPocketOpenFlap(pid) {
     const ps = assetState.pockets[pid];
     const src = ps.raw.openFlap || buildPlaceholderBag(pid);
-    const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
-    const c = makeCanvas(sw, sh);
-    c.getContext("2d").drawImage(src, 0, 0);
+    const { canvas: c, aspect } = downscaleToCanvas(src, MAX_BFS_SIDE);
     processSpriteWhiteKeyBFS(c, cfg.assets.whiteTolerance);
-    ps.openFlapAspect = sw / sh;
-    ps.openFlapUrl = safeCanvasToDataUrl(c, src.src || "");
+    ps.openFlapAspect = aspect;
+    ps.openFlapUrl = await canvasToBlobUrl(c, ps.openFlapUrl, src.src || "");
     if (pid === appState.activePocket && dom && dom.bagOpenFlapImg) {
       dom.bagOpenFlapImg.src = ps.openFlapUrl;
       applyNormalizedImgDimensions(dom.bagOpenFlapImg, BAG_BASE_H, ps.openFlapAspect);
     }
   }
 
-  function rebuildPocketTurnedClosed(pid) {
+  async function rebuildPocketTurnedClosed(pid) {
     const ps = assetState.pockets[pid];
     if (!ps.raw.turnedClosed) {
+      revokeBlobUrl(ps.turnedClosedUrl);
       ps.turnedClosedUrl = "";
       ps.turnedClosedAspect = assetState.closedAspect;
       return;
     }
     const src = ps.raw.turnedClosed;
-    const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
-    const c = makeCanvas(sw, sh);
-    c.getContext("2d").drawImage(src, 0, 0);
+    const { canvas: c, aspect } = downscaleToCanvas(src, MAX_BFS_SIDE);
     processSpriteWhiteKeyBFS(c, cfg.assets.whiteTolerance);
-    ps.turnedClosedAspect = sw / sh;
-    ps.turnedClosedUrl = safeCanvasToDataUrl(c, src.src || "");
-  }
-
-  function rebuildCroppedHandSprites() {
-    const src = assetState.raw.handSheet || buildPlaceholderHandSheet();
-    const openC = cropSourceToCanvas(src, (cfg.assets.crops && cfg.assets.crops.handHover) || [0, 0, 50, 100]);
-    processSpriteWhiteKeyBFS(openC, cfg.assets.whiteTolerance);
-    assetState.handOpenAspect = openC.width / openC.height;
-    assetState.handOpenUrl = safeCanvasToDataUrl(openC, src.src || "");
-
-    const grabC = cropSourceToCanvas(src, (cfg.assets.crops && cfg.assets.crops.handGrab) || [50, 0, 100, 100]);
-    processSpriteWhiteKeyBFS(grabC, cfg.assets.whiteTolerance);
-    assetState.handGrabAspect = grabC.width / grabC.height;
-    assetState.handGrabUrl = safeCanvasToDataUrl(grabC, src.src || "");
-
-    const lhSrc = assetState.raw.leftHand || buildPlaceholderLeftHand();
-    const lhW = lhSrc.naturalWidth || lhSrc.width, lhH = lhSrc.naturalHeight || lhSrc.height;
-    const lhC = makeCanvas(lhW, lhH);
-    lhC.getContext("2d").drawImage(lhSrc, 0, 0);
-    processSpriteWhiteKeyBFS(lhC, cfg.assets.whiteTolerance);
-    assetState.leftHandAspect = lhW / lhH;
-    assetState.leftHandUrl = safeCanvasToDataUrl(lhC, lhSrc.src || "");
-
-    if (dom && dom.leftHandImg) {
-      dom.leftHandImg.src = assetState.leftHandUrl;
-      applyNormalizedImgDimensions(dom.leftHandImg, HAND_BASE_H, assetState.leftHandAspect);
+    ps.turnedClosedAspect = aspect;
+    ps.turnedClosedUrl = await canvasToBlobUrl(c, ps.turnedClosedUrl, src.src || "");
+    if (dom && dom.bagTurnedImg && pid === "dice") {
+      dom.bagTurnedImg.src = ps.turnedClosedUrl;
+      applyNormalizedImgDimensions(dom.bagTurnedImg, BAG_BASE_H, ps.turnedClosedAspect);
     }
   }
 
-  function rebuildContainerAssetUrl(key) {
+  async function rebuildCroppedHandSprites() {
+    const src = assetState.raw.handSheet || buildPlaceholderHandSheet();
+    const rawOpen = cropSourceToCanvas(src, (cfg.assets.crops && cfg.assets.crops.handHover) || [0, 0, 50, 100]);
+    const { canvas: openC, aspect: openAsp } = downscaleToCanvas(rawOpen, MAX_BFS_SIDE);
+    processSpriteWhiteKeyBFS(openC, cfg.assets.whiteTolerance);
+    assetState.handOpenAspect = openAsp;
+    assetState.handOpenUrl = await canvasToBlobUrl(openC, assetState.handOpenUrl, src.src || "");
+
+    const rawGrab = cropSourceToCanvas(src, (cfg.assets.crops && cfg.assets.crops.handGrab) || [50, 0, 100, 100]);
+    const { canvas: grabC, aspect: grabAsp } = downscaleToCanvas(rawGrab, MAX_BFS_SIDE);
+    processSpriteWhiteKeyBFS(grabC, cfg.assets.whiteTolerance);
+    assetState.handGrabAspect = grabAsp;
+    assetState.handGrabUrl = await canvasToBlobUrl(grabC, assetState.handGrabUrl, src.src || "");
+  }
+
+  async function rebuildContainerAssetUrl(key) {
     const src = assetState.raw[key] || buildPlaceholderContainer(key);
-    const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
-    const c = makeCanvas(sw, sh);
-    c.getContext("2d").drawImage(src, 0, 0);
+    const { canvas: c } = downscaleToCanvas(src, MAX_BFS_SIDE);
     processSpriteWhiteKeyBFS(c, cfg.assets.whiteTolerance);
-    assetState.containerUrls[key] = safeCanvasToDataUrl(c, src.src || "");
+    assetState.containerUrls[key] = await canvasToBlobUrl(c, assetState.containerUrls[key], src.src || "");
   }
 
   function applyContainerDomAssets() {
@@ -2042,20 +2070,9 @@
     octx.globalCompositeOperation = "source-over";
 
     ps.generatedMaskCanvas = outC;
-    // Extract contours from mask canvas; fall back to maskPolygons directly if file:// taints canvas
-    let contours = [];
-    if (typeof extractMaskContoursFromCanvas === "function") {
-      contours = extractMaskContoursFromCanvas(outC);
-    }
-    if (contours && contours.length > 0) {
-      ps.extractedContoursCache = contours.map((poly) =>
-        poly.map((pt) => ({ x: Math.round(pt.x), y: Math.round(pt.y) }))
-      );
-    } else {
-      ps.extractedContoursCache = polys.map((poly) =>
-        poly.map((pt) => ({ x: Math.round(pt.x), y: Math.round(pt.y) }))
-      );
-    }
+    ps.extractedContoursCache = polys.map((poly) =>
+      poly.map((pt) => ({ x: Math.round(pt.x), y: Math.round(pt.y) }))
+    );
     if (pid === appState.activePocket) applyActivePocketDomAssets();
   }
 
@@ -2081,9 +2098,7 @@
   function initPlaceholderAssets() {
     assetState.trim1Source = buildPlaceholderTrim1();
     assetState.trim2Source = buildPlaceholderTrim2();
-    rebuildClosedBagSprite();
-    rebuildCroppedHandSprites();
-    ["medkitClosed", "medkitOpen", "notebookCover", "notebookSpread", "diceBoxClosed", "diceBoxOpen"].forEach(rebuildContainerAssetUrl);
+    ["medkitClosed", "medkitOpen", "notebookCover", "notebookSpread", "diceBoxClosed", "diceBoxOpen"].forEach((k) => { rebuildContainerAssetUrl(k); });
 
     POCKET_ORDER.forEach((pid) => {
       const ps = assetState.pockets[pid];
@@ -2110,8 +2125,10 @@
     const m = String(url || "").match(/^(.*)\.([a-zA-Z0-9]+)$/);
     if (!m) return [url];
     const base = m[1];
-    const primaryExt = m[2].toLowerCase();
-    const order = [primaryExt, "png", "jpg", "jpeg", "webp"];
+    const isDiceBoxClosed = /dice_box_closed$/i.test(base);
+    const order = isDiceBoxClosed
+      ? ["png", "jpg", "jpeg", "webp"]
+      : ["jpg", "jpeg", "png", "webp"];
     const seen = new Set();
     const out = [];
     for (const ext of order) {
@@ -2138,43 +2155,61 @@
     return loadFirstAvailableImage(expandExtCandidates(url));
   }
 
+  function preloadCore() {
+    if (corePreloadPromise) return corePreloadPromise;
+    corePreloadPromise = Promise.all([
+      loadImageSmart(ASSET_PATHS.closed).then(async (img) => {
+        if (!img) return;
+        assetState.raw.closed = img;
+        await rebuildClosedBagSprite();
+      }).catch(() => {}),
+      loadImageSmart(ASSET_PATHS.handSheet).then(async (img) => {
+        if (!img) return;
+        assetState.raw.handSheet = img;
+        await rebuildCroppedHandSprites();
+      }).catch(() => {})
+    ]).then(() => true);
+    return corePreloadPromise;
+  }
+
   function loadAllAssetsOnce() {
     if (assetsStarted) return;
     assetsStarted = true;
 
+    preloadCore();
+
     const loadGlobal = (key, url) => {
-      loadImageSmart(url).then((img) => {
+      loadImageSmart(url).then(async (img) => {
         if (!img) return;
         assetState.raw[key] = img;
-        if (key === "closed") rebuildClosedBagSprite();
-        else if (key === "handSheet" || key === "leftHand") rebuildCroppedHandSprites();
-        else if (key === "trim1") {
+        if (key === "trim1") {
           assetState.trim1Source = img;
-          updateThreeSlotTexture("trim1", img);
+          updateThreeSlotTexture("trimSheet1", img);
         } else if (key === "trim2") {
           assetState.trim2Source = img;
-          updateThreeSlotTexture("trim2", img);
+          updateThreeSlotTexture("trimSheet2", img);
+        } else if (key === "trim3") {
+          assetState.trim3Source = img;
+          updateThreeSlotTexture("trimSheet3", img);
         } else if (["medkitClosed", "medkitOpen", "diceBoxClosed"].includes(key)) {
-          rebuildContainerAssetUrl(key);
+          await rebuildContainerAssetUrl(key);
           applyContainerDomAssets();
           updateThreeSlotTexture(key, img);
         }
       }).catch(() => { /* keep fallback placeholder */ });
     };
 
-    loadGlobal("closed", ASSET_PATHS.closed);
-    loadGlobal("handSheet", ASSET_PATHS.handSheet);
-    loadGlobal("leftHand", ASSET_PATHS.leftHand);
     loadGlobal("trim1", ASSET_PATHS.trim1);
     loadGlobal("trim2", ASSET_PATHS.trim2);
+    loadGlobal("trim3", ASSET_PATHS.trim3);
     loadGlobal("medkitClosed", ASSET_PATHS.medkitClosed);
     loadGlobal("medkitOpen", ASSET_PATHS.medkitOpen);
     loadGlobal("diceBoxClosed", ASSET_PATHS.diceBoxClosed);
 
-    loadFirstAvailableImage(ASSET_PATHS.notebookCoverCandidates).then((img) => {
+    loadFirstAvailableImage(ASSET_PATHS.notebookCoverCandidates).then(async (img) => {
       if (!img) return;
       assetState.raw.notebookCover = img;
-      rebuildContainerAssetUrl("notebookCover");
+      await rebuildContainerAssetUrl("notebookCover");
       applyContainerDomAssets();
       updateThreeSlotTexture("notebookCover", img);
     });
@@ -2252,45 +2287,56 @@
     if (!dom) return;
     const ps = assetState.pockets[pid];
     const hasTurned = Boolean(useTurned && ps && ps.turnedClosedUrl);
-    if (hasTurned) {
-      if (dom.bagClosedImg.dataset.showingTurned !== pid) {
-        dom.bagClosedImg.dataset.showingTurned = pid;
-        dom.bagClosedImg.src = ps.turnedClosedUrl;
-        applyNormalizedImgDimensions(dom.bagClosedImg, BAG_BASE_H, ps.turnedClosedAspect);
+    bagTurnedActive = hasTurned;
+    if (hasTurned && dom.bagTurnedImg) {
+      if (dom.bagTurnedImg.dataset.pid !== pid || dom.bagTurnedImg.src !== ps.turnedClosedUrl) {
+        dom.bagTurnedImg.dataset.pid = pid;
+        dom.bagTurnedImg.src = ps.turnedClosedUrl;
+        applyNormalizedImgDimensions(dom.bagTurnedImg, BAG_BASE_H, ps.turnedClosedAspect);
       }
-    } else {
-      if (dom.bagClosedImg.dataset.showingTurned) {
-        delete dom.bagClosedImg.dataset.showingTurned;
-        dom.bagClosedImg.src = assetState.closedUrl;
-        applyNormalizedImgDimensions(dom.bagClosedImg, BAG_BASE_H, assetState.closedAspect);
-      }
+    }
+    if (dom.bagClosedImg && assetState.closedUrl && dom.bagClosedImg.src !== assetState.closedUrl) {
+      dom.bagClosedImg.src = assetState.closedUrl;
+      applyNormalizedImgDimensions(dom.bagClosedImg, BAG_BASE_H, assetState.closedAspect);
     }
   }
 
   function applyBagPoseToDOM(pose, flapAlpha = 0) {
     if (!dom) return;
     dom.bagViewport.style.perspective = `${cfg.bag.perspective}px`;
-    const px = pose.pivotX ?? 50, py = pose.pivotY ?? 50;
+    const isTurned = bagTurnedActive && flapAlpha < 0.99;
+    const px = isTurned ? 50 : (pose.pivotX ?? 50);
+    const py = isTurned ? 12 : (pose.pivotY ?? 50);
     const w = 498, h = 560;
-    const left = pose.x - (w * px) / 100;
-    const top = pose.y - (h * py) / 100;
+    const basePx = pose.pivotX ?? 50, basePy = pose.pivotY ?? 50;
+    const left = pose.x - (w * basePx) / 100;
+    const top = pose.y - (h * basePy) / 100;
     const sx = (pose.scale ?? 1) * (pose.scaleX ?? 1) * (pose.flipX ? -1 : 1);
     const sy = (pose.scale ?? 1) * (pose.scaleY ?? 1);
+    const turnRotY = isTurned ? -10 : 0;
+    const turnRotZ = isTurned ? 2.5 : 0;
 
     dom.bagRig.style.transformOrigin = `${px}% ${py}%`;
     dom.bagRig.style.opacity = String(clamp01(pose.opacity ?? 1));
     dom.bagRig.style.transform =
       `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, ${(pose.z || 0).toFixed(1)}px) ` +
-      `rotateX(${(pose.rotX || 0).toFixed(2)}deg) rotateY(${(pose.rotY || 0).toFixed(2)}deg) rotateZ(${(pose.rotZ || 0).toFixed(2)}deg) ` +
+      `rotateX(${(pose.rotX || 0).toFixed(2)}deg) rotateY(${((pose.rotY || 0) + turnRotY).toFixed(2)}deg) rotateZ(${((pose.rotZ || 0) + turnRotZ).toFixed(2)}deg) ` +
       `scale3d(${sx.toFixed(4)}, ${sy.toFixed(4)}, 1)`;
 
     const fa = clamp01(flapAlpha);
-    dom.bagClosedImg.style.opacity = String(1 - fa);
+    if (bagTurnedActive && dom.bagTurnedImg) {
+      dom.bagClosedImg.style.opacity = "0";
+      dom.bagTurnedImg.style.opacity = String(1 - fa);
+    } else {
+      dom.bagClosedImg.style.opacity = String(1 - fa);
+      if (dom.bagTurnedImg) dom.bagTurnedImg.style.opacity = "0";
+    }
     dom.bagOpenFlapImg.style.opacity = String(fa);
 
     const pCfg = cfg.pockets[appState.activePocket];
     const fc = pCfg.openFlapOffset || pCfg.flapCorrection || { dx: 0, dy: 0, scale: 1, rotZ: 0 };
     dom.bagClosedImg.style.transform = "translate(-50%, -50%)";
+    if (dom.bagTurnedImg) dom.bagTurnedImg.style.transform = "translate(-50%, -50%)";
     dom.bagOpenFlapImg.style.transform =
       `translate(-50%, -50%) translate(${fc.dx}px, ${fc.dy}px) rotate(${fc.rotZ}deg) scale(${fc.scale})`;
   }
@@ -2322,35 +2368,26 @@
       `scale3d(${sx.toFixed(4)}, ${sy.toFixed(4)}, 1)`;
   }
 
-  function renderLeftHoldHand(cid = appState.activeContainer) {
-    if (!dom) return;
-    const p = cfg.containers[cid].leftHandPose;
-    const px = p.pivotX ?? 50, py = p.pivotY ?? 50;
-    const left = p.x - (360 * px) / 100;
-    const top = p.y - (420 * py) / 100;
-    const sx = (p.scale ?? 1) * (p.scaleX ?? 1) * (p.flipX ? -1 : 1);
-    const sy = (p.scale ?? 1) * (p.scaleY ?? 1);
-    dom.leftHandRig.style.transformOrigin = `${px}% ${py}%`;
-    dom.leftHandRig.style.opacity = String(clamp01(p.opacity ?? 1));
-    dom.leftHandRig.style.transform =
-      `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) ` +
-      `rotateZ(${(p.rotZ || 0).toFixed(2)}deg) scale3d(${sx.toFixed(4)}, ${sy.toFixed(4)}, 1)`;
-  }
-
   function setContainerLayerVisible(visible) {
     if (!dom) return;
-    dom.containerLayer.classList.toggle("visible-layer", Boolean(visible));
-    if (!visible) dom.containerLayer.style.opacity = "0";
+    const show = Boolean(visible);
+    dom.containerLayer.classList.toggle("visible-layer", show);
+    if (!show) dom.containerLayer.style.opacity = "0";
+    if (dom.containerBackBtn) dom.containerBackBtn.classList.toggle("visible", show && appState.phase === "container");
+    if (dom.containerHint) dom.containerHint.classList.toggle("visible", show && appState.phase === "container");
+    if (!show && dom.containerCloseLidBtn) dom.containerCloseLidBtn.classList.remove("visible");
   }
 
   function applyContainerLidVisual() {
     if (!dom) return;
     const cid = appState.activeContainer;
     const cCfg = cfg.containers[cid];
-    const axis = cCfg.hingeAxis || "Y";
-    const angle = appState.containerOpen ? cCfg.openAngle : 0;
+    const axis = cCfg.lidAxis === "rotateX" ? "X" : (cCfg.hingeAxis || "Y");
+    const hingeSide = cCfg.hingeSide || (axis === "X" ? "top" : "left");
+    const openAngle = cCfg.openAngle !== undefined ? cCfg.openAngle : (axis === "X" ? -145 : -135);
+    const angle = appState.containerOpen ? openAngle : 0;
     const originMap = { left: "0% 50%", right: "100% 50%", top: "50% 0%", bottom: "50% 100%" };
-    dom.containerLidPivot.style.transformOrigin = originMap[cCfg.hingeSide] || "0% 50%";
+    dom.containerLidPivot.style.transformOrigin = originMap[hingeSide] || "50% 0%";
     dom.containerLidPivot.style.transform = axis === "X" ? `rotateX(${angle}deg)` : `rotateY(${angle}deg)`;
     dom.containerLidBack.classList.toggle("axis-x", axis === "X");
     dom.containerLidPivot.style.opacity = appState.containerOpen ? "0" : "1";
@@ -2358,11 +2395,12 @@
     dom.containerOpenBase.style.opacity = appState.containerOpen ? "1" : "0";
     dom.containerOpenBase.style.pointerEvents = appState.containerOpen ? "auto" : "none";
     dom.containerOpenBase.style.transform = appState.containerOpen ? "scale(1)" : "scale(0.96)";
-    dom.containerCloseLidBtn.classList.toggle("visible", appState.containerOpen);
-    renderLeftHoldHand(cid);
+    dom.containerCloseLidBtn.classList.toggle("visible", appState.phase === "container" && appState.containerOpen);
     const showMk3d = (cid === "medkit" && appState.containerOpen);
     dom.medkitCanvas.style.display = showMk3d ? "block" : "none";
     if (showMk3d && appState.phase === "container") {
+      ensureMedkitRenderer();
+      mkNeedsRender = true;
       startMedkit3DLoop();
     } else {
       stopMedkit3DLoop();
@@ -2372,6 +2410,13 @@
   function setPhase(nextPhase) {
     appState.phase = nextPhase;
     if (!dom) return;
+    if (dom.visualLayer) {
+      if (nextPhase === "container") {
+        dom.visualLayer.style.zIndex = "34";
+      } else if (nextPhase === "hidden" || nextPhase === "closed" || nextPhase === "flap_open" || nextPhase === "open_top") {
+        dom.visualLayer.style.zIndex = "4";
+      }
+    }
     const isClosed = nextPhase === "closed";
     const isTop = nextPhase === "open_top";
     const isCont = nextPhase === "container";
@@ -2381,6 +2426,9 @@
     dom.topdownHud.classList.toggle("visible", isTop);
     dom.topdownLayer.classList.toggle("interactive", isTop);
     dom.containerLayer.classList.toggle("interactive", isCont);
+    if (dom.containerBackBtn) dom.containerBackBtn.classList.toggle("visible", isCont);
+    if (dom.containerHint) dom.containerHint.classList.toggle("visible", isCont);
+    if (dom.containerCloseLidBtn) dom.containerCloseLidBtn.classList.toggle("visible", isCont && appState.containerOpen);
     if (isCont) setContainerLayerVisible(true);
     else if (nextPhase !== "animating") setContainerLayerVisible(false);
 
@@ -2460,13 +2508,8 @@
       let pose;
 
       if (r.preset === "swing_from_shoulder") {
-        const e = easeOutCubic(t);
-        pose = lerpPose(from, to, e, {
-          dx: r.arcX * arcSin - arcSin * 140,
-          dy: r.arcY * arcSin - arcSin * 45,
-          dRotY: lerp(-26, 0, e),
-          dRotZ: Math.sin(t * Math.PI * 2.4) * (1 - t) * 12
-        });
+        const e = easeOutBack(t, 0.55);
+        pose = lerpPose(from, to, e);
       } else if (r.preset === "heavy_heft") {
         const e = easeOutBack(t, r.overshoot);
         pose = lerpPose(from, to, clamp01(t * 1.15), {
@@ -2700,7 +2743,7 @@
       } else if (d.preset === "fast_dive_dark_cut") {
         const e = easeOutQuart(Math.min(1, t * 1.25));
         bagP = lerpPose(A, B, e);
-        darkOp = Math.sin(clamp01((t - 0.35) / 0.45) * Math.PI) * (d.darkCutAlpha / 100);
+        darkOp = 0;
       } else {
         // set_down_jolt
         const e = easeOutBack(Math.min(1, t * 1.05), 0.85);
@@ -2787,6 +2830,9 @@
       const list = pocketBodies[cm.pocketId] || [];
       const body = list.find((b) => b.type === cm.itemType);
 
+      if (t > 0.01 && dom && dom.topdownMaskCanvas) {
+        dom.topdownMaskCanvas.style.opacity = String((1 - clamp01(t * 4.5)) * (cfg.assets.maskOpacity / 100));
+      }
       if (cCfg.extractPreset === "fly_to_camera") {
         if (body && camera && THREE) {
           const activeFly = t > 0.001 && t < 0.999;
@@ -2809,7 +2855,8 @@
           const origR = body.extractOrigRot || { x: body.mesh.quaternion.x, y: body.mesh.quaternion.y, z: body.mesh.quaternion.z, w: body.mesh.quaternion.w };
           const e = easeOutCubic(t);
           const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-          const tgt = camera.position.clone().addScaledVector(fwd, 2.2);
+          const flyDist = Math.max(6.2, getBodyScale(body) * 2.25);
+          const tgt = camera.position.clone().addScaledVector(fwd, flyDist);
           const nx = lerp(origP.x, tgt.x, e), ny = lerp(origP.y, tgt.y, e), nz = lerp(origP.z, tgt.z, e);
           const qStart = new THREE.Quaternion(origR.x, origR.y, origR.z, origR.w);
           const qEnd = new THREE.Quaternion();
@@ -2836,7 +2883,6 @@
         dom.containerStageBox.style.transform = `translateY(${lerp(260, 0, easeOutBack(opCont, 0.85)).toFixed(1)}px)`;
       }
       applyContainerDomAssets();
-      renderLeftHoldHand(cid);
     }
 
     function evaluateFullCycle(t, pid = appState.activePocket) {
@@ -2851,36 +2897,30 @@
     
 
   function stopIdleLoop() {
-    if (appState.idleRafId) {
-      cancelAnimationFrame(appState.idleRafId);
-      appState.idleRafId = null;
+    if (idleRafId) {
+      cancelAnimationFrame(idleRafId);
+      idleRafId = null;
     }
   }
 
   function startIdleLoop() {
-    if (appState.idleRafId) return;
+    if (idleRafId) return;
     function tick(now) {
-      if (!appState.isOpen) {
-        appState.idleRafId = null;
+      if (!isOpenFlag) {
+        idleRafId = null;
         return;
       }
-      if (appState.phase === "closed" && !appState.anim) {
-        if (appState.hoveredPocket) {
-          appState.handHoverAmount = Math.min(1, appState.handHoverAmount + 0.08);
-          evaluateHandEnter(appState.handHoverAmount, appState.hoveredPocket, true, now);
-        } else if (appState.handHoverAmount > 0.001) {
-          appState.handHoverAmount = Math.max(0, appState.handHoverAmount - 0.10);
-          if (appState.handHoverAmount <= 0.001) {
-            appState.handHoverAmount = 0;
-            applyHandPoseToDOM(null, false);
-          } else {
-            evaluateHandEnter(appState.handHoverAmount, appState.activePocket, false, now);
-          }
+      if (appState.phase === "closed" && !activeAnimCancel) {
+        const basePose = cfg.bag.poses.closed;
+        const breathY = Math.sin(now * 0.002) * 3.5;
+        applyBagPoseToDOM({ ...basePose, y: basePose.y + breathY }, 0);
+        if (appState.hoveredPocket && appState.handHoverAmount >= 0.99) {
+          evaluateHandEnter(1, appState.hoveredPocket, true, now);
         }
       }
-      appState.idleRafId = requestAnimationFrame(tick);
+      idleRafId = requestAnimationFrame(tick);
     }
-    appState.idleRafId = requestAnimationFrame(tick);
+    idleRafId = requestAnimationFrame(tick);
   }
 
   function clearHoverState() {
@@ -2915,11 +2955,17 @@
   }
 
   function stopAllAnimationsAndLoops() {
-    if (appState.anim) {
-      if (appState.anim.raf) cancelAnimationFrame(appState.anim.raf);
-      if (typeof appState.anim.resolve === "function") appState.anim.resolve(false);
-      appState.anim = null;
+    if (activeAnimCancel) {
+      const fn = activeAnimCancel;
+      activeAnimCancel = null;
+      fn();
     }
+    if (hoverRafId) {
+      cancelAnimationFrame(hoverRafId);
+      hoverRafId = null;
+    }
+    stopThreeLoop();
+    stopMedkit3DLoop();
   }
 
   function runTween(rawDurationMs, onFrame) {
@@ -2988,7 +3034,7 @@
     setPhase("animating");
     // Ensure 3D engine is ready before showing the pocket interior
     if (!threeReady && threeInitPromise) {
-      try { await threeInitPromise; } catch (e) {}
+      try { await Promise.race([threeInitPromise, delay(4000)]); } catch (e) {}
     }
     if (threeReady) {
       swapActivePocket3DScene(pid);
@@ -3017,6 +3063,7 @@
       applyContainerLidVisual();
       setContainerLayerVisible(false);
       dom.topdownLayer.style.opacity = "1";
+      applyActivePocketDomAssets();
       setPhase("open_top");
       return true;
     }
@@ -3079,6 +3126,7 @@
     if (cid === "notebook") {
       setContainerLayerVisible(false);
       dom.topdownLayer.style.opacity = "1";
+      applyActivePocketDomAssets();
       setPhase("open_top");
       stopThreeLoop();
       pausedForExternalModal = true;
@@ -3091,6 +3139,7 @@
     if (cid === "diceBox") {
       setContainerLayerVisible(false);
       dom.topdownLayer.style.opacity = "1";
+      applyActivePocketDomAssets();
       setPhase("open_top");
       stopThreeLoop();
       pausedForExternalModal = true;
@@ -3203,8 +3252,14 @@
       dot.style.top = `${dotPos.y}px`;
       dot.innerHTML = `<span class="ring"></span><span class="core"></span><span class="tooltip">${POCKET_META[pid].short}</span>`;
 
-      dot.addEventListener("pointerenter", () => onPocketHoverEnter(pid));
-      dot.addEventListener("pointerleave", () => onPocketHoverLeave(pid));
+      dot.addEventListener("pointerenter", (e) => {
+        if (e && e.pointerType === "touch") return;
+        onPocketHoverEnter(pid);
+      });
+      dot.addEventListener("pointerleave", (e) => {
+        if (e && e.pointerType === "touch") return;
+        onPocketHoverLeave(pid);
+      });
       dot.addEventListener("click", (e) => {
         e.stopPropagation();
         triggerPocketActivation(pid);
@@ -3220,12 +3275,12 @@
   let tmpAxis = null, tmpDeltaQ = null, tmpAxisX = null, tmpQTgt = null, tmpQCur = null, tmpQErr = null;
 
   const texStore = {
-    trim1: null, trim2: null, potatoColor: null, potatoBump: null,
+    trim1: null, trim2: null, trim3: null, potatoColor: null, potatoBump: null,
     candleColor: null, candleBump: null,
     medkitClosed: null, notebookCover: null, diceBoxClosed: null, adminPills: null
   };
   const mats = {
-    trim1: null, trim1Metal: null, trim2: null, glass: null,
+    trim1: null, trim1Metal: null, trim2: null, trim3: null, glass: null,
     potato: [], candle: null, candleBurnt: null, wick: null,
     darkRim: null, outline: null,
     medkitTop: null, medkitSide: null,
@@ -3436,6 +3491,15 @@
         mats.trim2.map = newTex; mats.trim2.needsUpdate = true;
         mats.glass.map = newTex; mats.glass.needsUpdate = true;
         if (oldT) oldT.dispose();
+      } else if (slotKey === "trimSheet3") {
+        if (!source) return;
+        const newTex = makeSafeTexture(source, true);
+        const oldT = texStore.trim3;
+        texStore.trim3 = newTex;
+        mats.trim3.map = newTex; mats.trim3.needsUpdate = true;
+        if (oldT) oldT.dispose();
+        pocketNeedsRender = true;
+        mkNeedsRender = true;
       } else if (slotKey === "candleTex") {
         rebuildCandleMaterials();
       } else if (slotKey === "medkitClosed") {
@@ -3483,6 +3547,18 @@
 
     function remapUVCell(geo, col, row, insetX = 0.015, insetY = 0.015) {
       remapUVSubRect(geo, col, row, insetX, 1 - insetX, insetY, 1 - insetY);
+    }
+
+    function remapBoxFaceUV(geo, faceIdx, col, row, insetX = 0.02, insetY = 0.02) {
+      const uv = geo.attributes.uv;
+      if (!uv) return;
+      const U0 = (col + insetX) / 3, U1 = (col + 1 - insetX) / 3;
+      const V_top = 1 - (row + insetY) / 3, V_bot = 1 - (row + 1 - insetY) / 3;
+      const start = faceIdx * 4;
+      for (let i = start; i < start + 4 && i < uv.count; i++) {
+        uv.setXY(i, lerp(U0, U1, uv.getX(i)), lerp(V_bot, V_top, uv.getY(i)));
+      }
+      uv.needsUpdate = true;
     }
 
     function remapUVMedLabel(geo, stripIdx) {
@@ -3785,29 +3861,49 @@
         addOutlineToMesh(m, cfg.pocket3d.visuals.outlineThickness);
         g.add(m);
       } else if (type === "admin_pills") {
+        // trim3: top (0,2) front, bottom & sides (1,1) back
         const baseGeo = new THREE.BoxGeometry(0.84, 0.08, 0.48);
-        const base = new THREE.Mesh(baseGeo, mats.adminPills);
+        remapBoxFaceUV(baseGeo, 2, 0, 2, 0.03, 0.03);
+        for (const fIdx of [0, 1, 3, 4, 5]) remapBoxFaceUV(baseGeo, fIdx, 1, 1, 0.03, 0.03);
+        const base = new THREE.Mesh(baseGeo, mats.trim3);
         base.castShadow = true; base.receiveShadow = true;
         addOutlineToMesh(base, cfg.pocket3d.visuals.outlineThickness);
         g.add(base);
-        const bumpGeo = new THREE.SphereGeometry(0.082, 12, 8);
-        bumpGeo.scale(1, 0.45, 1);
+        const bumpGeo = new THREE.SphereGeometry(0.076, 12, 8);
+        bumpGeo.scale(1, 0.42, 1);
+        remapUVCell(bumpGeo, 0, 2, 0.2, 0.2);
         for (let i = 0; i < 4; i++) {
-          const b = new THREE.Mesh(bumpGeo, mats.adminPills);
-          b.position.set(-0.27 + i * 0.18, 0.045, 0);
+          const b = new THREE.Mesh(bumpGeo, mats.trim3);
+          b.position.set(-0.27 + i * 0.18, 0.042, 0);
           g.add(b);
         }
       } else if (type === "medkit_ai2") {
-        const geo = new THREE.BoxGeometry(1.08, 0.34, 0.94);
-        const boxMats = [mats.medkitSide, mats.medkitSide, mats.medkitTop, mats.medkitSide, mats.medkitSide, mats.medkitSide];
+        // Detailed AI-2 body: sides & bottom trim3 (0,1), top medkitClosed, relief rim & front latch
+        const geo = new THREE.BoxGeometry(1.08, 0.32, 0.94);
+        for (const fIdx of [0, 1, 3, 4, 5]) remapBoxFaceUV(geo, fIdx, 0, 1, 0.03, 0.03);
+        const boxMats = [mats.trim3, mats.trim3, mats.medkitTop, mats.trim3, mats.trim3, mats.trim3];
         const m = new THREE.Mesh(geo, boxMats);
         m.castShadow = true; m.receiveShadow = true;
         addOutlineToMesh(m, cfg.pocket3d.visuals.outlineThickness);
         g.add(m);
+        // Relief seam rim around middle
+        const rimGeo = new THREE.BoxGeometry(1.11, 0.045, 0.97);
+        remapUVCell(rimGeo, 0, 1, 0.08, 0.08);
+        const rim = new THREE.Mesh(rimGeo, mats.trim3);
+        rim.position.y = 0.02;
+        g.add(rim);
+        // Front latch clasp (+Z)
+        const latchGeo = new THREE.BoxGeometry(0.24, 0.12, 0.06);
+        remapUVCell(latchGeo, 0, 1, 0.12, 0.12);
+        const latch = new THREE.Mesh(latchGeo, mats.trim3);
+        latch.position.set(0, 0.01, 0.49);
+        g.add(latch);
       } else if (type === "notebook") {
-        // -X spine dark leather #1c1a18, cover top/bottom, pages on 3 sides
+        // top/bottom notebookCover, spine -X (face 1) trim3 (2,0), 3 page edges +X,+Z,-Z (faces 0,4,5) trim3 (1,0)
         const geo = new THREE.BoxGeometry(0.96, 0.22, 1.48);
-        const boxMats = [mats.notebookPages, mats.notebookSpine, mats.notebookTop, mats.notebookTop, mats.notebookPages, mats.notebookPages];
+        remapBoxFaceUV(geo, 1, 2, 0, 0.03, 0.03);
+        for (const fIdx of [0, 4, 5]) remapBoxFaceUV(geo, fIdx, 1, 0, 0.03, 0.03);
+        const boxMats = [mats.trim3, mats.trim3, mats.notebookTop, mats.notebookTop, mats.trim3, mats.trim3];
         const m = new THREE.Mesh(geo, boxMats);
         m.castShadow = true; m.receiveShadow = true;
         addOutlineToMesh(m, cfg.pocket3d.visuals.outlineThickness);
@@ -3819,8 +3915,10 @@
         addOutlineToMesh(m, cfg.pocket3d.visuals.outlineThickness);
         g.add(m);
       } else if (type === "dice_box") {
+        // sides & bottom trim3 (0,0) wood, top diceBoxClosed
         const geo = new THREE.BoxGeometry(1.24, 0.42, 0.96);
-        const boxMats = [mats.diceBoxWood, mats.diceBoxWood, mats.diceBoxTop, mats.diceBoxWood, mats.diceBoxWood, mats.diceBoxWood];
+        for (const fIdx of [0, 1, 3, 4, 5]) remapBoxFaceUV(geo, fIdx, 0, 0, 0.03, 0.03);
+        const boxMats = [mats.trim3, mats.trim3, mats.diceBoxTop, mats.trim3, mats.trim3, mats.trim3];
         const m = new THREE.Mesh(geo, boxMats);
         m.castShadow = true; m.receiveShadow = true;
         addOutlineToMesh(m, cfg.pocket3d.visuals.outlineThickness);
@@ -3836,10 +3934,53 @@
       return g;
     }
 
+    function buildTapeMesh() {
+      const g = new THREE.Group();
+      const outerR = 0.44, innerR = 0.25, h = 0.30;
+      // Outer cylinder: trim3 (2,1)
+      const outerGeo = new THREE.CylinderGeometry(outerR, outerR, h, 26, 1, true);
+      remapUVCell(outerGeo, 2, 1, 0.03, 0.04);
+      const outerMesh = new THREE.Mesh(outerGeo, mats.trim3);
+      outerMesh.castShadow = true; outerMesh.receiveShadow = true;
+      g.add(outerMesh);
+
+      // Inner hollow core cylinder: trim3 (2,1) viewed from inside
+      const innerGeo = new THREE.CylinderGeometry(innerR, innerR, h, 22, 1, true);
+      innerGeo.scale(-1, 1, 1);
+      remapUVCell(innerGeo, 2, 1, 0.08, 0.08);
+      const innerMesh = new THREE.Mesh(innerGeo, mats.trim3);
+      g.add(innerMesh);
+
+      // Top & bottom flat rings: trim3 (2,2)
+      const ringGeoTop = new THREE.RingGeometry(innerR, outerR, 26);
+      remapUVSubRect(ringGeoTop, 2, 2, 0.24, 0.76, 0.04, 0.96);
+      const topRing = new THREE.Mesh(ringGeoTop, mats.trim3);
+      topRing.rotation.x = -Math.PI / 2;
+      topRing.position.y = h * 0.5;
+      g.add(topRing);
+
+      const ringGeoBot = new THREE.RingGeometry(innerR, outerR, 26);
+      remapUVSubRect(ringGeoBot, 2, 2, 0.24, 0.76, 0.04, 0.96);
+      const botRing = new THREE.Mesh(ringGeoBot, mats.trim3);
+      botRing.rotation.x = Math.PI / 2;
+      botRing.position.y = -h * 0.5;
+      g.add(botRing);
+
+      // Outline shell
+      const shellGeo = new THREE.CylinderGeometry(outerR, outerR, h * 0.99, 24);
+      const out = new THREE.Mesh(shellGeo, mats.outline);
+      out.name = "__outline__";
+      out.scale.setScalar(1 + cfg.pocket3d.visuals.outlineThickness);
+      out.visible = cfg.pocket3d.visuals.outlineThickness > 0.0005;
+      g.add(out);
+      return g;
+    }
+
     function buildItemMesh(type, variantIdx = 0) {
       if (type === "potato") return buildPotatoMesh(variantIdx);
       if (type === "candle" || type === "candle_75" || type === "candle_50" || type === "candle_25") return buildCandleMesh(type);
       if (type === "bandage") return buildBandageMesh();
+      if (type === "tape") return buildTapeMesh();
       if (type === "stew") return buildCanMesh(0.56, 0.62, 0, 0);
       if (type === "sweets") return buildCanMesh(0.45, 0.76, 2, 2);
       if (type === "kerosene" || type === "alcohol" || type === "iodine" || type === "valerian") return buildBottleMesh(type);
@@ -3894,8 +4035,9 @@
 
     function getDampingForType(type) {
       const d = cfg.pocket3d.physics.damping;
-      const linDamp = 0.4 + d * 2.4;
-      const angDamp = type === "potato" ? (1.8 + d * 4.8) : (0.6 + d * 3.0);
+      const isContainerItem = (type === "notebook" || type === "dice_box" || type === "medkit_ai2");
+      const linDamp = isContainerItem ? (0.85 + d * 3.0) : (0.4 + d * 2.4);
+      const angDamp = isContainerItem ? (2.8 + d * 5.6) : (type === "potato" ? (1.8 + d * 4.8) : (0.6 + d * 3.0));
       return { linDamp, angDamp };
     }
 
@@ -3932,10 +4074,14 @@
       if (!b) return;
       b.calmTimer = 0;
       if (rapierReady && b.rb) b.rb.wakeUp();
+      pocketNeedsRender = true;
+      mkNeedsRender = true;
     }
     function wakeAllBodies(list) {
       if (!list) return;
       for (let i = 0; i < list.length; i++) wakeBody(list[i]);
+      pocketNeedsRender = true;
+      mkNeedsRender = true;
     }
 
     function getPocketCollisionGroupForComp(pid, comp) {
@@ -3977,7 +4123,9 @@
         friction = 0.65; restitution = 0.05;
       } else {
         desc = RAPIER.ColliderDesc.cuboid(def.hx * s, def.hy * s, def.hz * s);
-        friction = 0.72; restitution = 0.04;
+        const isContainerItem = (type === "notebook" || type === "dice_box" || type === "medkit_ai2");
+        friction = isContainerItem ? 0.92 : 0.72;
+        restitution = isContainerItem ? 0.02 : 0.04;
       }
 
       desc.setMass(def.mass || 1.0)
@@ -4108,6 +4256,41 @@
       }
       const inv = 1 / Math.max(1, poly3D.length);
       return { minX, maxX, minZ, maxZ, cx: cx * inv, cz: cz * inv };
+    }
+
+    function getMaskPolyAtY(pObj, y) {
+      if (!pObj || !pObj.floor || !pObj.ceil || pObj.floor.length !== pObj.ceil.length) {
+        return pObj ? pObj.floor : [];
+      }
+      const fY = pObj.floorY ?? 0;
+      const cY = pObj.projCeilY ?? (fY + 3.0);
+      const t = clamp01((y - fY) / Math.max(0.01, cY - fY));
+      const out = new Array(pObj.floor.length);
+      for (let i = 0; i < pObj.floor.length; i++) {
+        const a = pObj.floor[i], b = pObj.ceil[i];
+        out[i] = { x: lerp(a.x, b.x, t), y: y, z: lerp(a.z, b.z, t) };
+      }
+      return out;
+    }
+
+    function closestPointOnPolyXZ(x, z, poly3D) {
+      let bestDistSq = Infinity;
+      let bestX = x, bestZ = z;
+      for (let i = 0; i < poly3D.length; i++) {
+        const a = poly3D[i], b = poly3D[(i + 1) % poly3D.length];
+        const abx = b.x - a.x, abz = b.z - a.z;
+        const lenSq = abx * abx + abz * abz || 1e-9;
+        const t = Math.max(0, Math.min(1, ((x - a.x) * abx + (z - a.z) * abz) / lenSq));
+        const px = a.x + abx * t, pz = a.z + abz * t;
+        const dx = x - px, dz = z - pz;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestX = px;
+          bestZ = pz;
+        }
+      }
+      return { x: bestX, z: bestZ };
     }
 
     // ==================== BLOCK 1: ALPHA-CHANNEL CONTOUR EXTRACTION (PNG / CHROMAKEY / BRUSH) ====================
@@ -4297,7 +4480,8 @@
 
         if (cache && cache.mode === "mask" && cache.polys.length > 0) {
           const pIdx = (cache.polys.length >= 2 && b.comp === "right") ? 1 : 0;
-          const poly3D = cache.polys[Math.min(pIdx, cache.polys.length - 1)].floor;
+          const pObj = cache.polys[Math.min(pIdx, cache.polys.length - 1)];
+          const poly3D = getMaskPolyAtY(pObj, ny);
           if (!pointInPolyXZ(nx, nz, poly3D)) {
             const bnd = polyBoundsXZ(poly3D);
             nx = lerp(nx, bnd.cx, 0.55);
@@ -4357,7 +4541,7 @@
       const box = pCfg.box;
       const floorY = box.floorY || 0;
       const wallH = box.wallHeight || 2.65;
-      const slabThick = 0.65;
+      const slabThick = 1.20;
 
       // Solid thick floor & ceiling (group 0 -> collides with all)
       world.createCollider(
@@ -4381,7 +4565,7 @@
       const savedExtracted = (pCfg.extractedMaskContours || []).filter((p) => Array.isArray(p) && p.length >= 3);
       const getCachedContours = () => {
         if (!ps || !ps.generatedMaskCanvas) return [];
-        return ps.extractedContoursCache === null ? refreshCachedMaskContours(pid) : ps.extractedContoursCache;
+        return ps.extractedContoursCache || [];
       };
       if (pCfg.useMaskWalls) {
         if ((ps && ps.raw.insideMask) || (pCfg.maskStrokes && pCfg.maskStrokes.length > 0)) {
@@ -4486,7 +4670,7 @@
             }
           }
 
-          builtPolys.push({ floor: floorPts, ceil: ceilPts, comp: useSplitGroups ? (pIdx === 0 ? "left" : "right") : "any" });
+          builtPolys.push({ floor: floorPts, ceil: ceilPts, floorY, projCeilY, comp: useSplitGroups ? (pIdx === 0 ? "left" : "right") : "any" });
         });
 
         if (builtPolys.length > 0) {
@@ -4610,26 +4794,33 @@
       add(w * 0.5 + 0.7, hy, ht, cx, cy, b.maxZ + ht, 0.45);
     }
 
-    function stepRapierWorld(world, eventQueue, colliderMap, bodies, dtAccumObj, rawDt) {
+    function getContainerTiltDeg(type) {
+      if (type === "medkit_ai2") return 60;
+      if (type === "notebook") return 72;
+      if (type === "dice_box") return 58;
+      return cfg.pocket3d.physics.containerTiltDeg || 78;
+    }
+
+    function stepRapierWorld(world, eventQueue, colliderMap, bodies, dtAccumObj, rawDt, pid = null) {
       if (!rapierReady || !world) return;
       dtAccumObj.acc += Math.min(0.033, rawDt);
       const stab = cfg.pocket3d.physics.uprightStability;
       const keepVert = cfg.pocket3d.physics.keepContainersVertical === true;
-      const tiltRad = ((cfg.pocket3d.physics.containerTiltDeg || 78) * Math.PI) / 180;
       const gFactor = Math.max(0.8, (cfg.pocket3d.physics.gravity || 18.0) / 18.0);
       const sqrtGFactor = Math.sqrt(gFactor);
-      if (keepVert && tmpQTgt && tmpAxisX) tmpQTgt.setFromAxisAngle(tmpAxisX, tiltRad);
+      const wallCache = pid ? pocketWallCache[pid] : null;
       let steps = 0;
 
       while (dtAccumObj.acc >= FIXED_DT && steps < 3) {
         dtAccumObj.acc -= FIXED_DT;
         steps++;
 
-        if (keepVert && tmpQTgt && tmpQCur && tmpQErr) {
+        if (keepVert && tmpQTgt && tmpAxisX && tmpQCur && tmpQErr) {
           for (let i = 0; i < bodies.length; i++) {
             const b = bodies[i];
             if (b.frozenForExtract || !b.rb || b.rb.isSleeping()) continue;
             if (b.type !== "notebook" && b.type !== "dice_box" && b.type !== "medkit_ai2") continue;
+            tmpQTgt.setFromAxisAngle(tmpAxisX, (getContainerTiltDeg(b.type) * Math.PI) / 180);
             const r = b.rb.rotation();
             tmpQCur.set(r.x, r.y, r.z, r.w);
             tmpQErr.copy(tmpQTgt).multiply(tmpQCur.invert());
@@ -4675,6 +4866,27 @@
         }
 
         world.step(eventQueue);
+
+        // Hard mask boundary clamp so no body ever escapes pocket polygon
+        if (wallCache && wallCache.mode === "mask" && wallCache.polys.length > 0) {
+          for (let i = 0; i < bodies.length; i++) {
+            const b = bodies[i];
+            if (b.frozenForExtract || !b.rb || b.rb.isSleeping()) continue;
+            const pos = b.rb.translation();
+            const pIdx = (wallCache.polys.length >= 2 && b.comp === "right") ? 1 : 0;
+            const pObj = wallCache.polys[Math.min(pIdx, wallCache.polys.length - 1)];
+            const polyAtY = getMaskPolyAtY(pObj, pos.y);
+            if (polyAtY.length >= 3 && !pointInPolyXZ(pos.x, pos.z, polyAtY)) {
+              const closest = closestPointOnPolyXZ(pos.x, pos.z, polyAtY);
+              const bnd = polyBoundsXZ(polyAtY);
+              const nx = lerp(closest.x, bnd.cx, 0.14);
+              const nz = lerp(closest.z, bnd.cz, 0.14);
+              b.rb.setTranslation({ x: nx, y: pos.y, z: nz }, false);
+              const lv = b.rb.linvel();
+              b.rb.setLinvel({ x: lv.x * 0.25, y: lv.y * 0.25, z: lv.z * 0.25 }, false);
+            }
+          }
+        }
 
         // Collision audio events via EventQueue
         if (eventQueue) {
@@ -4768,6 +4980,10 @@
       if (def.shape === "potato") return def.r * 1.05 * s;
       if (def.shape === "capsule") return def.r * s;
       if (def.shape === "pill") return 0.04 * s;
+      if (isVertical && (type === "medkit_ai2" || type === "notebook" || type === "dice_box")) {
+        const rad = (getContainerTiltDeg(type) * Math.PI) / 180;
+        return (def.hy * Math.abs(Math.cos(rad)) + def.hz * Math.abs(Math.sin(rad))) * s;
+      }
       return (isVertical ? def.hz : def.hy) * s;
     }
 
@@ -4834,7 +5050,8 @@
 
         if (cache && cache.mode === "mask" && cache.polys.length > 0) {
           const pIdx = (hasSplitPolys && comp === "right") ? 1 : 0;
-          const poly3D = cache.polys[Math.min(pIdx, cache.polys.length - 1)].floor;
+          const pObj = cache.polys[Math.min(pIdx, cache.polys.length - 1)];
+          const poly3D = getMaskPolyAtY(pObj, y);
           const margin = def.shape === "capsule" ? Math.max(def.r * s, def.halfLen * s * 0.65) : Math.min(0.45, (def.r || def.hx || 0.3) * s);
           const minZLim = cfg.pockets[pid].useBackFloorWall ? (box.minZ + 0.15 + margin * 0.5) : -Infinity;
           const pt = pickPointInPolyXZ(poly3D, margin, minZLim);
@@ -4870,7 +5087,7 @@
 
       let q;
       if (willBeVertical) {
-        const tiltRad = ((cfg.pocket3d.physics.containerTiltDeg || 78) * Math.PI) / 180;
+        const tiltRad = (getContainerTiltDeg(type) * Math.PI) / 180;
         q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tiltRad);
       } else {
         const initYaw = ["kerosene", "alcohol", "iodine", "valerian", "medkit_ai2", "notebook", "dice_box", "coffee", "admin_pills"].includes(type)
@@ -4993,9 +5210,31 @@
 
 
 
+  function ensureMedkitRenderer() {
+    if (mkRenderer || !threeReady || !THREE || !dom || !dom.medkitCanvas) return mkRenderer;
+    const pr = IS_MOBILE ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    mkRenderer = new THREE.WebGLRenderer({ canvas: dom.medkitCanvas, alpha: true, antialias: !IS_MOBILE });
+    mkRenderer.setSize(760, 520, false);
+    mkRenderer.setPixelRatio(pr);
+    mkRenderer.outputColorSpace = THREE.SRGBColorSpace;
+    mkNeedsRender = true;
+    return mkRenderer;
+  }
+
+  function hasAwakeBody(list) {
+    if (!list || !rapierReady) return false;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      if (b && (b.frozenForExtract || (b.rb && !b.rb.isSleeping()))) return true;
+    }
+    return false;
+  }
+
   function renderAll3DOnce() {
+    pocketNeedsRender = true;
     if (threeReady && renderer && scene && camera) {
       renderer.render(scene, camera);
+      pocketNeedsRender = false;
     }
   }
 
@@ -5009,10 +5248,16 @@
     lastThreeTime = now;
 
     const pid = appState.activePocket;
-    if (rapierReady && pocketWorlds[pid]) {
-      stepRapierWorld(pocketWorlds[pid], pocketEventQueues[pid], pocketColliderMaps[pid], pocketBodies[pid], pocketAccum, rawDt);
+    const list = pocketBodies[pid];
+    const awake = hasAwakeBody(list);
+    if (awake && rapierReady && pocketWorlds[pid]) {
+      stepRapierWorld(pocketWorlds[pid], pocketEventQueues[pid], pocketColliderMaps[pid], list, pocketAccum, rawDt, pid);
+      pocketNeedsRender = true;
     }
-    renderer.render(scene, camera);
+    if (pocketNeedsRender) {
+      renderer.render(scene, camera);
+      pocketNeedsRender = false;
+    }
   }
 
   function startThreeLoop() {
@@ -5020,6 +5265,7 @@
     if (threeRafId) cancelAnimationFrame(threeRafId);
     lastThreeTime = performance.now();
     pocketAccum.acc = 0;
+    pocketNeedsRender = true;
     threeRafId = requestAnimationFrame(threeLoop);
   }
 
@@ -5031,10 +5277,13 @@
   }
 
   function startMedkit3DLoop() {
-    if (!threeReady || !mkRenderer || !isOpenFlag) return;
+    if (!threeReady || !isOpenFlag) return;
+    ensureMedkitRenderer();
+    if (!mkRenderer) return;
     if (mkRafId) cancelAnimationFrame(mkRafId);
     let lastT = performance.now();
     medkitAccum.acc = 0;
+    mkNeedsRender = true;
     const tick = (now) => {
       if (!isOpenFlag || appState.phase !== "container" || appState.activeContainer !== "medkit" || !appState.containerOpen) {
         mkRafId = null;
@@ -5043,10 +5292,15 @@
       mkRafId = requestAnimationFrame(tick);
       const rawDt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
       lastT = now;
-      if (rapierReady && medkitWorld) {
-        stepRapierWorld(medkitWorld, medkitEventQueue, medkitColliderMap, mkBodies, medkitAccum, rawDt);
+      const awake = hasAwakeBody(mkBodies);
+      if (awake && rapierReady && medkitWorld) {
+        stepRapierWorld(medkitWorld, medkitEventQueue, medkitColliderMap, mkBodies, medkitAccum, rawDt, null);
+        mkNeedsRender = true;
       }
-      mkRenderer.render(mkScene, mkCamera);
+      if (mkNeedsRender) {
+        mkRenderer.render(mkScene, mkCamera);
+        mkNeedsRender = false;
+      }
     };
     mkRafId = requestAnimationFrame(tick);
   }
@@ -5123,11 +5377,7 @@
       shadowFloor.receiveShadow = true;
       scene.add(shadowFloor);
 
-      // Medkit tray lightweight renderer
-      mkRenderer = new THREE.WebGLRenderer({ canvas: dom.medkitCanvas, alpha: true, antialias: !IS_MOBILE });
-      mkRenderer.setSize(760, 520, false);
-      mkRenderer.setPixelRatio(pr);
-      mkRenderer.outputColorSpace = THREE.SRGBColorSpace;
+      // Medkit tray scene (WebGLRenderer created lazily on first AI-2 lid open)
       mkScene = new THREE.Scene();
       mkCamera = new THREE.PerspectiveCamera(36, 760 / 520, 0.1, 30);
       mkScene.add(new THREE.HemisphereLight(0xf6ead6, 0x261f18, 0.85));
@@ -5138,6 +5388,7 @@
       // Materials
       texStore.trim1 = makeSafeTexture(assetState.trim1Source, true);
       texStore.trim2 = makeSafeTexture(assetState.trim2Source, true);
+      texStore.trim3 = assetState.trim3Source ? makeSafeTexture(assetState.trim3Source, true) : null;
       const { colC: initPotColC, bumpC: initPotBumpC } = buildPotatoTextures(assetState.trim1Source);
       texStore.potatoColor = makeSafeTexture(initPotColC, true);
       texStore.potatoColor.wrapS = THREE.RepeatWrapping; texStore.potatoColor.wrapT = THREE.ClampToEdgeWrapping;
@@ -5151,6 +5402,7 @@
       mats.trim1 = new THREE.MeshStandardMaterial({ map: texStore.trim1, roughness: 0.82, metalness: 0.04 });
       mats.trim1Metal = new THREE.MeshStandardMaterial({ map: texStore.trim1, roughness: 0.62, metalness: 0.08 });
       mats.trim2 = new THREE.MeshStandardMaterial({ map: texStore.trim2, roughness: 0.78, metalness: 0.04 });
+      mats.trim3 = new THREE.MeshStandardMaterial({ map: texStore.trim3, color: 0xffffff, roughness: 0.78, metalness: 0.04 });
       mats.glass = new THREE.MeshStandardMaterial({ map: texStore.trim2, roughness: 0.28, metalness: 0.06 });
       mats.darkRim = new THREE.MeshStandardMaterial({ color: 0x73706a, roughness: 0.48, metalness: 0.32 });
       mats.wick = new THREE.MeshStandardMaterial({ color: 0x12100e, roughness: 0.96 });
@@ -5234,7 +5486,7 @@
     const list = inMedkitTray ? mkBodies : pocketBodies[pid];
     const world = inMedkitTray ? medkitWorld : pocketWorlds[pid];
     const cmap = inMedkitTray ? medkitColliderMap : pocketColliderMaps[pid];
-    const maxCap = inMedkitTray ? 12 : 16;
+    const maxCap = type === "potato" ? 24 : (inMedkitTray ? 12 : 16);
     const target = Math.max(0, Math.min(maxCap, Math.floor(Number(desiredCount) || 0)));
 
     const matchingIdxs = [];
@@ -5247,6 +5499,8 @@
       for (let k = matchingIdxs.length - 1; k >= target; k--) {
         removeBodyFromList(list, matchingIdxs[k], world, cmap);
       }
+      if (inMedkitTray) mkNeedsRender = true;
+      else pocketNeedsRender = true;
     } else if (matchingIdxs.length < target) {
       const toAdd = target - matchingIdxs.length;
       for (let k = 0; k < toAdd; k++) {
@@ -5293,11 +5547,12 @@
 
     // Pocket 1: food_light
     reconcileSimpleType("food_light", "stew", inv.invStew);
-    reconcileSimpleType("food_light", "potato", inv.invPotato);
+    reconcileSimpleType("food_light", "potato", (Number(inv.invPotato) || 0) * 4);
     reconcileSimpleType("food_light", "candle", inv.candlesCount);
     reconcileSimpleType("food_light", "sweets", inv.sweets);
     reconcileSimpleType("food_light", "coffee", inv.coffee);
     reconcileSimpleType("food_light", "kerosene", inv.kerosene);
+    reconcileSimpleType("food_light", "tape", inv.hasTape ? 1 : 0);
 
     // Pocket 2: meds
     reconcileSimpleType("meds", "bandage", inv.bandage);
@@ -5311,10 +5566,9 @@
     reconcileSimpleType(null, "valerian", inv.valerian, true);
     reconcileSimpleType(null, "pills", inv.paracetamol, true);
 
-    // Pocket 3: notes
+    // Pocket 3: notes (only notebook, no loose notes)
     const hasNb = inv.hasNotebook !== false;
     reconcileSimpleType("notes", "notebook", hasNb ? 1 : 0);
-    reconcileNotes(inv);
 
     // Pocket 4: dice
     reconcileSimpleType("dice", "dice_box", inv.hasDiceSet ? 1 : 0);
@@ -5395,6 +5649,7 @@
         if (!hitSound) hitSound = b.sound;
       }
     }
+    if (hitSound) { pocketNeedsRender = true; mkNeedsRender = true; }
     if (hitSound && moveLen > 0.08) SoundFX.playImpact(hitSound, Math.min(2.0, moveLen * 4.5 * sf));
   }
 
@@ -5423,13 +5678,24 @@
         clones.push({ ch, clone });
       }
     });
+    if (source === "medkit") {
+      mkNeedsRender = true;
+      if (mkRenderer && mkScene && mkCamera) mkRenderer.render(mkScene, mkCamera);
+    } else {
+      renderAll3DOnce();
+    }
     body._highlightTimer = setTimeout(() => {
       body._highlightTimer = null;
       for (const { ch, clone } of clones) {
         if (ch.userData.__origMat) ch.material = ch.userData.__origMat;
         if (clone && typeof clone.dispose === "function") clone.dispose();
       }
-      renderAll3DOnce();
+      if (source === "medkit") {
+        mkNeedsRender = true;
+        if (mkRenderer && mkScene && mkCamera) mkRenderer.render(mkScene, mkCamera);
+      } else {
+        renderAll3DOnce();
+      }
     }, 220);
   }
 
@@ -5463,6 +5729,11 @@
       dom.inspectMeta.textContent = "Документ в вещмешке";
     } else if (body.type === "notebook" || body.type === "dice_box" || body.type === "medkit_ai2") {
       dom.inspectMeta.textContent = "В вещмешке";
+    } else if (body.type === "potato") {
+      const list = pocketBodies[appState.activePocket] || [];
+      const meshesCount = list.filter((b) => b.type === "potato").length;
+      const portions = Number(inv.invPotato) || Math.ceil(meshesCount / 4);
+      dom.inspectMeta.textContent = `В кармане: ${portions} порц.`;
     } else {
       const list = pocketBodies[appState.activePocket] || [];
       const count = list.filter((b) => b.type === body.type).length;
@@ -5536,7 +5807,21 @@
     const style = document.createElement("style");
     style.id = "backpack-module-styles";
     style.textContent = `
-      #backpack-overlay {
+      #backpack-visual-layer {
+        position: absolute;
+        inset: 0;
+        width: 1280px;
+        height: 720px;
+        z-index: 4;
+        display: none;
+        overflow: hidden;
+        background: transparent;
+        -webkit-touch-callout: none !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+        touch-action: manipulation;
+      }
+      #backpack-ui-layer {
         position: absolute;
         inset: 0;
         width: 1280px;
@@ -5544,17 +5829,27 @@
         z-index: 35;
         display: none;
         overflow: hidden;
-        user-select: none;
+        pointer-events: none;
+        background: transparent;
         --bp-dialog-bg: rgba(14, 12, 10, 0.92);
         --bp-dialog-border: rgba(168, 138, 98, 0.48);
-        background: radial-gradient(ellipse at 50% 42%, rgba(28, 23, 18, 0.72) 0%, rgba(12, 10, 8, 0.88) 62%, rgba(5, 4, 3, 0.95) 100%);
+        -webkit-touch-callout: none !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+        touch-action: manipulation;
       }
-      #backpack-overlay * { box-sizing: border-box; }
+      #backpack-visual-layer *, #backpack-ui-layer * {
+        box-sizing: border-box;
+        -webkit-touch-callout: none !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+      }
 
       #bp-bag-2d-viewport {
         position: absolute; inset: 0; z-index: 10;
         perspective: 1540px;
         pointer-events: none;
+        background: transparent;
       }
       #bp-bag-2d-rig {
         position: absolute; left: 0; top: 0;
@@ -5563,7 +5858,7 @@
         transform-origin: 50% 50%;
         will-change: transform, opacity;
       }
-      #backpack-overlay .bp-bag-sprite {
+      #backpack-visual-layer .bp-bag-sprite {
         position: absolute; left: 50%; top: 50%;
         max-width: none;
         transform-origin: 50% 50%;
@@ -5571,14 +5866,15 @@
         user-select: none;
         -webkit-user-drag: none;
       }
-      #bp-bag-closed-img { opacity: 1; }
+      #bp-bag-closed-img { opacity: 1; transition: opacity 0.22s ease; }
+      #bp-bag-turned-img { opacity: 0; transition: opacity 0.22s ease; }
       #bp-bag-open-flap-img { opacity: 0; }
 
       #bp-hotspots-layer {
         position: absolute; inset: 0; z-index: 16;
         pointer-events: none;
       }
-      #backpack-overlay .bp-hotspot-dot {
+      #backpack-ui-layer .bp-hotspot-dot {
         position: absolute;
         width: 28px; height: 28px;
         margin-left: -14px; margin-top: -14px;
@@ -5589,25 +5885,25 @@
         background: transparent; border: none; padding: 0; outline: none;
         transition: transform 0.2s ease, opacity 0.2s ease;
       }
-      #backpack-overlay .bp-hotspot-dot .core {
+      #backpack-ui-layer .bp-hotspot-dot .core {
         width: 9px; height: 9px; border-radius: 50%;
         background: rgba(242, 236, 224, 0.78);
         box-shadow: 0 0 6px rgba(248, 242, 228, 0.55), 0 0 14px rgba(235, 226, 208, 0.25);
         animation: bpSoftPulse 2.8s ease-in-out infinite;
         transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
       }
-      #backpack-overlay .bp-hotspot-dot .ring {
+      #backpack-ui-layer .bp-hotspot-dot .ring {
         position: absolute; width: 20px; height: 20px; border-radius: 50%;
         border: 1px solid rgba(242, 236, 224, 0.30);
         animation: bpSoftRing 2.8s ease-in-out infinite;
       }
-      #backpack-overlay .bp-hotspot-dot:hover .core,
-      #backpack-overlay .bp-hotspot-dot.hovered .core {
+      #backpack-ui-layer .bp-hotspot-dot:hover .core,
+      #backpack-ui-layer .bp-hotspot-dot.hovered .core {
         transform: scale(1.32);
         background: rgba(255, 250, 240, 0.96);
         box-shadow: 0 0 10px rgba(255, 248, 234, 0.75), 0 0 22px rgba(240, 230, 210, 0.4);
       }
-      #backpack-overlay .bp-hotspot-dot .tooltip {
+      #backpack-ui-layer .bp-hotspot-dot .tooltip {
         position: absolute; bottom: 30px; left: 50%;
         transform: translateX(-50%) translateY(4px);
         background: var(--bp-dialog-bg);
@@ -5620,8 +5916,8 @@
         transition: opacity 0.18s ease, transform 0.18s ease;
         box-shadow: 0 4px 14px rgba(0,0,0,0.65);
       }
-      #backpack-overlay .bp-hotspot-dot:hover .tooltip,
-      #backpack-overlay .bp-hotspot-dot.hovered .tooltip {
+      #backpack-ui-layer .bp-hotspot-dot:hover .tooltip,
+      #backpack-ui-layer .bp-hotspot-dot.hovered .tooltip {
         opacity: 1; transform: translateX(-50%) translateY(0);
       }
       @keyframes bpSoftPulse {
@@ -5636,6 +5932,7 @@
       #bp-second-hand-layer {
         position: absolute; inset: 0; z-index: 20;
         pointer-events: none; overflow: hidden; perspective: 900px;
+        background: transparent;
       }
       #bp-second-hand-rig {
         position: absolute; left: 0; top: 0;
@@ -5654,19 +5951,23 @@
         opacity: 0; pointer-events: none;
         transform-origin: center center;
         will-change: transform, opacity;
-        background: #080706;
+        background: transparent;
       }
-      #bp-topdown-layer.interactive { pointer-events: auto; }
+      #bp-topdown-layer.interactive {
+        pointer-events: auto;
+        background: rgba(4, 3, 2, 0.34);
+      }
       #bp-topdown-bg-img {
         position: absolute; inset: 0; width: 1280px; height: 720px;
         object-fit: cover; pointer-events: none; user-select: none;
       }
       #bp-three-canvas-host {
         position: absolute; inset: 0; width: 1280px; height: 720px;
-        z-index: 2; touch-action: none;
+        z-index: 2; touch-action: none !important;
       }
       #bp-three-canvas-host canvas {
         display: block; width: 1280px !important; height: 720px !important;
+        touch-action: none !important;
       }
       #bp-topdown-mask-canvas {
         position: absolute; inset: 0; width: 1280px; height: 720px;
@@ -5681,36 +5982,31 @@
       #bp-container-layer {
         position: absolute; inset: 0; z-index: 34;
         opacity: 0; pointer-events: none;
-        background: radial-gradient(circle at 50% 48%, rgba(22, 20, 17, 0.78), rgba(7, 6, 5, 0.94));
+        background: rgba(4, 3, 2, 0.34);
         display: none; align-items: center; justify-content: center;
         will-change: opacity;
       }
       #bp-container-layer.visible-layer { display: flex; }
       #bp-container-layer.interactive { pointer-events: auto; }
       #bp-container-back-btn {
-        position: absolute; left: 26px; top: 24px; z-index: 46;
+        position: absolute; left: 26px; top: 46px; z-index: 46;
+        display: none; pointer-events: auto;
         background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
         color: #efe5d5; font-family: Georgia, "Times New Roman", serif;
         font-size: 15px; padding: 9px 18px; cursor: pointer;
         box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
       }
+      #bp-container-back-btn.visible { display: block; }
       #bp-container-back-btn:hover { background: rgba(42, 34, 24, 0.96); border-color: rgba(224, 194, 148, 0.78); }
       #bp-container-hint {
         position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+        display: none;
         background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
         padding: 5px 14px; border-radius: 4px;
         font-family: Georgia, "Times New Roman", serif; font-size: 12.5px;
         color: #e6dfd5; z-index: 46; pointer-events: none;
       }
-      #bp-left-hand-rig {
-        position: absolute; left: 0; top: 0; width: 360px; height: 420px;
-        z-index: 4; pointer-events: none; transform-origin: 50% 50%;
-        will-change: transform, opacity;
-      }
-      #bp-left-hand-img {
-        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-        pointer-events: none; user-select: none; -webkit-user-drag: none; display: block;
-      }
+      #bp-container-hint.visible { display: block; }
       #bp-container-stage-box {
         position: relative; z-index: 8; width: 760px; height: 520px;
         perspective: 2200px; display: flex; align-items: center; justify-content: center;
@@ -5727,28 +6023,29 @@
       }
       #bp-medkit-3d-canvas {
         position: absolute; inset: 0; width: 760px; height: 520px;
-        z-index: 2; display: none; touch-action: none;
+        z-index: 2; display: none; touch-action: none !important;
       }
       #bp-container-lid-pivot {
         position: absolute; inset: 0; z-index: 10;
         transform-style: preserve-3d; cursor: pointer;
         transition: opacity 0.35s ease, transform 0.62s cubic-bezier(0.22, 0.68, 0.28, 1);
       }
-      #backpack-overlay .bp-lid-face {
+      #backpack-visual-layer .bp-lid-face {
         position: absolute; inset: 0; backface-visibility: hidden;
         overflow: visible; display: flex; align-items: center; justify-content: center;
         background: transparent;
       }
-      #backpack-overlay .bp-lid-face img {
+      #backpack-visual-layer .bp-lid-face img {
         width: 100%; height: 100%; object-fit: contain; pointer-events: none;
       }
-      #backpack-overlay .bp-lid-back { transform: rotateY(180deg); }
-      #backpack-overlay .bp-lid-back.axis-x { transform: rotateX(180deg); }
+      #backpack-visual-layer .bp-lid-back { transform: rotateY(180deg); }
+      #backpack-visual-layer .bp-lid-back.axis-x { transform: rotateX(180deg); }
       #bp-container-close-lid-btn {
-        position: absolute; right: 12px; top: -42px; z-index: 46; display: none;
+        position: absolute; right: 26px; top: 46px; z-index: 46;
+        display: none; pointer-events: auto;
         background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
         color: #efe5d5; font-family: Georgia, "Times New Roman", serif;
-        font-size: 13.5px; padding: 6px 14px; border-radius: 4px; cursor: pointer;
+        font-size: 13.5px; padding: 9px 16px; border-radius: 4px; cursor: pointer;
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.72);
       }
       #bp-container-close-lid-btn:hover { background: rgba(42, 34, 24, 0.96); border-color: rgba(224, 194, 148, 0.85); }
@@ -5756,7 +6053,7 @@
 
       #bp-right-menu-panel {
         position: absolute; right: 34px; top: 50%; transform: translateY(-50%);
-        width: 266px; z-index: 42;
+        width: 266px; z-index: 42; pointer-events: auto;
         background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
         box-shadow: 0 12px 36px rgba(0, 0, 0, 0.78), inset 0 0 0 1px rgba(255, 240, 210, 0.04);
         padding: 14px 14px 12px;
@@ -5766,13 +6063,13 @@
       #bp-right-menu-panel.hidden-panel {
         opacity: 0; pointer-events: none; transform: translateY(-50%) translateX(18px);
       }
-      #backpack-overlay .bp-rm-title {
+      #backpack-ui-layer .bp-rm-title {
         font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
         color: rgba(212, 186, 148, 0.82);
         border-bottom: 1px solid rgba(168, 138, 98, 0.3);
         padding-bottom: 8px; margin-bottom: 10px;
       }
-      #backpack-overlay .bp-rm-item {
+      #backpack-ui-layer .bp-rm-item {
         width: 100%; text-align: left;
         background: rgba(255, 246, 230, 0.03);
         border: 1px solid rgba(168, 138, 98, 0.24);
@@ -5781,13 +6078,13 @@
         cursor: pointer; display: flex; align-items: center; justify-content: space-between;
         transition: background 0.16s, border-color 0.16s, transform 0.16s;
       }
-      #backpack-overlay .bp-rm-item:hover,
-      #backpack-overlay .bp-rm-item.hovered {
+      #backpack-ui-layer .bp-rm-item:hover,
+      #backpack-ui-layer .bp-rm-item.hovered {
         background: rgba(188, 154, 108, 0.16);
         border-color: rgba(224, 194, 148, 0.72);
         transform: translateX(-3px);
       }
-      #backpack-overlay .bp-rm-item .bp-rm-sub {
+      #backpack-ui-layer .bp-rm-item .bp-rm-sub {
         font-size: 11px; color: rgba(212, 186, 148, 0.65); font-style: italic;
       }
       #bp-btn-close-bag {
@@ -5809,7 +6106,7 @@
       }
       #bp-topdown-hud.visible { display: block; }
       #bp-stage-back, #bp-topdown-close-btn {
-        position: absolute; top: 24px; pointer-events: auto;
+        position: absolute; top: 46px; pointer-events: auto;
         background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
         color: #efe5d5; font-family: Georgia, "Times New Roman", serif;
         font-size: 15px; padding: 9px 18px; cursor: pointer;
@@ -5873,17 +6170,16 @@
 
     injectStyles();
 
-    const root = document.createElement("div");
-    root.id = "backpack-overlay";
-    root.innerHTML = `
+    const visualLayer = document.createElement("div");
+    visualLayer.id = "backpack-visual-layer";
+    visualLayer.innerHTML = `
       <div id="bp-bag-2d-viewport">
         <div id="bp-bag-2d-rig">
           <img id="bp-bag-closed-img" class="bp-bag-sprite" alt="Вещмешок" />
+          <img id="bp-bag-turned-img" class="bp-bag-sprite" alt="Повёрнутый вещмешок" />
           <img id="bp-bag-open-flap-img" class="bp-bag-sprite" alt="Открытый клапан" />
         </div>
       </div>
-
-      <div id="bp-hotspots-layer"></div>
 
       <div id="bp-second-hand-layer">
         <div id="bp-second-hand-rig">
@@ -5900,12 +6196,7 @@
       <div id="bp-dark-cut-overlay"></div>
 
       <div id="bp-container-layer">
-        <button id="bp-container-back-btn" type="button">← В карман</button>
-        <div id="bp-left-hand-rig">
-          <img id="bp-left-hand-img" alt="Левая рука" />
-        </div>
         <div id="bp-container-stage-box">
-          <button id="bp-container-close-lid-btn" type="button">✕ Закрыть крышку</button>
           <div id="bp-container-open-base">
             <img id="bp-container-open-img" alt="Аптечка АИ-2" />
             <canvas id="bp-medkit-3d-canvas" width="760" height="520"></canvas>
@@ -5917,8 +6208,13 @@
             <div id="bp-container-lid-back" class="bp-lid-face bp-lid-back"></div>
           </div>
         </div>
-        <div id="bp-container-hint">Кликните по крышке, чтобы открыть / закрыть</div>
       </div>
+    `;
+
+    const uiLayer = document.createElement("div");
+    uiLayer.id = "backpack-ui-layer";
+    uiLayer.innerHTML = `
+      <div id="bp-hotspots-layer"></div>
 
       <aside id="bp-right-menu-panel">
         <div class="bp-rm-title">Вещмешок</div>
@@ -5942,6 +6238,10 @@
         <button id="bp-topdown-close-btn" type="button">✕ Закрыть вещмешок</button>
       </div>
 
+      <button id="bp-container-back-btn" type="button">← В карман</button>
+      <button id="bp-container-close-lid-btn" type="button">✕ Закрыть крышку</button>
+      <div id="bp-container-hint">Кликните по крышке, чтобы открыть / закрыть</div>
+
       <div id="bp-inspect-card">
         <div id="bp-inspect-name">Предмет</div>
         <div id="bp-inspect-meta">В кармане: 0 шт.</div>
@@ -5951,45 +6251,52 @@
       <div id="bp-stage-toast"></div>
     `;
 
-    stageHost.appendChild(root);
+    const darknessCanvas = stageHost.querySelector("#darkness-canvas");
+    if (darknessCanvas) {
+      stageHost.insertBefore(visualLayer, darknessCanvas);
+    } else {
+      stageHost.appendChild(visualLayer);
+    }
+    stageHost.appendChild(uiLayer);
 
     dom = {
-      root,
-      bagViewport: root.querySelector("#bp-bag-2d-viewport"),
-      bagRig: root.querySelector("#bp-bag-2d-rig"),
-      bagClosedImg: root.querySelector("#bp-bag-closed-img"),
-      bagOpenFlapImg: root.querySelector("#bp-bag-open-flap-img"),
-      hotspotsLayer: root.querySelector("#bp-hotspots-layer"),
-      secondHandLayer: root.querySelector("#bp-second-hand-layer"),
-      secondHandRig: root.querySelector("#bp-second-hand-rig"),
-      secondHandImg: root.querySelector("#bp-second-hand-img"),
-      topdownLayer: root.querySelector("#bp-topdown-layer"),
-      topdownBgImg: root.querySelector("#bp-topdown-bg-img"),
-      threeHost: root.querySelector("#bp-three-canvas-host"),
-      topdownMaskCanvas: root.querySelector("#bp-topdown-mask-canvas"),
-      darkCutOverlay: root.querySelector("#bp-dark-cut-overlay"),
-      containerLayer: root.querySelector("#bp-container-layer"),
-      containerBackBtn: root.querySelector("#bp-container-back-btn"),
-      containerCloseLidBtn: root.querySelector("#bp-container-close-lid-btn"),
-      leftHandRig: root.querySelector("#bp-left-hand-rig"),
-      leftHandImg: root.querySelector("#bp-left-hand-img"),
-      containerStageBox: root.querySelector("#bp-container-stage-box"),
-      containerOpenBase: root.querySelector("#bp-container-open-base"),
-      containerOpenImg: root.querySelector("#bp-container-open-img"),
-      medkitCanvas: root.querySelector("#bp-medkit-3d-canvas"),
-      containerLidPivot: root.querySelector("#bp-container-lid-pivot"),
-      containerClosedImg: root.querySelector("#bp-container-closed-img"),
-      containerLidBack: root.querySelector("#bp-container-lid-back"),
-      rightMenuPanel: root.querySelector("#bp-right-menu-panel"),
-      closeBagBtn: root.querySelector("#bp-btn-close-bag"),
-      topdownHud: root.querySelector("#bp-topdown-hud"),
-      stageBackBtn: root.querySelector("#bp-stage-back"),
-      topdownCloseBtn: root.querySelector("#bp-topdown-close-btn"),
-      inspectCard: root.querySelector("#bp-inspect-card"),
-      inspectName: root.querySelector("#bp-inspect-name"),
-      inspectMeta: root.querySelector("#bp-inspect-meta"),
-      inspectActions: root.querySelector("#bp-inspect-actions"),
-      stageToast: root.querySelector("#bp-stage-toast")
+      visualLayer,
+      uiLayer,
+      bagViewport: visualLayer.querySelector("#bp-bag-2d-viewport"),
+      bagRig: visualLayer.querySelector("#bp-bag-2d-rig"),
+      bagClosedImg: visualLayer.querySelector("#bp-bag-closed-img"),
+      bagTurnedImg: visualLayer.querySelector("#bp-bag-turned-img"),
+      bagOpenFlapImg: visualLayer.querySelector("#bp-bag-open-flap-img"),
+      hotspotsLayer: uiLayer.querySelector("#bp-hotspots-layer"),
+      secondHandLayer: visualLayer.querySelector("#bp-second-hand-layer"),
+      secondHandRig: visualLayer.querySelector("#bp-second-hand-rig"),
+      secondHandImg: visualLayer.querySelector("#bp-second-hand-img"),
+      topdownLayer: visualLayer.querySelector("#bp-topdown-layer"),
+      topdownBgImg: visualLayer.querySelector("#bp-topdown-bg-img"),
+      threeHost: visualLayer.querySelector("#bp-three-canvas-host"),
+      topdownMaskCanvas: visualLayer.querySelector("#bp-topdown-mask-canvas"),
+      darkCutOverlay: visualLayer.querySelector("#bp-dark-cut-overlay"),
+      containerLayer: visualLayer.querySelector("#bp-container-layer"),
+      containerBackBtn: uiLayer.querySelector("#bp-container-back-btn"),
+      containerCloseLidBtn: uiLayer.querySelector("#bp-container-close-lid-btn"),
+      containerHint: uiLayer.querySelector("#bp-container-hint"),
+      containerStageBox: visualLayer.querySelector("#bp-container-stage-box"),
+      containerOpenBase: visualLayer.querySelector("#bp-container-open-base"),
+      containerOpenImg: visualLayer.querySelector("#bp-container-open-img"),
+      medkitCanvas: visualLayer.querySelector("#bp-medkit-3d-canvas"),
+      containerLidPivot: visualLayer.querySelector("#bp-container-lid-pivot"),
+      containerClosedImg: visualLayer.querySelector("#bp-container-closed-img"),
+      containerLidBack: visualLayer.querySelector("#bp-container-lid-back"),
+      rightMenuPanel: uiLayer.querySelector("#bp-right-menu-panel"),
+      closeBagBtn: uiLayer.querySelector("#bp-btn-close-bag"),
+      topdownHud: uiLayer.querySelector("#bp-topdown-hud"),
+      stageBackBtn: uiLayer.querySelector("#bp-stage-back"),
+      topdownCloseBtn: uiLayer.querySelector("#bp-topdown-close-btn"),
+      inspectCard: uiLayer.querySelector("#bp-inspect-card"),
+      inspectName: uiLayer.querySelector("#bp-inspect-name"),
+      inspectMeta: uiLayer.querySelector("#bp-inspect-meta"),
+      inspectActions: uiLayer.querySelector("#bp-inspect-actions"),
+      stageToast: uiLayer.querySelector("#bp-stage-toast")
     };
 
     bindDomEvents();
@@ -6000,11 +6307,21 @@
   }
 
   function bindDomEvents() {
+    const preventCtx = (e) => { e.preventDefault(); };
+    dom.visualLayer.addEventListener("contextmenu", preventCtx);
+    dom.uiLayer.addEventListener("contextmenu", preventCtx);
+
     // Right department menu
     dom.rightMenuPanel.querySelectorAll(".bp-rm-item[data-pocket]").forEach((btn) => {
       const pid = btn.dataset.pocket;
-      btn.addEventListener("pointerenter", () => onPocketHoverEnter(pid));
-      btn.addEventListener("pointerleave", () => onPocketHoverLeave(pid));
+      btn.addEventListener("pointerenter", (e) => {
+        if (e && e.pointerType === "touch") return;
+        onPocketHoverEnter(pid);
+      });
+      btn.addEventListener("pointerleave", (e) => {
+        if (e && e.pointerType === "touch") return;
+        onPocketHoverLeave(pid);
+      });
       btn.addEventListener("click", () => triggerPocketActivation(pid));
     });
 
@@ -6149,9 +6466,27 @@
     isOpenFlag = true;
     isClosingFlag = false;
     pausedForExternalModal = false;
-    dom.root.style.display = "block";
 
-    // Start loading images & lazy 3D/Rapier concurrently while bag raises
+    // Await core closed bag + decode before revealing layers (zero placeholder flash)
+    const coreP = preloadCore();
+    if (!assetState.closedUrl) {
+      await Promise.race([coreP, delay(1800)]);
+    }
+    if (assetState.closedUrl && dom.bagClosedImg) {
+      if (dom.bagClosedImg.src !== assetState.closedUrl) {
+        dom.bagClosedImg.src = assetState.closedUrl;
+        applyNormalizedImgDimensions(dom.bagClosedImg, BAG_BASE_H, assetState.closedAspect);
+      }
+      if (typeof dom.bagClosedImg.decode === "function") {
+        await Promise.race([dom.bagClosedImg.decode().catch(() => {}), delay(600)]);
+      }
+    }
+    if (!isOpenFlag) return false;
+
+    dom.visualLayer.style.display = "block";
+    dom.uiLayer.style.display = "block";
+
+    // Start loading remaining images & lazy 3D/Rapier concurrently while bag raises
     loadAllAssetsOnce();
     const enginePromise = ensureThreeEngine();
 
@@ -6189,7 +6524,7 @@
       await animateLowerToHidden();
     }
 
-    // Stop 100% of rAF loops and hide overlay (0% CPU/GPU)
+    // Stop 100% of rAF loops and hide layers (0% CPU/GPU)
     isOpenFlag = false;
     isClosingFlag = false;
     stopAllAnimationsAndLoops();
@@ -6197,7 +6532,10 @@
     unfreezeAllBodies();
     clearHoverState();
     setPhase("hidden");
-    if (dom && dom.root) dom.root.style.display = "none";
+    if (dom) {
+      if (dom.visualLayer) dom.visualLayer.style.display = "none";
+      if (dom.uiLayer) dom.uiLayer.style.display = "none";
+    }
 
     if (bridge && typeof bridge.onClose === "function") {
       bridge.onClose();
@@ -6208,12 +6546,14 @@
     if (!isOpenFlag || !dom) return;
     pausedForExternalModal = false;
     const pid = pocketId || appState.activePocket || "food_light";
-    dom.root.style.display = "block";
+    dom.visualLayer.style.display = "block";
+    dom.uiLayer.style.display = "block";
     if (appState.activePocket !== pid) selectPocket(pid, true);
     setContainerLayerVisible(false);
     dom.bagRig.style.opacity = "0";
     dom.topdownLayer.style.opacity = "1";
     dom.topdownLayer.style.transform = "scale(1)";
+    applyActivePocketDomAssets();
     setPhase("open_top");
     syncInventory();
     startIdleLoop();
@@ -6237,6 +6577,7 @@
 
   global.BackpackModule = {
     init,
+    preloadCore,
     open,
     close,
     isOpen,

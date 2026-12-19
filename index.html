@@ -210,11 +210,6 @@
       background: #020305; opacity: 0;
       transition: opacity 0.55s ease;
     }
-    body.dialog-side-left #sd-dialog-panel,
-    body.dialog-side-left #sd-reopen-tab {
-      left: 18px !important;
-      right: auto !important;
-    }
 
     /* СПРАЙТЫ NPC И ШКАФ */
     #npc-layer {
@@ -284,15 +279,7 @@
       text-align: center; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.8);
     }
     #narrative-text { font-size: 15.5px; line-height: 1.35; color: #e8dfd1; }
-    #match-tutorial-hint {
-      position: absolute; bottom: 205px; left: 50%; transform: translateX(-50%);
-      z-index: 26; pointer-events: none; background: rgba(10, 16, 18, 0.92);
-      border: 1px solid rgba(45, 212, 191, 0.65); border-radius: 6px; padding: 9px 18px;
-      color: #e6f7f5; font-size: 14px; text-align: center; max-width: 560px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.85); opacity: 0; visibility: hidden;
-      transition: opacity 0.35s ease, visibility 0.35s ease;
-    }
-    #match-tutorial-hint.visible { opacity: 1; visibility: visible; }
+    /* #match-tutorial-hint удалён: подсказка выводится в штатный боковой блок + янтарное свечение руки */
 
     /* КНОПКИ УПРАВЛЕНИЯ */
     #menu-top-btn {
@@ -526,6 +513,22 @@
     body.ochko-box-open #sd-reopen-tab,
     body.ochko-box-open #fullscreen-btn,
     body.ochko-box-open #inventory-screen {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    body.backpack-open #bottom-hud,
+    body.backpack-open #sd-dialog-panel,
+    body.backpack-open #sd-reopen-tab,
+    body.backpack-open #scene-back-btn,
+    body.backpack-open #neighbor-choice-overlay,
+    body.backpack-open #center-flame-canvas,
+    body.backpack-open #menu-top-btn,
+    body.backpack-open #settings-top-btn,
+    body.backpack-open #backpack-btn,
+    body.backpack-open #watch-top-btn,
+    body.backpack-open #diary-btn,
+    body.backpack-open #diary-toast,
+    body.backpack-open #fullscreen-btn {
       opacity: 0 !important;
       pointer-events: none !important;
     }
@@ -793,7 +796,6 @@
 
     <button id="scene-back-btn" class="grim-btn" onclick="handleSceneBackBtn()">Отойти назад</button>
     <div id="neighbor-choice-overlay"></div>
-    <div id="match-tutorial-hint">Зажмите спичку или свечу мышью и перетаскивайте по экрану, чтобы подсветить себе комнату</div>
 
     <div id="loot-center-modal">
       <div class="loot-modal-title" id="loot-modal-title">Вы нашли в коробках с хламом:</div>
@@ -1465,7 +1467,8 @@
       stopBlizzardLoop(0);
       stopZilLoop(0);
       clearWatchHintPulse();
-      document.body.classList.remove("dialog-side-left");
+      document.body.classList.remove("dialog-side-left", "backpack-open");
+      backpackLightPauseStart = 0;
       if (window.EconomyBarter && typeof window.EconomyBarter.reset === "function") {
         window.EconomyBarter.reset();
       }
@@ -1880,12 +1883,37 @@
       });
     }
 
+    function isBusyForBackgroundPrewarm() {
+      return Boolean(
+        state.isWalking ||
+        (window.HandsModule && typeof window.HandsModule.isAnimating === "function" && window.HandsModule.isAnimating()) ||
+        rafId !== null ||
+        state.matchTutorialSweepActive
+      );
+    }
+
+    async function waitUntilIdleForPrewarm() {
+      while (isBusyForBackgroundPrewarm()) {
+        await new Promise((r) => setTimeout(r, 350));
+      }
+    }
+
     function startBackgroundWorldPrewarm() {
       if (backgroundPrewarmStarted) return;
       backgroundPrewarmStarted = true;
 
       (async () => {
+        await waitUntilIdleForPrewarm();
         await scheduleIdleStep(async () => {
+          await waitUntilIdleForPrewarm();
+          if (window.BackpackModule && typeof window.BackpackModule.preloadCore === "function") {
+            await Promise.resolve(window.BackpackModule.preloadCore()).catch(() => {});
+          }
+        }, 900);
+
+        await waitUntilIdleForPrewarm();
+        await scheduleIdleStep(async () => {
+          await waitUntilIdleForPrewarm();
           if (window.FmvModule && typeof window.FmvModule.preloadVideos === "function") {
             await window.FmvModule.preloadVideos(["окно машины", "походка", "девятина"], null, { concurrency: 1 });
           }
@@ -1900,14 +1928,12 @@
         ];
         for (let i = 0; i < ochkoAssets.length; i += 2) {
           const batch = ochkoAssets.slice(i, i + 2);
+          await waitUntilIdleForPrewarm();
           await scheduleIdleStep(async () => {
+            await waitUntilIdleForPrewarm();
             await Promise.all(batch.map((item) => preloadAssetQuietly(item.path, item.bin)));
           }, 550);
         }
-
-        await scheduleIdleStep(() => {
-          prewarmOchkoBoxIframe();
-        }, 700);
       })();
     }
 
@@ -2973,6 +2999,7 @@
       if (window.FmvModule && typeof window.FmvModule.prefetch === "function") {
         window.FmvModule.prefetch("окно машины");
       }
+      window.PeepholeFactions?.preloadPatrol?.();
       loadDecodedLoopBuffer(["АУДИО", "АУДИО 2"], "зил звук");
       if (!state.gasMasksArrived && !state.gasMasksScheduled) {
         scheduleGasMasksArrival(30000);
@@ -3012,6 +3039,7 @@
       gasMasksArrivalDueAt = 0;
       gasMasksArrivalRemainingMs = 0;
 
+      window.PeepholeFactions?.preloadPatrol?.();
       startDoorKnockLoop();
       setEventText("Во входную дверь резко, по-казённому стучат. Нужно посмотреть в глазок.");
       renderUI(true);
@@ -3168,11 +3196,16 @@
       if (!state.isWalking && state.currentScene === "ev_search_junk") {
         crossfadeToScene(resolveRoomSceneKey(state.logicalRoom), false);
       }
+      if (state.hasDiceSet) {
+        scheduleIdleStep(() => {
+          prewarmOchkoBoxIframe();
+        }, 600);
+      }
       renderUI(true);
     }
 
     let backpackExternalReturnPocket = null;
-    let backpackPausedLight = false;
+    let backpackLightPauseStart = 0;
 
     if (window.BackpackModule && typeof window.BackpackModule.init === "function") {
       window.BackpackModule.init({
@@ -3200,6 +3233,7 @@
             hasBrochure2: Boolean(state.hasBrochure2),
             hasDiceRules: Boolean(state.hasDiceRules),
             hasDiceSet: Boolean(state.hasDiceSet),
+            hasTape: Boolean(state.hasTape && !state.windowsTaped),
             inKitchenOrCabinet,
             canPutStewOnShelf: inKitchenOrCabinet && state.stewCount < 6,
             canPutPotatoOnShelf: inKitchenOrCabinet && state.potatoStage < 5
@@ -3276,10 +3310,17 @@
         onClose() {
           backpackExternalReturnPocket = null;
           if (window.TimeSystem && typeof window.TimeSystem.resume === "function") window.TimeSystem.resume("inventory");
-          if (backpackPausedLight) {
-            backpackPausedLight = false;
-            resumeLightFromView();
+          if (backpackLightPauseStart > 0) {
+            const pausedDelta = Math.max(0, performance.now() - backpackLightPauseStart);
+            if (state.matchStart > 0) state.matchStart += pausedDelta;
+            if (state.candleStart > 0) state.candleStart += pausedDelta;
+            if (state.candleIgniteStart > 0) state.candleIgniteStart += pausedDelta;
+            if (state.candleWickLitTime > 0) state.candleWickLitTime += pausedDelta;
+            if (state.candleIgniteEnd > 0) state.candleIgniteEnd += pausedDelta;
+            backpackLightPauseStart = 0;
           }
+          document.body.classList.remove("backpack-open");
+          window.HandsModule?.setVisualHiddenKeepLight?.(false);
           syncWatchTopBtnVisibility();
           if (activeNpcContext && !isOverlayModalBlockingNpc()) {
             showNpcForContext(activeNpcContext);
@@ -3302,9 +3343,11 @@
       stopNpcRigOnly();
 
       if (window.BackpackModule && typeof window.BackpackModule.open === "function") {
-        backpackPausedLight = !state.lightPaused;
-        pauseLightForView();
+        backpackLightPauseStart = performance.now();
+        window.HandsModule?.setVisualHiddenKeepLight?.(true);
+        document.body.classList.add("backpack-open");
         window.BackpackModule.open();
+        redrawDarknessCanvas(true);
         syncWatchTopBtnVisibility();
         playCardSound("click");
         return;
@@ -3957,8 +4000,8 @@
     }
 
     function startMatchTutorialSweep() {
-      const hintEl = document.getElementById("match-tutorial-hint");
-      if (hintEl) hintEl.classList.add("visible");
+      setEventText("Спичку или свечу можно зажать и водить по экрану, чтобы подсветить комнату.", { speaker: "ПОДСКАЗКА", speakerKind: "narration" });
+      window.HandsModule?.pulseHandHint?.(3400);
       state.matchTutorialSweepActive = true;
       state.matchTutorialSweepStart = performance.now();
       ensureAnimateLoop();
@@ -3966,8 +4009,7 @@
 
     function hideMatchTutorialHint() {
       if (matchTutorialDelayTimer) { clearTimeout(matchTutorialDelayTimer); matchTutorialDelayTimer = null; }
-      const hintEl = document.getElementById("match-tutorial-hint");
-      if (hintEl) hintEl.classList.remove("visible");
+      window.HandsModule?.clearHandHint?.();
       state.matchTutorialSweepActive = false;
     }
 
@@ -4191,7 +4233,7 @@
         tiltDeg,
         visible,
         now,
-        onLightingUpdate: (tNow) => redrawDarknessCanvas(true, tNow)
+        onLightingUpdate: (tNow) => { if (!isInAnimateLoop && rafId === null) redrawDarknessCanvas(true, tNow); }
       });
     }
 
@@ -5322,37 +5364,51 @@
           if (state.logicalRoom !== "entrance" && !(await walkToRoom("entrance", false))) return;
           stopDoorKnockLoop();
           pauseLightForView();
-          state.isWalking = true; renderUI(false);
 
           const firstImg = someoneKnocking ? "ev_peephole_lit_1" : "ev_peephole_empty_1";
           const secondImg = someoneKnocking ? "ev_peephole_lit_2" : "ev_peephole_empty_2";
 
-          await showActionCloseup(firstImg, false, false);
-          await new Promise((r) => setTimeout(r, 250));
-          await showActionCloseup(secondImg, false, false);
-          state.isWalking = false;
-
           if (isGasMasks) {
             if (window.PeepholeFactions && typeof window.PeepholeFactions.startPatrolPeephole === "function") {
               await window.PeepholeFactions.startPatrolPeephole();
-            } else {
-              state.inGasMasksPeephole = true;
-              addStoryCard("gasmask_open_door", true);
-              addStoryCard("gasmask_refuse_door", true);
-              setEventText("«Гражданин! Оперативная группа штаба Гражданской обороны и санитарного контроля. В посёлке объявлен режим чрезвычайного положения — проводится обязательный поквартирный осмотр и учёт жильцов. Откройте дверь!»", { speaker: "ОПЕРАТИВНАЯ ГРУППА ГО", speakerKind: "npc" });
-              renderUI(true);
-              await showNpcForContext({
-                player: "monster",
-                sceneId: "slot_1796800517022",
-                rigContext: "hallway",
-                emotion: "neutral",
-                speechMode: "talk"
-              });
-              playGasMasksVoice();
+              return;
             }
-          } else if (isPendingGuest && window.PeepholeFactions && typeof window.PeepholeFactions.startGuestPeephole === "function") {
+            state.isWalking = true; renderUI(false);
+            await showActionCloseup(firstImg, false, false);
+            await new Promise((r) => setTimeout(r, 250));
+            await showActionCloseup(secondImg, false, false);
+            await showNpcForContext({
+              player: "monster",
+              sceneId: "slot_1796800517022",
+              rigContext: "hallway",
+              emotion: "neutral",
+              speechMode: "talk"
+            });
+            state.isWalking = false;
+            state.inGasMasksPeephole = true;
+            addStoryCard("gasmask_open_door", true);
+            addStoryCard("gasmask_refuse_door", true);
+            setEventText("«Гражданин! Оперативная группа штаба Гражданской обороны и санитарного контроля. В посёлке объявлен режим чрезвычайного положения — проводится обязательный поквартирный осмотр и учёт жильцов. Откройте дверь!»", { speaker: "ОПЕРАТИВНАЯ ГРУППА ГО", speakerKind: "npc" });
+            renderUI(true);
+            playGasMasksVoice();
+            return;
+          }
+
+          if (isPendingGuest && window.PeepholeFactions && typeof window.PeepholeFactions.startGuestPeephole === "function") {
             await window.PeepholeFactions.startGuestPeephole();
-          } else if (someoneKnocking && !state.neighborVisited) {
+            return;
+          }
+
+          if (someoneKnocking && !state.neighborVisited) {
+            state.isWalking = true; renderUI(false);
+            const npcPreloadP = (window.NpcRigPlayer && typeof window.NpcRigPlayer.preload === "function")
+              ? window.NpcRigPlayer.preload({ npcId: "slot_1796609356507", context: "peephole" }).catch(() => {})
+              : Promise.resolve();
+            await showActionCloseup(firstImg, false, false);
+            await Promise.all([new Promise((r) => setTimeout(r, 250)), npcPreloadP]);
+            await showActionCloseup(secondImg, false, false);
+            await showNpcForContext({ type: "peephole", npcId: "slot_1796609356507", speechMode: "talk" });
+            state.isWalking = false;
             state.neighborVisited = true;
             state.inPeepholeDialog = true;
             setEventText("За дверью сосед из кв. 20: «Сосед, воду перекрыли, скучно сидеть в холоде — пустишь на минутку? Давай перекинемся в „Костяное Очко“ на банку тушёнки или картошку!»");
@@ -5360,10 +5416,16 @@
             addStoryCard("play_dice_neighbor", true);
             renderUI(true);
             await playNpcSpeech("голос мужской");
-          } else {
-            setEventText("На площадке пусто.");
-            setBackButtonTarget("entrance", "Отойти от глазка");
+            return;
           }
+
+          state.isWalking = true; renderUI(false);
+          await showActionCloseup(firstImg, false, false);
+          await new Promise((r) => setTimeout(r, 250));
+          await showActionCloseup(secondImg, false, false);
+          state.isWalking = false;
+          setEventText("На площадке пусто.");
+          setBackButtonTarget("entrance", "Отойти от глазка");
         }
       },
       gasmask_open_door: {
@@ -6796,6 +6858,12 @@
 
     /* 14. МАСШТАБИРОВАНИЕ, ПОЛНОЭКРАННЫЙ РЕЖИМ И ТАСКАНИЕ СПИЧКИ/СВЕЧИ */
     const stageEl = document.getElementById("stage-16x9");
+    if (stageEl) {
+      stageEl.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+      });
+    }
+
     const flameCanvas = document.getElementById("center-flame-canvas");
     const fCtx = flameCanvas.getContext("2d");
     const STAGE_W = 1280, STAGE_H = 720;
@@ -6890,6 +6958,7 @@
     flameCanvas.addEventListener("pointerdown", (e) => {
       if (!hasActiveLightSource() || state.lightPaused || isMenuOpen || isOchkoModalOpen || isOpeningBrochure || isClosingBrochure) return;
       if ((window.DiaryModule && window.DiaryModule.isOpen()) || (window.GameSettings && window.GameSettings.isOpen())) return;
+      window.HandsModule?.clearHandHint?.();
       hideMatchTutorialHint();
       isDraggingTorch = true;
       flameCanvas.classList.add("dragging");
@@ -6954,8 +7023,9 @@
       const cx = flameCanvas.width / 2;
       updateFlameVisibility();
 
+      const burnNow = backpackLightPauseStart > 0 ? backpackLightPauseStart : now;
       if (state.lightMode === "match") {
-        const p = Math.min(1, (now - state.matchStart) / MATCH_DURATION);
+        const p = Math.min(1, (burnNow - state.matchStart) / MATCH_DURATION);
         if (p >= 1) {
           if (window.HandsModule && typeof window.HandsModule.triggerMatchExtinguish === "function") {
             window.HandsModule.triggerMatchExtinguish(now);
@@ -7001,7 +7071,7 @@
         fCtx.fillStyle = "#f94125"; fCtx.fillRect(cx - 3.5, burnY - 3, 7, 4);
         drawRealisticFlame(fCtx, cx, burnY - 2, 0.95, t);
       } else if (state.lightMode === "candle" || state.lightMode === "kerosene") {
-        const currentSessionMs = Math.max(0, now - state.candleStart);
+        const currentSessionMs = Math.max(0, burnNow - state.candleStart);
         const totalBurnedMs = state.candleBurnedMs + currentSessionMs;
         const p = state.lightMode === "candle" ? Math.min(1, totalBurnedMs / CANDLE_DURATION) : 0.15;
         if (p >= 1) {
@@ -7099,6 +7169,7 @@
     const LIGHT_RADIUS_640 = { match: 134, candle: 218, kerosene: 285 };
     let lastDarkSignature = "";
     let rafId = null;
+    let isInAnimateLoop = false;
     let flameIntervalId = null;
     let lastTorchTransform = "";
     let currentFlickerFl = 0;
@@ -7388,6 +7459,9 @@
             stopFlameInterval();
             return;
           }
+          if (rafId !== null || (window.HandsModule && typeof window.HandsModule.isAnimating === "function" && window.HandsModule.isAnimating())) {
+            return;
+          }
           const now = performance.now();
           const t = now * 0.001;
           currentFlickerFl = Math.sin(t * 7.3) * 0.5 + Math.cos(t * 13.7) * 0.35 + Math.sin(t * 21.1) * 0.15;
@@ -7413,7 +7487,8 @@
     function animateLoop(now) {
       rafId = null;
       if (!needsMovementFrame()) return;
-
+      isInAnimateLoop = true;
+      try {
       if (state.matchTutorialSweepActive) {
         if (isDraggingTorch || state.lightMode !== "match") {
           state.matchTutorialSweepActive = false;
@@ -7453,6 +7528,10 @@
 
       if (isFlameVisibleNow() && !FULL_BRIGHT_SCENES.has(state.currentScene)) {
         redrawDarknessCanvas(false, now);
+      }
+
+      } finally {
+        isInAnimateLoop = false;
       }
 
       if (needsMovementFrame()) {
