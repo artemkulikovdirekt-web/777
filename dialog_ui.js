@@ -801,7 +801,21 @@
         padding: 18px 22px 10px 22px;
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 14px;
+        max-height: 490px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(45, 212, 191, 0.32) transparent;
+      }
+      .sd-settings-body::-webkit-scrollbar {
+        width: 5px;
+      }
+      .sd-settings-body::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .sd-settings-body::-webkit-scrollbar-thumb {
+        background: rgba(45, 212, 191, 0.32);
+        border-radius: 3px;
       }
       .sd-setting-row {
         display: flex;
@@ -1547,7 +1561,8 @@
     if (!actionBtnEl || !actionLabelEl || !actionGlyphEl) return;
     const hasNext = currentPageIdx < currentPages.length - 1;
     actionLabelEl.textContent = hasNext ? "..." : (currentButtonLabel || "Закрыть");
-    actionGlyphEl.textContent = hasNext ? "▸" : "×";
+    actionGlyphEl.textContent = hasNext ? "▸" : "";
+    actionGlyphEl.style.display = hasNext ? "" : "none";
     actionBtnEl.classList.toggle("sd-btn-ready", Boolean(ready));
   }
 
@@ -1877,7 +1892,7 @@
           <span class="sd-btn-texture" aria-hidden="true"></span>
           <span class="sd-btn-sheen" aria-hidden="true"></span>
           <span class="sd-btn-label">Закрыть</span>
-          <span class="sd-btn-glyph" aria-hidden="true">×</span>
+          <span class="sd-btn-glyph" aria-hidden="true"></span>
         </button>
         <div id="sd-page-dots" aria-hidden="true"></div>
       </div>

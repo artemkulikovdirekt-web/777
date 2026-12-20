@@ -138,6 +138,18 @@
     { value: false, attr: "off", label: "Выкл" },
     { value: true, attr: "on", label: "Вкл" }
   ];
+  const VALID_WATCH_TICKS = ["off", "тик1", "тик2", "тик3"];
+  const WATCH_TICK_OPTIONS = [
+    { value: "off",  label: "Выкл" },
+    { value: "тик1", label: "Тик 1" },
+    { value: "тик2", label: "Тик 2" },
+    { value: "тик3", label: "Тик 3" }
+  ];
+  const WATCH_TICK_FILES = {
+    "тик1": ["тик1", "тик 1"],
+    "тик2": ["тик2", "тик 2"],
+    "тик3": ["тик3", "тик 3"]
+  };
   const WALK_BOB_PRESETS = {
     off:     { dx: 0,  dy: 0,  rotZ: 0,   rotX: 0 },
     soft:    { dx: 5,  dy: 6,  rotZ: 1.4, rotX: 0 },
@@ -149,14 +161,15 @@
   const KNOCK_SHADOW_SCALE = 0.25;
 
   function loadHandsSettings() {
-    const def = { walkBob: "soft", knockShake: false };
+    const def = { walkBob: "soft", knockShake: false, watchTick: "тик1" };
     try {
       const raw = window.localStorage && window.localStorage.getItem(HANDS_STORAGE_KEY);
       if (!raw) return def;
       const parsed = JSON.parse(raw);
       return {
         walkBob: VALID_WALK_BOBS.includes(parsed.walkBob) ? parsed.walkBob : def.walkBob,
-        knockShake: typeof parsed.knockShake === "boolean" ? parsed.knockShake : def.knockShake
+        knockShake: typeof parsed.knockShake === "boolean" ? parsed.knockShake : def.knockShake,
+        watchTick: VALID_WATCH_TICKS.includes(parsed.watchTick) ? parsed.watchTick : def.watchTick
       };
     } catch (_) {
       return def;
@@ -168,7 +181,8 @@
       if (window.localStorage) {
         window.localStorage.setItem(HANDS_STORAGE_KEY, JSON.stringify({
           walkBob: cfg.walkBob,
-          knockShake: Boolean(cfg.knockShake)
+          knockShake: Boolean(cfg.knockShake),
+          watchTick: cfg.watchTick
         }));
       }
     } catch (_) {}
@@ -326,6 +340,8 @@
   let watchMouseNormY = 0;
   let watchSmoothMouseX = 0;
   let watchSmoothMouseY = 0;
+  let lastWatchTickMinute = null;
+  let lastWatchTickSoundAt = 0;
   const watchChangeListeners = new Set();
 
   // Состояние плавного покачивания руки при ходьбе
@@ -1753,6 +1769,26 @@
     notifyWatchChange();
   }
 
+  function playWatchTickSound(tickKey) {
+    const key = tickKey || handsSettings.watchTick;
+    if (!key || key === "off") return;
+    const names = WATCH_TICK_FILES[key];
+    if (!names) return;
+    if (window.AudioSystem && typeof window.AudioSystem.playSfx === "function") {
+      window.AudioSystem.playSfx(names, 0.55, ["АУДИО 2", "АУДИО", "рюкзак"]);
+    } else if (window.AudioSystem && typeof window.AudioSystem.playAudioSmart === "function") {
+      window.AudioSystem.playAudioSmart(["АУДИО 2", "АУДИО", "рюкзак"], names, 0.55);
+    }
+  }
+
+  function prewarmWatchTickSound() {
+    if (handsSettings.watchTick === "off") return;
+    const names = WATCH_TICK_FILES[handsSettings.watchTick];
+    if (names && window.AudioSystem && typeof window.AudioSystem.prewarmSfx === "function") {
+      window.AudioSystem.prewarmSfx(names, ["АУДИО 2", "АУДИО", "рюкзак"]);
+    }
+  }
+
   function getWatchFloatMinutes() {
     if (manualWatchMinutes !== null && Number.isFinite(manualWatchMinutes)) {
       return manualWatchMinutes;
@@ -1955,6 +1991,7 @@
 
     if (watchState === "hidden") {
       watchRaiseProgress = 0;
+      lastWatchTickMinute = null;
       watchLayerEl.style.display = "none";
       return;
     }
@@ -1963,6 +2000,19 @@
     if (isUiPaused()) {
       hideWatch(true);
       return;
+    }
+
+    if (watchState === "raising" || watchState === "held" || watchState === "cycle") {
+      const curWholeMin = Math.floor(getWatchFloatMinutes());
+      if (lastWatchTickMinute === null) {
+        lastWatchTickMinute = curWholeMin;
+      } else if (curWholeMin !== lastWatchTickMinute) {
+        lastWatchTickMinute = curWholeMin;
+        if (handsSettings.watchTick !== "off" && (now - lastWatchTickSoundAt) >= 250) {
+          lastWatchTickSoundAt = now;
+          playWatchTickSound(handsSettings.watchTick);
+        }
+      }
     }
 
     const wCfg = getWatchCalib();
@@ -2742,6 +2792,7 @@
 
     const now = performance.now();
     if (watchState === "hidden" || watchState === "lowering") {
+      prewarmWatchTickSound();
       watchFromProgress = watchRaiseProgress;
       watchAnimStart = now;
       setWatchStateInternal("raising");
@@ -2760,6 +2811,7 @@
     if (activeAnim && activeAnim.type === "knock") return;
     if (isUiPaused()) return;
     refreshStageRect();
+    prewarmWatchTickSound();
 
     const now = performance.now();
     watchFromProgress = 0;
@@ -2775,6 +2827,7 @@
     if (immediate) {
       watchRaiseProgress = 0;
       watchFromProgress = 0;
+      lastWatchTickMinute = null;
       if (watchLayerEl) watchLayerEl.style.display = "none";
       setWatchStateInternal("hidden");
       if (isInitialized && state.visible && (state.mode === "match" || state.mode === "candle")) {
@@ -3077,6 +3130,7 @@
     hideVisualKeepLight = false;
     currentOutfit = "robe";
     manualWatchMinutes = null;
+    lastWatchTickMinute = null;
     activeAnim = null;
     walkBlend = 0;
     lastWalkTickTime = 0;
@@ -3116,6 +3170,9 @@
     modal.querySelectorAll("[data-hands-setting='knockShake']").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-hands-value") === shakeVal);
     });
+    modal.querySelectorAll("[data-hands-setting='watchTick']").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-hands-value") === handsSettings.watchTick);
+    });
   }
 
   function setWalkBob(mode) {
@@ -3151,10 +3208,25 @@
     return handsSettings.knockShake;
   }
 
+  function setWatchTick(mode) {
+    if (!VALID_WATCH_TICKS.includes(mode)) return handsSettings.watchTick;
+    handsSettings.watchTick = mode;
+    saveHandsSettings(handsSettings);
+    syncHandsSettingsButtons();
+    if (mode !== "off") {
+      playWatchTickSound(mode);
+    }
+    return handsSettings.watchTick;
+  }
+
   function tryInjectHandsSettingsControls() {
     const bodyEl = document.querySelector("#settings-modal .sd-settings-body");
     if (!bodyEl) return false;
-    if (bodyEl.querySelector("[data-hands-setting='walkBob']") && bodyEl.querySelector("[data-hands-setting='knockShake']")) {
+    if (
+      bodyEl.querySelector("[data-hands-setting='walkBob']") &&
+      bodyEl.querySelector("[data-hands-setting='knockShake']") &&
+      bodyEl.querySelector("[data-hands-setting='watchTick']")
+    ) {
       syncHandsSettingsButtons();
       return true;
     }
@@ -3217,6 +3289,35 @@
       bodyEl.appendChild(shakeRow);
     }
 
+    if (!bodyEl.querySelector("[data-hands-setting='watchTick']")) {
+      const tickRow = document.createElement("div");
+      tickRow.className = "sd-setting-row hands-injected-setting";
+
+      const tickLabel = document.createElement("div");
+      tickLabel.className = "sd-setting-label";
+      tickLabel.textContent = "Звук часов";
+
+      const tickGroup = document.createElement("div");
+      tickGroup.className = "sd-seg-group hands-settings-seg";
+
+      WATCH_TICK_OPTIONS.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sd-seg-btn";
+        btn.textContent = opt.label;
+        btn.setAttribute("data-hands-setting", "watchTick");
+        btn.setAttribute("data-hands-value", opt.value);
+        btn.addEventListener("click", () => {
+          setWatchTick(opt.value);
+        });
+        tickGroup.appendChild(btn);
+      });
+
+      tickRow.appendChild(tickLabel);
+      tickRow.appendChild(tickGroup);
+      bodyEl.appendChild(tickRow);
+    }
+
     syncHandsSettingsButtons();
     return true;
   }
@@ -3269,7 +3370,8 @@
     getLightState,
     setWalkBob,
     setKnockShake,
-    getSettings: () => ({ walkBob: handsSettings.walkBob, knockShake: handsSettings.knockShake }),
+    setWatchTick,
+    getSettings: () => ({ walkBob: handsSettings.walkBob, knockShake: handsSettings.knockShake, watchTick: handsSettings.watchTick }),
     setOutfit,
     getOutfit,
     toggleWatch,

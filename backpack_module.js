@@ -1481,6 +1481,25 @@
       return { playCanvasRustle, playImpact, unlock: ensureCtx, isMuted, setMuted };
     })();
 
+  const BACKPACK_AUDIO_FOLDERS = ["АУДИО 2", "АУДИО", "рюкзак"];
+  let lastTurnSoundAt = 0;
+
+  function playBackpackSfx(names, vol = 0.85, fallbackFn = null) {
+    if (window.AudioSystem && typeof window.AudioSystem.playSfx === "function") {
+      window.AudioSystem.playSfx(names, vol, BACKPACK_AUDIO_FOLDERS).then((played) => {
+        if (!played && typeof fallbackFn === "function") fallbackFn();
+      });
+      return;
+    }
+    if (window.AudioSystem && typeof window.AudioSystem.playAudioSmart === "function") {
+      window.AudioSystem.playAudioSmart(BACKPACK_AUDIO_FOLDERS, names, vol).then((played) => {
+        if (!played && typeof fallbackFn === "function") fallbackFn();
+      });
+      return;
+    }
+    if (typeof fallbackFn === "function") fallbackFn();
+  }
+
 
 
   /* ==================== PLACEHOLDERS & BFS WHITE-KEY ==================== */
@@ -2171,6 +2190,12 @@
 
   function preloadCore() {
     if (corePreloadPromise) return corePreloadPromise;
+    if (window.AudioSystem && typeof window.AudioSystem.prewarmSfx === "function") {
+      window.AudioSystem.prewarmSfx("достал рюкзак", BACKPACK_AUDIO_FOLDERS);
+      window.AudioSystem.prewarmSfx("одел рюкзак", BACKPACK_AUDIO_FOLDERS);
+      window.AudioSystem.prewarmSfx("поворот рюкзака", BACKPACK_AUDIO_FOLDERS);
+      window.AudioSystem.prewarmSfx(["растегнул карман", "расстегнул карман"], BACKPACK_AUDIO_FOLDERS);
+    }
     corePreloadPromise = Promise.all([
       loadImageSmart(ASSET_PATHS.closed).then(async (img) => {
         if (!img) return;
@@ -2304,11 +2329,19 @@
     };
   }
 
-  function setClosedBagImageVariant(useTurned, pid = appState.activePocket) {
+  function setClosedBagImageVariant(useTurned, pid = appState.activePocket, playTurnSfx = false) {
     if (!dom) return;
     const ps = assetState.pockets[pid];
     const hasTurned = Boolean(useTurned && ps && ps.turnedClosedUrl);
+    const wasTurned = bagTurnedActive;
     bagTurnedActive = hasTurned;
+    if (playTurnSfx && !wasTurned && hasTurned && pid === "dice") {
+      const nowMs = performance.now();
+      if (nowMs - lastTurnSoundAt > 260) {
+        lastTurnSoundAt = nowMs;
+        playBackpackSfx("поворот рюкзака", 0.85);
+      }
+    }
     if (hasTurned && dom.bagTurnedImg) {
       if (dom.bagTurnedImg.dataset.pid !== pid || dom.bagTurnedImg.src !== ps.turnedClosedUrl) {
         dom.bagTurnedImg.dataset.pid = pid;
@@ -2600,7 +2633,7 @@
         p.y += Math.sin(nowMs * 0.0026) * ha.handBreathAmp;
       }
 
-      setClosedBagImageVariant(t > 0.35, pid);
+      setClosedBagImageVariant(t > 0.35, pid, true);
       if (!hoverOnly) {
         dom.topdownLayer.style.opacity = "0";
         setContainerLayerVisible(false);
@@ -3014,7 +3047,7 @@
     unfreezeAllBodies();
     clearHoverState();
     SoundFX.unlock();
-    SoundFX.playCanvasRustle(0.55, false);
+    playBackpackSfx("достал рюкзак", 0.88, () => SoundFX.playCanvasRustle(0.55, false));
     setPhase("animating");
     const ok = await runTween(cfg.animations.raise.raiseMs, (t) => evaluateRaise(t));
     if (ok && isOpenFlag) { setPhase("closed"); renderCurrentVisualState(); }
@@ -3026,7 +3059,7 @@
     unfreezeAllBodies();
     clearHoverState();
     SoundFX.unlock();
-    SoundFX.playCanvasRustle(0.45, false);
+    playBackpackSfx("одел рюкзак", 0.88, () => SoundFX.playCanvasRustle(0.45, false));
     setPhase("animating");
     const ok = await runTween(cfg.animations.raise.lowerMs, (t) => evaluateRaise(1 - t));
     if (ok) { setPhase("hidden"); renderCurrentVisualState(); }
@@ -3038,7 +3071,7 @@
     unfreezeAllBodies();
     clearHoverState();
     SoundFX.unlock();
-    SoundFX.playCanvasRustle(0.85, true);
+    playBackpackSfx(["растегнул карман", "расстегнул карман"], 0.9, () => SoundFX.playCanvasRustle(0.85, true));
     setPhase("animating");
     const ha = cfg.animations.handAnim;
     const fl = cfg.animations.flapOpen;
@@ -5783,8 +5816,19 @@
   function createInspectBtn(label, onClick, primary = false) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = label;
-    if (primary) btn.className = "bp-ic-primary";
+    btn.className = primary ? "bp-sd-btn bp-ic-primary" : "bp-sd-btn";
+    const tex = document.createElement("span");
+    tex.className = "bp-btn-texture";
+    tex.setAttribute("aria-hidden", "true");
+    const sheen = document.createElement("span");
+    sheen.className = "bp-btn-sheen";
+    sheen.setAttribute("aria-hidden", "true");
+    const lbl = document.createElement("span");
+    lbl.className = "bp-btn-label";
+    lbl.textContent = label;
+    btn.appendChild(tex);
+    btn.appendChild(sheen);
+    btn.appendChild(lbl);
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       onClick();
@@ -5907,8 +5951,6 @@
         overflow: hidden;
         pointer-events: none;
         background: transparent;
-        --bp-dialog-bg: rgba(14, 12, 10, 0.92);
-        --bp-dialog-border: rgba(168, 138, 98, 0.48);
         -webkit-touch-callout: none !important;
         user-select: none !important;
         -webkit-user-select: none !important;
@@ -5981,15 +6023,15 @@
       #backpack-ui-layer .bp-hotspot-dot .tooltip {
         position: absolute; bottom: 30px; left: 50%;
         transform: translateX(-50%) translateY(4px);
-        background: var(--bp-dialog-bg);
-        border: 1px solid var(--bp-dialog-border);
-        color: #ede4d6;
-        font-family: Georgia, "Times New Roman", serif;
+        background: rgba(2, 3, 4, 0.95);
+        border: none;
+        color: #e8e4dc;
+        font-family: 'Courier New', Consolas, monospace;
         font-size: 13px;
-        padding: 4px 10px; border-radius: 3px;
+        padding: 5px 11px;
         white-space: nowrap; opacity: 0; pointer-events: none;
         transition: opacity 0.18s ease, transform 0.18s ease;
-        box-shadow: 0 4px 14px rgba(0,0,0,0.65);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.85);
       }
       #backpack-ui-layer .bp-hotspot-dot:hover .tooltip,
       #backpack-ui-layer .bp-hotspot-dot.hovered .tooltip {
@@ -6062,25 +6104,6 @@
       }
       #bp-container-layer.visible-layer { display: flex; }
       #bp-container-layer.interactive { pointer-events: auto; }
-      #bp-container-back-btn {
-        position: absolute; left: 26px; top: 46px; z-index: 46;
-        display: none; pointer-events: auto;
-        background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
-        color: #efe5d5; font-family: Georgia, "Times New Roman", serif;
-        font-size: 15px; padding: 9px 18px; cursor: pointer;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
-      }
-      #bp-container-back-btn.visible { display: block; }
-      #bp-container-back-btn:hover { background: rgba(42, 34, 24, 0.96); border-color: rgba(224, 194, 148, 0.78); }
-      #bp-container-hint {
-        position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
-        display: none;
-        background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
-        padding: 5px 14px; border-radius: 4px;
-        font-family: Georgia, "Times New Roman", serif; font-size: 12.5px;
-        color: #e6dfd5; z-index: 46; pointer-events: none;
-      }
-      #bp-container-hint.visible { display: block; }
       #bp-container-stage-box {
         position: relative; z-index: 8; width: 760px; height: 520px;
         perspective: 2200px; display: flex; align-items: center; justify-content: center;
@@ -6114,64 +6137,193 @@
       }
       #bp-container-layer .bp-lid-back { transform: rotateY(180deg); }
       #bp-container-layer .bp-lid-back.axis-x { transform: rotateX(180deg); }
-      #bp-container-close-lid-btn {
-        position: absolute; right: 26px; top: 46px; z-index: 46;
-        display: none; pointer-events: auto;
-        background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
-        color: #efe5d5; font-family: Georgia, "Times New Roman", serif;
-        font-size: 13.5px; padding: 9px 16px; border-radius: 4px; cursor: pointer;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.72);
-      }
-      #bp-container-close-lid-btn:hover { background: rgba(42, 34, 24, 0.96); border-color: rgba(224, 194, 148, 0.85); }
-      #bp-container-close-lid-btn.visible { display: inline-flex; align-items: center; gap: 5px; }
 
+      /* Правая панель вещмешка в стиле Static Dread (#sd-dialog-panel) */
       #bp-right-menu-panel {
-        position: absolute; right: 34px; top: 50%; transform: translateY(-50%);
-        width: 266px; z-index: 42; pointer-events: auto;
-        background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
-        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.78), inset 0 0 0 1px rgba(255, 240, 210, 0.04);
-        padding: 14px 14px 12px;
-        font-family: Georgia, "Times New Roman", serif; color: #e9e0d2;
-        transition: opacity 0.22s ease, transform 0.22s ease;
+        position: absolute; top: 0; bottom: 0; right: 42px;
+        width: 384px; z-index: 42; pointer-events: auto;
+        background: transparent; border: none; box-shadow: none; padding: 0;
+        transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
       }
       #bp-right-menu-panel.hidden-panel {
-        opacity: 0; pointer-events: none; transform: translateY(-50%) translateX(18px);
+        opacity: 0; pointer-events: none; transform: translate3d(440px, 0, 0);
+      }
+      #bp-right-menu-panel::before {
+        content: "";
+        position: absolute;
+        top: 0; bottom: 0; left: -26px; right: -26px;
+        pointer-events: none; z-index: 0;
+        background: linear-gradient(
+          to right,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(2, 3, 4, 0.48) 22px,
+          rgba(2, 3, 4, 0.85) 28px,
+          rgba(2, 3, 4, 0.85) calc(100% - 28px),
+          rgba(2, 3, 4, 0.48) calc(100% - 22px),
+          rgba(0, 0, 0, 0) 100%
+        );
+      }
+      #backpack-ui-layer .bp-panel-surface {
+        position: absolute; inset: 0; z-index: 1;
+        background: rgba(2, 3, 4, 0.985);
+        clip-path: polygon(
+          2px 0%,
+          calc(100% - 1px) 0%,
+          100% 7%,
+          calc(100% - 2px) 15%,
+          calc(100% - 1px) 24%,
+          calc(100% - 3px) 34%,
+          100% 45%,
+          calc(100% - 2px) 56%,
+          calc(100% - 1px) 67%,
+          calc(100% - 3px) 78%,
+          100% 89%,
+          calc(100% - 2px) 100%,
+          1px 100%,
+          3px 91%,
+          0px 81%,
+          2px 70%,
+          1px 59%,
+          3px 48%,
+          0px 37%,
+          2px 26%,
+          1px 16%,
+          3px 7%
+        );
+        pointer-events: none;
+      }
+      #backpack-ui-layer .bp-panel-inner {
+        position: relative; z-index: 2; height: 100%;
+        padding: 92px 30px 44px 30px;
+        display: flex; flex-direction: column; justify-content: flex-start;
       }
       #backpack-ui-layer .bp-rm-title {
-        font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
-        color: rgba(212, 186, 148, 0.82);
-        border-bottom: 1px solid rgba(168, 138, 98, 0.3);
-        padding-bottom: 8px; margin-bottom: 10px;
+        font-family: 'Georgia', serif;
+        text-transform: uppercase;
+        text-align: center;
+        font-size: 18.5px;
+        font-weight: 700;
+        letter-spacing: 2.2px;
+        color: #f4f2ec;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+        margin-bottom: 28px;
       }
+      #backpack-ui-layer .bp-rm-list {
+        display: flex; flex-direction: column; gap: 12px;
+      }
+
+      /* Единая рваная графитовая кнопка Static Dread */
+      #backpack-ui-layer .bp-sd-btn {
+        position: relative;
+        border: none;
+        outline: none;
+        background: #171a1d;
+        color: #dfd9ce;
+        cursor: pointer;
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Georgia', serif;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 1.3px;
+        text-transform: uppercase;
+        transition: background-color 0.22s ease, color 0.22s ease;
+        clip-path: polygon(
+          3px 2px, 14% 0px, 29% 2px, 46% 1px, 64% 3px, 82% 0px, calc(100% - 4px) 2px,
+          100% 24%, calc(100% - 2px) 54%, 100% 82%, calc(100% - 3px) calc(100% - 1px),
+          84% 100%, 67% calc(100% - 2px), 48% 100%, 26% calc(100% - 2px), 11% 100%, 2px calc(100% - 2px),
+          0px 72%, 2px 42%, 0px 18%
+        );
+      }
+      #backpack-ui-layer .bp-btn-texture {
+        position: absolute;
+        inset: -12px -24px;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0.55;
+        background-image:
+          repeating-linear-gradient(
+            -12deg,
+            rgba(255, 255, 255, 0.045) 0px,
+            rgba(255, 255, 255, 0.045) 1px,
+            transparent 1px,
+            transparent 5px
+          ),
+          repeating-linear-gradient(
+            0deg,
+            rgba(0, 0, 0, 0.32) 0px,
+            rgba(0, 0, 0, 0.32) 1px,
+            transparent 1px,
+            transparent 3px
+          ),
+          linear-gradient(
+            90deg,
+            rgba(10, 12, 14, 0.65) 0%,
+            rgba(38, 44, 48, 0.35) 50%,
+            rgba(10, 12, 14, 0.65) 100%
+          );
+      }
+      #backpack-ui-layer .bp-btn-sheen {
+        position: absolute;
+        top: -20%; bottom: -20%; left: -45%;
+        width: 42%; z-index: 2; pointer-events: none;
+        opacity: 0;
+        transform: translate3d(0%, 0, 0);
+        background: linear-gradient(
+          112deg,
+          rgba(45, 212, 191, 0) 0%,
+          rgba(94, 234, 212, 0.09) 42%,
+          rgba(153, 246, 228, 0.2) 50%,
+          rgba(94, 234, 212, 0.08) 58%,
+          rgba(45, 212, 191, 0) 100%
+        );
+      }
+      @keyframes bpTealSheenSweep {
+        0% { transform: translate3d(0%, 0, 0); opacity: 0; }
+        18% { opacity: 1; }
+        82% { opacity: 0.9; }
+        100% { transform: translate3d(380%, 0, 0); opacity: 0; }
+      }
+      #backpack-ui-layer .bp-btn-label {
+        position: relative;
+        z-index: 3;
+        transition: letter-spacing 0.24s ease, color 0.22s ease, text-shadow 0.22s ease;
+      }
+      #backpack-ui-layer .bp-sd-btn:hover,
+      #backpack-ui-layer .bp-sd-btn.hovered {
+        background-color: #242a2e;
+      }
+      #backpack-ui-layer .bp-sd-btn:hover .bp-btn-sheen,
+      #backpack-ui-layer .bp-sd-btn.hovered .bp-btn-sheen {
+        animation: bpTealSheenSweep 0.72s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      }
+      #backpack-ui-layer .bp-sd-btn:hover .bp-btn-label,
+      #backpack-ui-layer .bp-sd-btn.hovered .bp-btn-label {
+        color: #99f6e4;
+        letter-spacing: 1.8px;
+        text-shadow: 0 0 10px rgba(45, 212, 191, 0.45);
+      }
+
       #backpack-ui-layer .bp-rm-item {
-        width: 100%; text-align: left;
-        background: rgba(255, 246, 230, 0.03);
-        border: 1px solid rgba(168, 138, 98, 0.24);
-        color: #e9e0d2; font-family: Georgia, "Times New Roman", serif;
-        font-size: 14.5px; padding: 9px 12px; margin-bottom: 7px;
-        cursor: pointer; display: flex; align-items: center; justify-content: space-between;
-        transition: background 0.16s, border-color 0.16s, transform 0.16s;
-      }
-      #backpack-ui-layer .bp-rm-item:hover,
-      #backpack-ui-layer .bp-rm-item.hovered {
-        background: rgba(188, 154, 108, 0.16);
-        border-color: rgba(224, 194, 148, 0.72);
-        transform: translateX(-3px);
+        width: 100%; height: 46px; padding: 0 18px;
+        justify-content: space-between;
       }
       #backpack-ui-layer .bp-rm-item .bp-rm-sub {
-        font-size: 11px; color: rgba(212, 186, 148, 0.65); font-style: italic;
+        position: relative; z-index: 3;
+        font-family: 'Courier New', Consolas, monospace;
+        font-size: 12.5px;
+        color: rgba(210, 218, 214, 0.52);
+        transition: color 0.22s ease;
+      }
+      #backpack-ui-layer .bp-rm-item:hover .bp-rm-sub,
+      #backpack-ui-layer .bp-rm-item.hovered .bp-rm-sub {
+        color: #7ee8d8;
       }
       #bp-btn-close-bag {
-        width: 100%; margin-top: 10px; padding: 9px 12px;
-        background: rgba(120, 44, 34, 0.22);
-        border: 1px solid rgba(196, 118, 98, 0.45);
-        color: #f3dfd5; font-family: Georgia, "Times New Roman", serif;
-        font-size: 14px; cursor: pointer; text-align: center;
-        transition: background 0.16s, border-color 0.16s;
-      }
-      #bp-btn-close-bag:hover {
-        background: rgba(148, 52, 38, 0.38);
-        border-color: rgba(232, 148, 126, 0.78);
+        width: 100%; height: 44px; margin-top: 28px;
+        background: #14171a;
       }
 
       #bp-topdown-hud {
@@ -6179,56 +6331,80 @@
         pointer-events: none; display: none;
       }
       #bp-topdown-hud.visible { display: block; }
-      #bp-stage-back, #bp-topdown-close-btn {
-        position: absolute; top: 46px; pointer-events: auto;
-        background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
-        color: #efe5d5; font-family: Georgia, "Times New Roman", serif;
-        font-size: 15px; padding: 9px 18px; cursor: pointer;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+      #bp-stage-back, #bp-topdown-close-btn,
+      #bp-container-back-btn, #bp-container-close-lid-btn {
+        position: absolute; top: 28px;
+        height: 42px; padding: 0 22px;
+        pointer-events: auto;
       }
       #bp-stage-back { left: 26px; }
       #bp-topdown-close-btn { right: 26px; }
-      #bp-stage-back:hover, #bp-topdown-close-btn:hover {
-        background: rgba(42, 34, 24, 0.96); border-color: rgba(224, 194, 148, 0.78);
+      #bp-container-back-btn { left: 26px; z-index: 46; display: none; }
+      #bp-container-back-btn.visible { display: inline-flex; }
+      #bp-container-close-lid-btn { right: 26px; z-index: 46; display: none; }
+      #bp-container-close-lid-btn.visible { display: inline-flex; }
+
+      #bp-container-hint {
+        position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+        display: none;
+        background: rgba(2, 3, 4, 0.95); border: none;
+        padding: 6px 16px;
+        font-family: 'Courier New', Consolas, monospace; font-size: 13px;
+        color: #e8e4dc; z-index: 46; pointer-events: none;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.85);
       }
+      #bp-container-hint.visible { display: block; }
 
       #bp-inspect-card {
-        position: absolute; right: 26px; bottom: 26px; width: 280px; z-index: 50;
+        position: absolute; right: 26px; bottom: 26px; width: 310px; z-index: 50;
         pointer-events: auto;
-        background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
-        padding: 13px 14px; font-family: Georgia, "Times New Roman", serif;
-        color: #eee5d6; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+        background: rgba(2, 3, 4, 0.96); border: none;
+        padding: 18px 20px;
+        color: #e8e4dc;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.88);
         display: none;
+        clip-path: polygon(
+          2px 1px, 22% 0px, 55% 2px, 84% 0px, calc(100% - 2px) 2px,
+          100% 20%, calc(100% - 2px) 52%, 100% 84%, calc(100% - 2px) calc(100% - 1px),
+          78% 100%, 45% calc(100% - 2px), 16% 100%, 1px calc(100% - 2px),
+          0px 76%, 2px 44%, 0px 14%
+        );
       }
       #bp-inspect-card.visible { display: block; }
-      #bp-inspect-name { font-size: 16px; margin-bottom: 4px; color: #f6eedf; }
-      #bp-inspect-meta { font-size: 12px; color: rgba(212, 186, 148, 0.85); margin-bottom: 10px; }
-      #bp-inspect-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-      #bp-inspect-actions button {
-        flex: 1 1 auto;
-        background: rgba(255, 245, 228, 0.06);
-        border: 1px solid rgba(168, 138, 98, 0.42);
-        color: #efe5d5; font-family: Georgia, "Times New Roman", serif;
-        font-size: 12.5px; padding: 7px 10px; cursor: pointer; white-space: nowrap;
+      #bp-inspect-name {
+        font-family: 'Georgia', serif;
+        text-transform: uppercase;
+        font-size: 15.5px;
+        font-weight: 700;
+        letter-spacing: 1.6px;
+        color: #f4f2ec;
+        margin-bottom: 6px;
       }
-      #bp-inspect-actions button:hover { background: rgba(188, 154, 108, 0.22); }
-      #bp-inspect-actions button.bp-ic-primary {
-        background: rgba(188, 154, 108, 0.18);
-        border-color: rgba(224, 194, 148, 0.72);
-        color: #fbf3e4;
+      #bp-inspect-meta {
+        font-family: 'Courier New', Consolas, monospace;
+        font-size: 13px;
+        color: rgba(210, 218, 214, 0.72);
+        margin-bottom: 14px;
       }
-      #bp-inspect-actions button.bp-ic-primary:hover {
-        background: rgba(208, 170, 118, 0.30);
+      #bp-inspect-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      #bp-inspect-actions .bp-sd-btn {
+        flex: 1 1 auto; height: 38px; padding: 0 14px;
+        font-size: 12px; white-space: nowrap;
+      }
+      #bp-inspect-actions .bp-sd-btn.bp-ic-primary {
+        background: #1d2326;
+        color: #e8e4dc;
       }
 
       #bp-stage-toast {
         position: absolute; left: 50%; bottom: 24px;
         transform: translateX(-50%) translateY(10px);
         z-index: 60;
-        background: var(--bp-dialog-bg); border: 1px solid var(--bp-dialog-border);
-        color: #f3eadc; font-family: Georgia, "Times New Roman", serif;
-        font-size: 14px; padding: 8px 18px;
-        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.8);
+        background: rgba(2, 3, 4, 0.95); border: none;
+        color: #e8e4dc;
+        font-family: 'Courier New', Consolas, monospace;
+        font-size: 13px; padding: 8px 18px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.85);
         opacity: 0; pointer-events: none;
         transition: opacity 0.2s ease, transform 0.2s ease;
       }
@@ -6293,29 +6469,66 @@
       <div id="bp-hotspots-layer"></div>
 
       <aside id="bp-right-menu-panel">
-        <div class="bp-rm-title">Вещмешок</div>
-        <button class="bp-rm-item" data-pocket="food_light" type="button">
-          <span>Освещение — Еда</span><span class="bp-rm-sub">I</span>
-        </button>
-        <button class="bp-rm-item" data-pocket="meds" type="button">
-          <span>Медицина</span><span class="bp-rm-sub">II</span>
-        </button>
-        <button class="bp-rm-item" data-pocket="notes" type="button">
-          <span>Блокнот и записки</span><span class="bp-rm-sub">III</span>
-        </button>
-        <button class="bp-rm-item" data-pocket="dice" type="button">
-          <span>Кубики</span><span class="bp-rm-sub">IV</span>
-        </button>
-        <button id="bp-btn-close-bag" type="button">Закрыть вещмешок</button>
+        <div class="bp-panel-surface" aria-hidden="true"></div>
+        <div class="bp-panel-inner">
+          <div class="bp-rm-title">Вещмешок</div>
+          <div class="bp-rm-list">
+            <button class="bp-rm-item bp-sd-btn" data-pocket="food_light" type="button">
+              <span class="bp-btn-texture" aria-hidden="true"></span>
+              <span class="bp-btn-sheen" aria-hidden="true"></span>
+              <span class="bp-btn-label">Освещение — Еда</span>
+              <span class="bp-rm-sub">I</span>
+            </button>
+            <button class="bp-rm-item bp-sd-btn" data-pocket="meds" type="button">
+              <span class="bp-btn-texture" aria-hidden="true"></span>
+              <span class="bp-btn-sheen" aria-hidden="true"></span>
+              <span class="bp-btn-label">Медицина</span>
+              <span class="bp-rm-sub">II</span>
+            </button>
+            <button class="bp-rm-item bp-sd-btn" data-pocket="notes" type="button">
+              <span class="bp-btn-texture" aria-hidden="true"></span>
+              <span class="bp-btn-sheen" aria-hidden="true"></span>
+              <span class="bp-btn-label">Блокнот и записки</span>
+              <span class="bp-rm-sub">III</span>
+            </button>
+            <button class="bp-rm-item bp-sd-btn" data-pocket="dice" type="button">
+              <span class="bp-btn-texture" aria-hidden="true"></span>
+              <span class="bp-btn-sheen" aria-hidden="true"></span>
+              <span class="bp-btn-label">Кубики</span>
+              <span class="bp-rm-sub">IV</span>
+            </button>
+          </div>
+          <button id="bp-btn-close-bag" class="bp-sd-btn bp-sd-btn-close" type="button">
+            <span class="bp-btn-texture" aria-hidden="true"></span>
+            <span class="bp-btn-sheen" aria-hidden="true"></span>
+            <span class="bp-btn-label">Закрыть вещмешок</span>
+          </button>
+        </div>
       </aside>
 
       <div id="bp-topdown-hud">
-        <button id="bp-stage-back" type="button">← Назад</button>
-        <button id="bp-topdown-close-btn" type="button">✕ Закрыть вещмешок</button>
+        <button id="bp-stage-back" class="bp-sd-btn" type="button">
+          <span class="bp-btn-texture" aria-hidden="true"></span>
+          <span class="bp-btn-sheen" aria-hidden="true"></span>
+          <span class="bp-btn-label">Назад</span>
+        </button>
+        <button id="bp-topdown-close-btn" class="bp-sd-btn" type="button">
+          <span class="bp-btn-texture" aria-hidden="true"></span>
+          <span class="bp-btn-sheen" aria-hidden="true"></span>
+          <span class="bp-btn-label">Закрыть вещмешок</span>
+        </button>
       </div>
 
-      <button id="bp-container-back-btn" type="button">← В карман</button>
-      <button id="bp-container-close-lid-btn" type="button">✕ Закрыть крышку</button>
+      <button id="bp-container-back-btn" class="bp-sd-btn" type="button">
+        <span class="bp-btn-texture" aria-hidden="true"></span>
+        <span class="bp-btn-sheen" aria-hidden="true"></span>
+        <span class="bp-btn-label">В карман</span>
+      </button>
+      <button id="bp-container-close-lid-btn" class="bp-sd-btn" type="button">
+        <span class="bp-btn-texture" aria-hidden="true"></span>
+        <span class="bp-btn-sheen" aria-hidden="true"></span>
+        <span class="bp-btn-label">Закрыть крышку</span>
+      </button>
       <div id="bp-container-hint">Кликните по крышке, чтобы открыть / закрыть</div>
 
       <div id="bp-inspect-card">
