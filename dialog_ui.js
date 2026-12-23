@@ -23,6 +23,7 @@
     autoZoom: true,                // true | false
     textSpeed: "normal",           // "normal" | "fast" | "instant"
     barterHelpDefault: "collapsed", // "collapsed" | "expanded"
+    patrolSpeakerZoom: false,      // true | false
     volume: 100                    // 0..100
   };
 
@@ -44,6 +45,9 @@
           }
           if (parsed.barterHelpDefault === "collapsed" || parsed.barterHelpDefault === "expanded") {
             out.barterHelpDefault = parsed.barterHelpDefault;
+          }
+          if (typeof parsed.patrolSpeakerZoom === "boolean") {
+            out.patrolSpeakerZoom = parsed.patrolSpeakerZoom;
           }
           if (typeof parsed.volume === "number" && Number.isFinite(parsed.volume)) {
             out.volume = clamp(Math.round(parsed.volume), 0, 100);
@@ -1192,6 +1196,7 @@
   let cameraRigEl = null;
   let cameraState = null;          // { type: "door"|"peephole"|"npc_center", apt?, b2Pair? }
   let barterLayout = { active: false, helpExpanded: false };
+  let patrolFocus = "none";        // "none" | "left"
   let cameraTimer = null;
   let lastAutoFocusSig = "none";
   let doorZoomPendingSig = null;
@@ -1314,6 +1319,22 @@
       const ty = clamp(rawTy, -maxPanY, maxPanY);
 
       return { tx, ty, scale, forcedSide: null, active: true, usedFallbackBox };
+    }
+
+    if (patrolFocus === "left" && settings.patrolSpeakerZoom === true) {
+      const cx = 0.29;
+      const cy = 0.42;
+      const scale = 1.28;
+      const side = getEffectiveSide();
+      const targetX = side === "right" ? 0.34 : 0.66;
+      const targetY = 0.44;
+      const rawTx = (targetX - 0.5 - (cx - 0.5) * scale) * STAGE_W;
+      const rawTy = (targetY - 0.5 - (cy - 0.5) * scale) * STAGE_H;
+      const maxPanX = ((scale - 1) * 0.5 + 0.042 * scale) * STAGE_W;
+      const maxPanY = ((scale - 1) * 0.5 + 0.036 * scale) * STAGE_H;
+      const tx = clamp(rawTx, -maxPanX, maxPanX);
+      const ty = clamp(rawTy, -maxPanY, maxPanY);
+      return { tx, ty, scale, forcedSide: null, active: true, usedFallbackBox: false };
     }
 
     if (!focus || !settings.autoZoom) {
@@ -1451,6 +1472,17 @@
         this.reapply();
       }
     },
+    setPatrolFocus(mode) {
+      patrolFocus = (mode === "left") ? "left" : "none";
+      if (barterLayout.active) return;
+      if (cameraTimer) { clearTimeout(cameraTimer); cameraTimer = null; }
+      if (patrolFocus === "left" && settings.patrolSpeakerZoom) {
+        const plan = computeCameraPlan(null);
+        applyCameraTransform(plan);
+      } else {
+        this.reapply();
+      }
+    },
     reset() {
       if (cameraTimer) {
         clearTimeout(cameraTimer);
@@ -1458,6 +1490,7 @@
       }
       barterLayout.active = false;
       barterLayout.helpExpanded = false;
+      patrolFocus = "none";
       cameraState = null;
       cameraForcedSide = null;
       doorZoomPendingSig = null;
@@ -1473,6 +1506,11 @@
       doorZoomPendingSig = null;
       if (barterLayout.active === true) {
         const plan = computeCameraPlan(cameraState || { type: "npc_center" });
+        applyCameraTransform(plan);
+        return;
+      }
+      if (!barterLayout.active && patrolFocus === "left" && settings.patrolSpeakerZoom) {
+        const plan = computeCameraPlan(null);
         applyCameraTransform(plan);
         return;
       }
@@ -1841,6 +1879,7 @@
       else if (key === "autoZoom") active = String(settings.autoZoom) === val;
       else if (key === "textSpeed") active = settings.textSpeed === val;
       else if (key === "barterHelpDefault") active = settings.barterHelpDefault === val;
+      else if (key === "patrolSpeakerZoom") active = String(settings.patrolSpeakerZoom) === val;
       btn.classList.toggle("active", active);
     });
     if (volSliderEl) volSliderEl.value = String(settings.volume);
@@ -1874,6 +1913,10 @@
     }
     if (partial.barterHelpDefault === "collapsed" || partial.barterHelpDefault === "expanded") {
       settings.barterHelpDefault = partial.barterHelpDefault;
+    }
+    if (typeof partial.patrolSpeakerZoom === "boolean") {
+      settings.patrolSpeakerZoom = partial.patrolSpeakerZoom;
+      zoomChanged = true;
     }
     if (typeof partial.volume === "number" && Number.isFinite(partial.volume)) {
       const v = clamp(Math.round(partial.volume), 0, 100);
@@ -2080,6 +2123,14 @@
           </div>
 
           <div class="sd-setting-row">
+            <div class="sd-setting-label">Камера с патрулём ГО</div>
+            <div class="sd-seg-group">
+              <button type="button" class="sd-seg-btn" data-sd-setting="patrolSpeakerZoom" data-sd-value="false">Без зума</button>
+              <button type="button" class="sd-seg-btn" data-sd-setting="patrolSpeakerZoom" data-sd-value="true">Зум на говорящего</button>
+            </div>
+          </div>
+
+          <div class="sd-setting-row">
             <div class="sd-setting-label-row">
               <span class="sd-setting-label">Общая громкость звуков</span>
               <span class="sd-setting-val" id="sd-vol-val">100%</span>
@@ -2115,6 +2166,7 @@
         else if (key === "autoZoom") applySettingsChange({ autoZoom: val === "true" });
         else if (key === "textSpeed") applySettingsChange({ textSpeed: val });
         else if (key === "barterHelpDefault") applySettingsChange({ barterHelpDefault: val });
+        else if (key === "patrolSpeakerZoom") applySettingsChange({ patrolSpeakerZoom: val === "true" });
       });
     });
 

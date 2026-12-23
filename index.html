@@ -862,6 +862,7 @@
   <script src="economy_barter.js"></script>
   <script src="peephole_factions.js"></script>
   <script src="monster_rig_player.js"></script>
+  <script src="scene_rig_player.js"></script>
   <script src="dialog_ui.js"></script>
   <script src="cards_3d.js"></script>
   <script src="diary_module.js"></script>
@@ -1310,6 +1311,7 @@
       if (window.HandsModule && typeof window.HandsModule.stopKnock === "function") window.HandsModule.stopKnock();
       pausedWindowFmvBeforeMenu = Boolean(windowFmvActive);
       if (window.FmvModule && typeof window.FmvModule.stop === "function") window.FmvModule.stop();
+      if (window.SceneRigPlayer && typeof window.SceneRigPlayer.stop === "function") window.SceneRigPlayer.stop(0);
       stopFlameInterval();
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
@@ -1548,6 +1550,7 @@
         if (typeof window.TimeSystem.start === "function") window.TimeSystem.start();
       }
       if (window.FmvModule && typeof window.FmvModule.stop === "function") window.FmvModule.stop();
+      if (window.SceneRigPlayer && typeof window.SceneRigPlayer.stop === "function") window.SceneRigPlayer.stop(0);
       slotA.className = "scene-slot current";
       slotB.className = "scene-slot outgoing";
       applyBackgroundToSlot(slotA, "bedroom", true);
@@ -2160,6 +2163,7 @@
     function stopNpcSpeech() {
       npcSpeechToken++;
       if (activeNpcContext) activeNpcContext.speechMode = "idle";
+      if (activeRigController && typeof activeRigController.setMode === "function") { try { activeRigController.setMode("idle"); } catch (e) {} }
       if (activeNpcSpeechAudio) {
         try {
           activeNpcSpeechAudio.pause();
@@ -2567,12 +2571,16 @@
       }
     }
 
-    async function playGasMasksVoice() {
+    async function playGasMasksVoice(memberIdx = null) {
       stopNpcSpeech();
       const mySpeechToken = ++npcSpeechToken;
+      const hasMember = memberIdx !== null && memberIdx !== undefined;
       if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "talk";
       if (activeRigController && typeof activeRigController.setMode === "function") {
-        try { activeRigController.setMode("talk"); } catch (e) {}
+        try {
+          if (hasMember) activeRigController.setMode("talk", memberIdx);
+          else activeRigController.setMode("talk");
+        } catch (e) {}
       }
 
       let speechTimeoutId = null;
@@ -2595,7 +2603,10 @@
         activeNpcSpeechCancel = null;
         if (activeNpcContext && activeNpcContext.player === "monster") activeNpcContext.speechMode = "idle";
         if (!isMenuOpen && activeRigController && typeof activeRigController.setMode === "function") {
-          try { activeRigController.setMode("idle"); } catch (e) {}
+          try {
+            if (hasMember) activeRigController.setMode("idle", memberIdx);
+            else activeRigController.setMode("idle");
+          } catch (e) {}
         }
       }
     }
@@ -7680,7 +7691,9 @@
         hideNpc: (keep) => hideNpc(Boolean(keep)),
         setNpcEmotion: (emo) => setNpcEmotion(emo),
         playDoorNpcVoice: (isFemale, emo) => playDoorNpcVoice(Boolean(isFemale), emo || "neutral"),
-        playGasMasksVoice: () => playGasMasksVoice(),
+        playGasMasksVoice: (memberIdx) => playGasMasksVoice(memberIdx),
+        setNpcMode: (mode, memberIdx) => { if (activeRigController && typeof activeRigController.setMode === "function") { try { activeRigController.setMode(mode, memberIdx); } catch (e) {} } },
+        stopNpcSpeech: () => stopNpcSpeech(),
         playSnd1: (name, vol) => playSnd1(name, vol),
         playSnd2: (name, vol) => playSnd2(name, vol),
         playDoorCreakSound: () => playDoorCreakSound(),

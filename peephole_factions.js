@@ -1,7 +1,8 @@
 /* ============================================================================
  * KOLA PATHOGEN — peephole_factions.js
  * Автономный модуль трёх систем:
- *   1. Патруль ГО в глазке (панель текста слева + ветки отказа/замка/молчания)
+ *   1. Патруль ГО в глазке и визит внутри квартиры (ветвления, FMV, 2D-захват,
+ *      свет лампы патрульного, выдача таблеток и концовка расстрела)
  *   2. Гости у входной двери в глазке (строго без ночёвок; кости / бартер /
  *      таблеточник / мародёр с мгновенной концовкой без новых видеоассетов)
  *   3. Фракционная раздача таблеток ГО и листовок Сопротивления
@@ -15,12 +16,49 @@
   window.__KOLA_PEEPHOLE_FACTIONS_LOADED__ = true;
 
   /* --------------------------------------------------------------------------
-   * 0. ЕДИНЫЙ РЕДАКТИРУЕМЫЙ СЛОВАРЬ РЕПЛИК И ТЕКСТОВ (1980-е, коротко и сухо)
+   * 0. АССЕТЫ ПАТРУЛЯ И КОНСТАНТЫ ТАЙМИНГОВ (УДОБНО ПЕРЕИМЕНОВАТЬ В ОДНОМ МЕСТЕ)
+   * ------------------------------------------------------------------------ */
+  const PATROL_ASSETS = {
+    // Видеоассеты (через window.FmvModule.play(...) без расширения .mp4)
+    videoHit: "патруль удар",
+    videoRetreat: "патруль отход",
+    videoShoot: "патруль выстрел",
+    // Аудиоассеты
+    audioHit: "удар патруль",
+    audioGrab: "хватание халат",
+    // 5-слойная 2D-сцена захвата (через window.SceneRigPlayer.show(...))
+    grabDir: "сцены/патруль_захват/",
+    grabConfig: "сцены/патруль_захват/config.json",
+    grabLayers: {
+      bg: "bg.png",
+      weapon: "weapon.png",
+      torso: "torso.png",
+      head: "head.png",
+      handCoat: "hand_coat.png",
+      handRobe: "hand_robe.png"
+    },
+    // Статичные картинки событий
+    pillsManyImg: "события/таблетки много.jpg",
+    pillsOneImg: "события/таблетки одна.jpg",
+    pillsEmptyImg: "события/без таблеток.jpg",
+    releaseImg: "события/патруль отпустил.jpg",
+    deathCoatImg: "события/смерть патруль куртка.jpg",
+    deathRobeImg: "события/смерть патруль халат.jpg"
+  };
+
+  const HIT_BEFORE_END_MS = 550;
+  const HANDOUT_EMPTY_HOLD_MS = 950;
+  const RELEASE_HOLD_MS = 500;
+
+  /* --------------------------------------------------------------------------
+   * 0.1. ЕДИНЫЙ РЕДАКТИРУЕМЫЙ СЛОВАРЬ РЕПЛИК И ТЕКСТОВ (1988, коротко и сухо)
    * ------------------------------------------------------------------------ */
   const TEXTS = {
     speakers: {
       patrol: "ОПЕРАТИВНАЯ ГРУППА ГО",
       narration: "КВАРТИРА • ДВЕРЬ",
+      hero: "ТЫ",
+      ending: "КОНЕЦ",
       dembel19: "ДЕМБЕЛЬ • КВ. 19",
       cop78: "МИЛИЦИОНЕР • КВ. 7–8",
       leader2930: "ЛИДЕР СОПРОТИВЛЕНИЯ • КВ. 29–30",
@@ -40,7 +78,23 @@
       breachAtHome: "«Мы предупреждали! Замок сорван, оформляем протокол. Вот таблетки по предписанию — попробуйте только выкинуть.»",
       breachAtHomeLeaflets: "«Замок сорван, сами напросились! И листовки в вещмешке нашлись — забираем всё. Вот таблетки, и сидите тихо.»",
       breachAwayNotice: "Входная дверь приоткрыта, язычок замка вырван с мясом. На полу у порога лежит листок предписания и блистер таблеток ГО.",
-      leaveDone: "Патруль ГО вышел на площадку и тяжёлыми шагами пошёл дальше по этажу."
+      leaveDone: "Патруль ГО вышел на площадку и тяжёлыми шагами пошёл дальше по этажу.",
+
+      // --- Реплики визита патруля внутри квартиры ---
+      introLeafletsSeizedPrefix: "«Листовки из твоего вещмешка мы изымаем — попадёшься ещё раз, пойдёшь под трибунал.»",
+      introBreachPrefix: "«Замок сорван, сам напросился — слушать будешь стоя.»",
+      introEmergency: "«Гражданин, слушай внимательно. На всём Кольском полуострове введён режим чрезвычайного положения — идёт распространение опасного вируса. Штаб готовит эвакуацию населения. До вывоза каждый житель обязан принимать профилактические таблетки ГО.»",
+      aboutEpidemic: "«На Кольской сверхглубокой произошла авария — из глубины вышел патоген. Это не совсем обычный вирус: заражённые теряют рассудок и бросаются на людей. Администрация до последнего умалчивала, теперь в городах хаос и введён режим ЧС. Этот посёлок — одна из активных точек эпидемии. Поэтому без таблеток здесь не выжить.»",
+      askDistribute: "«Многие жильцы боятся и не открывают патрулю двери, а те, кто не пьёт таблетки, опасны для себя и окружающих. Помоги нам — раздай эти пачки всем соседям, кого встретишь.»",
+      notInterestedPush: "«Мы же тебе сказали: в посёлке эпидемия, это не шутки. Те, кто не пьют таблетки, могут навредить и себе, и окружающим. В чём твоя проблема?»",
+      refuseDistributePush: "«Здесь эпидемия, без таблеток люди до завтра не доживут. В чём твоя проблема? Почему не хочешь помочь?»",
+      heroProblemIsYou: "«Проблема в том, что я не знаю, кто вы такие и что это вообще за таблетки.»",
+      grabSpeech: "«Слушай, урод деревенский, тут всё серьёзно — эпидемия. У нас приказ расстреливать на месте тех, кто не следует инструкциям. Лучше не шути. Ты всё понял, что таблетки очень важно пить?»",
+      grabRefuseSpeech: "«Зря ты в момент ЧС так себя ведёшь.»",
+      afterNodLine: "«Пей по две таблетки, растворяешь в воде — и так два раза в день.»",
+      handoutManyText: "Патрульный сунул вам в руки пять блистеров с белыми таблетками без маркировки и листок предписания штаба ГО.",
+      handoutOneText: "Патрульный бросил вам один блистер с таблетками ГО и молча кивнул на дверь.",
+      deathText: "Вы отказались подчиниться патрулю во время режима ЧС. Короткий выстрел в прихожей оборвал вашу жизнь."
     },
 
     guests: {
@@ -83,6 +137,19 @@
       patrolLieLock: "Соврать про замок",
       patrolStaySilent: "Затаиться и молчать",
       patrolFinish: "Продолжить",
+      patrolAskEpidemic: "Узнать про эпидемию",
+      patrolKeepSilent: "Промолчать",
+      patrolNotInterested: "Мне это неинтересно",
+      patrolListenNext: "Слушать дальше",
+      patrolAgreeDistribute: "Согласиться",
+      patrolRefuseDistribute: "Отказаться",
+      patrolProblemInYou: "Проблема в вас",
+      patrolKnowNobody: "Я никого не знаю в посёлке",
+      patrolNoProblem: "Проблем нет",
+      patrolGrabNod: "Кивнуть",
+      patrolGrabRefuse: "Нет",
+      patrolTakePills: "Взять таблетки",
+      patrolTakeHandout: "Забрать таблетки",
       guestLetIn: "Впустить",
       guestLetInYield: "Уступить и впустить",
       guestRefuse: "Отказать",
@@ -168,13 +235,41 @@
   const PATROL_BREACH_DELAY_MS = 210000; // 3.5 минуты реального времени (~3 игровых часа)
   const DEFAULT_GUEST_DELAY_MS = 95000;
 
+  const ACTIVE_PATROL_PHASES = new Set([
+    "peephole_step1",
+    "peephole_step2",
+    "inside",
+    "inside_step1",
+    "inside_epidemic_info",
+    "inside_step2",
+    "inside_problem",
+    "inside_handout",
+    "inside_cutscene",
+    "inside_grab",
+    "inside_after_nod",
+    "inside_death"
+  ]);
+
   /* --------------------------------------------------------------------------
-   * 2. ВНУТРЕННИЕ СОСТОЯНИЯ МОДУЛЯ
+   * 2. ВНУТРЕННИЕ СОСТОЯНИЯ МОДУЛЯ И АВТОНОМНЫХ ВИЗУАЛЬНЫХ СЛОЁВ
    * ------------------------------------------------------------------------ */
   let bridge = null;
   let stylesInjected = false;
   let gameOverEl = null;
   let lungeRunToken = 0;
+  let patrolSeqToken = 0;
+
+  let lampCanvasEl = null;
+  let lampCtx = null;
+  let lampIntervalId = null;
+  let lampPhase = 0;
+
+  let blackFadeEl = null;
+  let staticOverlayEl = null;
+  let staticOverlayImgEl = null;
+
+  let hitShakeDelayTimerId = null;
+  let hitShakeEndTimerId = null;
 
   let patrolState = createInitialPatrolState();
   let guestState = createInitialGuestState();
@@ -182,7 +277,7 @@
 
   function createInitialPatrolState() {
     return {
-      phase: "idle", // "idle" | "peephole_step1" | "peephole_step2" | "inside" | "done"
+      phase: "idle", // "idle" | "peephole_step1" | "peephole_step2" | "inside_step1" | "inside_epidemic_info" | "inside_step2" | "inside_problem" | "inside_handout" | "inside_cutscene" | "inside_grab" | "inside_after_nod" | "inside_death" | "done"
       refusedOnce: false,
       liedAboutLock: false,
       stayedSilent: false,
@@ -190,7 +285,8 @@
       breachDueAt: 0,
       breachRemainingMs: 0,
       breachPendingOnReturn: false,
-      doorLockBroken: false
+      doorLockBroken: false,
+      pendingHandoutQty: 0
     };
   }
 
@@ -226,7 +322,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 3. ВСПОМОГАТЕЛЬНЫЕ ХЕЛПЕРЫ МОСТА, АУДИО И СТИЛЕЙ
+   * 3. ВСПОМОГАТЕЛЬНЫЕ ХЕЛПЕРЫ МОСТА, АУДИО, СТИЛЕЙ И АВТОНОМНЫХ СЛОЁВ
    * ------------------------------------------------------------------------ */
   function callBridge(name, ...args) {
     if (!bridge || typeof bridge[name] !== "function") return undefined;
@@ -240,6 +336,11 @@
   function getHostState() {
     const st = callBridge("getState");
     return st && typeof st === "object" ? st : {};
+  }
+
+  function getStageEl() {
+    if (typeof document === "undefined") return null;
+    return document.getElementById("stage-16x9") || document.body;
   }
 
   function isPlayerOutside() {
@@ -304,6 +405,12 @@
     }
   }
 
+  function setCutsceneActive(active) {
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.toggle("pf-cutscene-active", Boolean(active));
+    }
+  }
+
   function playLowThumpAudio() {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -345,7 +452,89 @@
         transition: transform 0.16s cubic-bezier(0.15, 0.85, 0.35, 1) !important;
       }
 
-      /* Мгновенный чёрный экран конца игры */
+      /* 2.1. Мерцающий свет лампы патрульного */
+      #pf-patrol-lamp-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 5;
+        pointer-events: none;
+        display: none;
+      }
+      body.pf-patrol-lamp-active #darkness-canvas {
+        opacity: 0 !important;
+      }
+      body.pf-patrol-lamp-active #pf-patrol-lamp-canvas {
+        display: block;
+      }
+
+      /* 2.2. Короткое затемнение для стыка FMV <-> 2D-сцена */
+      #pf-black-fade {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        background: #000000;
+        opacity: 0;
+        transition: opacity 180ms ease;
+        pointer-events: none;
+      }
+      #pf-black-fade.visible {
+        opacity: 1;
+      }
+
+      /* 2.3. Сотрясение камеры при ударе патрульного */
+      @keyframes pfHitShake {
+        0%   { transform: scale(1.05) translate3d(0px, 0px, 0) rotate(0deg); }
+        16%  { transform: scale(1.05) translate3d(-10px, 7px, 0) rotate(-1.2deg); }
+        34%  { transform: scale(1.05) translate3d(10px, -6px, 0) rotate(1.15deg); }
+        52%  { transform: scale(1.05) translate3d(-7px, 4px, 0) rotate(-0.75deg); }
+        70%  { transform: scale(1.05) translate3d(5px, -3px, 0) rotate(0.45deg); }
+        86%  { transform: scale(1.05) translate3d(-2px, 1px, 0) rotate(-0.18deg); }
+        100% { transform: scale(1) translate3d(0px, 0px, 0) rotate(0deg); }
+      }
+      #stage-16x9.pf-hit-shake #fmv-transition-video,
+      #stage-16x9.pf-hit-shake #scene-camera-rig,
+      #stage-16x9.pf-hit-shake #scene-rig-canvas {
+        animation: pfHitShake 320ms cubic-bezier(0.22, 0.8, 0.36, 1) both;
+      }
+
+      /* 2.4. Автономный оверлей статичных картинок (таблетки / смерть) */
+      #pf-static-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: none;
+        pointer-events: none;
+        background: #000000;
+      }
+      #pf-static-overlay.visible {
+        display: block;
+      }
+      #pf-static-overlay.death-mode {
+        z-index: 8;
+      }
+      #pf-static-overlay img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      /* 2.5. Скрытие лишнего HUD во время катсцен и экрана смерти */
+      body.pf-cutscene-active #bottom-hud,
+      body.pf-cutscene-active #menu-top-btn,
+      body.pf-cutscene-active #settings-top-btn,
+      body.pf-cutscene-active #backpack-btn,
+      body.pf-cutscene-active #watch-top-btn,
+      body.pf-cutscene-active #diary-btn,
+      body.pf-cutscene-active #fullscreen-btn {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        visibility: hidden !important;
+      }
+
+      /* Мгновенный чёрный экран конца игры (мародёр) */
       #kola-gameover-overlay {
         position: absolute;
         inset: 0;
@@ -405,13 +594,199 @@
     stylesInjected = true;
   }
 
+  function ensurePatrolLampCanvas() {
+    injectStyles();
+    if (typeof document === "undefined") return null;
+    if (lampCanvasEl && lampCanvasEl.isConnected) return lampCanvasEl;
+    const host = getStageEl();
+    if (!host) return null;
+    const existing = document.getElementById("pf-patrol-lamp-canvas");
+    if (existing && existing.tagName === "CANVAS") {
+      lampCanvasEl = existing;
+    } else {
+      lampCanvasEl = document.createElement("canvas");
+      lampCanvasEl.id = "pf-patrol-lamp-canvas";
+      lampCanvasEl.width = 640;
+      lampCanvasEl.height = 360;
+      host.appendChild(lampCanvasEl);
+    }
+    lampCtx = lampCanvasEl.getContext("2d");
+    return lampCanvasEl;
+  }
+
+  function renderPatrolLampFrame() {
+    if (!lampCtx || !lampCanvasEl) return;
+    const w = lampCanvasEl.width;
+    const h = lampCanvasEl.height;
+    lampPhase += 0.34;
+    const flicker = Math.sin(lampPhase) * 3.8 + Math.sin(lampPhase * 2.35) * 1.9 + (Math.random() * 2.6 - 1.3);
+    const radius = 265 + Math.max(-7, Math.min(7, flicker));
+    const cx = 320 + Math.sin(lampPhase * 0.9) * 1.6;
+    const cy = 245 + Math.cos(lampPhase * 1.15) * 1.4;
+
+    lampCtx.globalCompositeOperation = "source-over";
+    lampCtx.clearRect(0, 0, w, h);
+    lampCtx.fillStyle = "rgba(2, 6, 14, 0.90)";
+    lampCtx.fillRect(0, 0, w, h);
+
+    lampCtx.globalCompositeOperation = "destination-out";
+    const cutGrad = lampCtx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
+    cutGrad.addColorStop(0, "rgba(0, 0, 0, 1)");
+    cutGrad.addColorStop(0.45, "rgba(0, 0, 0, 0.92)");
+    cutGrad.addColorStop(0.75, "rgba(0, 0, 0, 0.44)");
+    cutGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    lampCtx.fillStyle = cutGrad;
+    lampCtx.fillRect(0, 0, w, h);
+
+    lampCtx.globalCompositeOperation = "source-over";
+    const warmGrad = lampCtx.createRadialGradient(cx, cy, 8, cx, cy, radius * 0.92);
+    warmGrad.addColorStop(0, "rgba(255, 206, 138, 0.14)");
+    warmGrad.addColorStop(0.55, "rgba(255, 178, 96, 0.06)");
+    warmGrad.addColorStop(1, "rgba(255, 160, 80, 0)");
+    lampCtx.fillStyle = warmGrad;
+    lampCtx.fillRect(0, 0, w, h);
+  }
+
+  function startPatrolLampLight() {
+    const canvas = ensurePatrolLampCanvas();
+    if (!canvas) return;
+    if (document.body) {
+      document.body.classList.add("pf-patrol-lamp-active");
+    }
+    if (lampIntervalId !== null) {
+      clearInterval(lampIntervalId);
+      lampIntervalId = null;
+    }
+    renderPatrolLampFrame();
+    lampIntervalId = setInterval(renderPatrolLampFrame, 75);
+  }
+
+  function stopPatrolLampLight() {
+    if (lampIntervalId !== null) {
+      clearInterval(lampIntervalId);
+      lampIntervalId = null;
+    }
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.remove("pf-patrol-lamp-active");
+    }
+    if (lampCtx && lampCanvasEl) {
+      lampCtx.clearRect(0, 0, lampCanvasEl.width, lampCanvasEl.height);
+    }
+  }
+
+  function setBlackFade(visible) {
+    injectStyles();
+    if (typeof document === "undefined") return;
+    if (!blackFadeEl || !blackFadeEl.isConnected) {
+      const host = getStageEl();
+      if (!host) return;
+      blackFadeEl = document.getElementById("pf-black-fade");
+      if (!blackFadeEl) {
+        blackFadeEl = document.createElement("div");
+        blackFadeEl.id = "pf-black-fade";
+        host.appendChild(blackFadeEl);
+      }
+    }
+    blackFadeEl.classList.toggle("visible", Boolean(visible));
+  }
+
+  function revealAfterVideoStarts(myToken) {
+    let done = false;
+    let timerId = null;
+    const v = typeof document !== "undefined" ? document.getElementById("fmv-transition-video") : null;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      if (v && typeof v.removeEventListener === "function") {
+        v.removeEventListener("playing", finish);
+      }
+      if (myToken === patrolSeqToken) {
+        setBlackFade(false);
+      }
+    };
+    if (v && typeof v.addEventListener === "function") {
+      v.addEventListener("playing", finish, { once: true });
+    }
+    timerId = setTimeout(finish, 450);
+  }
+
+  function clearHitShakeTimers() {
+    if (hitShakeDelayTimerId !== null) {
+      clearTimeout(hitShakeDelayTimerId);
+      hitShakeDelayTimerId = null;
+    }
+    if (hitShakeEndTimerId !== null) {
+      clearTimeout(hitShakeEndTimerId);
+      hitShakeEndTimerId = null;
+    }
+    if (typeof document !== "undefined") {
+      const stage = document.getElementById("stage-16x9");
+      if (stage) stage.classList.remove("pf-hit-shake");
+    }
+  }
+
+  function triggerHitShake() {
+    injectStyles();
+    if (typeof document === "undefined") return;
+    const stage = document.getElementById("stage-16x9");
+    if (!stage) return;
+    if (hitShakeEndTimerId !== null) {
+      clearTimeout(hitShakeEndTimerId);
+      hitShakeEndTimerId = null;
+    }
+    stage.classList.remove("pf-hit-shake");
+    void stage.offsetWidth;
+    stage.classList.add("pf-hit-shake");
+    hitShakeEndTimerId = setTimeout(() => {
+      hitShakeEndTimerId = null;
+      stage.classList.remove("pf-hit-shake");
+    }, 340);
+  }
+
+  function showStaticOverlay(imgSrc, isDeathMode = false) {
+    injectStyles();
+    if (typeof document === "undefined") return;
+    if (!staticOverlayEl || !staticOverlayEl.isConnected) {
+      const host = getStageEl();
+      if (!host) return;
+      staticOverlayEl = document.getElementById("pf-static-overlay");
+      if (!staticOverlayEl) {
+        staticOverlayEl = document.createElement("div");
+        staticOverlayEl.id = "pf-static-overlay";
+        staticOverlayImgEl = document.createElement("img");
+        staticOverlayImgEl.alt = "";
+        staticOverlayEl.appendChild(staticOverlayImgEl);
+        host.appendChild(staticOverlayEl);
+      } else {
+        staticOverlayImgEl = staticOverlayEl.querySelector("img");
+      }
+    }
+    if (staticOverlayImgEl && imgSrc) {
+      staticOverlayImgEl.src = encodeURI(imgSrc);
+    }
+    staticOverlayEl.classList.toggle("death-mode", Boolean(isDeathMode));
+    staticOverlayEl.classList.add("visible");
+  }
+
+  function hideStaticOverlay() {
+    if (!staticOverlayEl) return;
+    staticOverlayEl.classList.remove("visible", "death-mode");
+    if (staticOverlayImgEl) {
+      staticOverlayImgEl.removeAttribute("src");
+    }
+  }
+
   /* --------------------------------------------------------------------------
    * 4. ЭКРАН КОНЦА ИГРЫ (#kola-gameover-overlay)
    * ------------------------------------------------------------------------ */
   function showGameOver(reasonText) {
     injectStyles();
     if (typeof document === "undefined") return;
-    const host = document.getElementById("stage-16x9") || document.body;
+    const host = getStageEl();
     if (!host) return;
 
     if (window.TimeSystem && typeof window.TimeSystem.pause === "function") {
@@ -487,7 +862,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 5. СИСТЕМА 1 — ПАТРУЛЬ ГО В ГЛАЗКЕ
+   * 5. СИСТЕМА 1 — ПАТРУЛЬ ГО В ГЛАЗКЕ И ВНУТРИ КВАРТИРЫ
    * ------------------------------------------------------------------------ */
   function clearPatrolBreachTimer() {
     if (patrolState.breachTimerId) {
@@ -512,6 +887,46 @@
       window.EconomyBarter.removeItem("leaflet", cnt);
     }
     return cnt;
+  }
+
+  function cancelPatrolSpeechAndFocus() {
+    patrolSeqToken++;
+    callBridge("stopNpcSpeech");
+    if (window.SceneCamera && typeof window.SceneCamera.setPatrolFocus === "function") {
+      try { window.SceneCamera.setPatrolFocus("none"); } catch (_) {}
+    }
+  }
+
+  function speakLeftPatrolman(text, opts = {}) {
+    const myToken = ++patrolSeqToken;
+    callBridge("stopNpcSpeech");
+    callBridge("setNpcMode", "idle", 0);
+    if (window.SceneCamera && typeof window.SceneCamera.setPatrolFocus === "function") {
+      try { window.SceneCamera.setPatrolFocus("left"); } catch (_) {}
+    }
+    callBridge("setEventText", text, {
+      speaker: (opts && opts.speaker) ? opts.speaker : TEXTS.speakers.patrol,
+      speakerKind: (opts && opts.speakerKind) ? opts.speakerKind : "npc"
+    });
+    const voicePromise = callBridge("playGasMasksVoice", 1);
+    return Promise.resolve(voicePromise).then(() => {
+      if (myToken !== patrolSeqToken) return;
+      callBridge("setNpcMode", "idle", 1);
+      if (window.SceneCamera && typeof window.SceneCamera.setPatrolFocus === "function") {
+        try { window.SceneCamera.setPatrolFocus("none"); } catch (_) {}
+      }
+    });
+  }
+
+  function getGrabImages() {
+    const hasCoat = Boolean(getHostState().hasCoat);
+    return {
+      bg: PATROL_ASSETS.grabLayers.bg,
+      weapon: PATROL_ASSETS.grabLayers.weapon,
+      torso: PATROL_ASSETS.grabLayers.torso,
+      head: PATROL_ASSETS.grabLayers.head,
+      hand: hasCoat ? PATROL_ASSETS.grabLayers.handCoat : PATROL_ASSETS.grabLayers.handRobe
+    };
   }
 
   function preloadPatrol() {
@@ -570,12 +985,14 @@
 
   async function handlePatrolOpen(isBreach = false) {
     clearPatrolBreachTimer();
+    cancelPatrolSpeechAndFocus();
+
     const st = getHostState();
     st.inGasMasksPeephole = false;
     st.gasMasksVisited = true;
     st.gasMasksInApartment = true;
 
-    patrolState.phase = "inside";
+    patrolState.phase = "inside_step1";
     setDialogSideLeft(false);
 
     callBridge("stopDoorKnockLoop");
@@ -589,7 +1006,10 @@
     callBridge("playDoorCreakSound");
 
     const seized = confiscatePlayerLeaflets();
-    grantPatrolPills(5);
+    if (window.FmvModule && typeof window.FmvModule.prefetch === "function") {
+      window.FmvModule.prefetch(PATROL_ASSETS.videoHit);
+    }
+
     const patrolEmotion = (isBreach || patrolState.refusedOnce || seized > 0) ? "angry" : "neutral";
 
     st.logicalRoom = "entrance";
@@ -601,27 +1021,375 @@
         sceneId: "slot_1796800517022",
         rigContext: "apartment",
         emotion: patrolEmotion,
-        speechMode: "talk"
+        speechMode: "idle"
       });
     } finally {
       st.isWalking = false;
     }
 
-    let msg = TEXTS.patrol.enterCalm;
-    if (isBreach) {
-      msg = seized > 0 ? TEXTS.patrol.breachAtHomeLeaflets : TEXTS.patrol.breachAtHome;
-    } else if (seized > 0) {
-      msg = TEXTS.patrol.enterLeafletsSeized;
-    } else if (patrolState.refusedOnce) {
-      msg = TEXTS.patrol.enterAfterRefuse;
+    const parts = [];
+    if (isBreach) parts.push(TEXTS.patrol.introBreachPrefix);
+    if (seized > 0) parts.push(TEXTS.patrol.introLeafletsSeizedPrefix);
+    parts.push(TEXTS.patrol.introEmergency);
+
+    speakLeftPatrolman(parts.join(" "));
+    callBridge("renderUI", true);
+  }
+
+  function handlePatrolAskEpidemic() {
+    patrolState.phase = "inside_epidemic_info";
+    speakLeftPatrolman(TEXTS.patrol.aboutEpidemic);
+    callBridge("renderUI", true);
+  }
+
+  function enterPatrolStep2() {
+    patrolState.phase = "inside_step2";
+    speakLeftPatrolman(TEXTS.patrol.askDistribute);
+    callBridge("renderUI", true);
+  }
+
+  function handlePatrolNotInterested() {
+    patrolState.phase = "inside_problem";
+    callBridge("setNpcEmotion", "angry");
+    speakLeftPatrolman(TEXTS.patrol.notInterestedPush);
+    callBridge("renderUI", true);
+  }
+
+  function handlePatrolRefuseDistribute() {
+    patrolState.phase = "inside_problem";
+    callBridge("setNpcEmotion", "angry");
+    speakLeftPatrolman(TEXTS.patrol.refuseDistributePush);
+    callBridge("renderUI", true);
+  }
+
+  async function handlePatrolProblemInYou() {
+    const myToken = ++patrolSeqToken;
+    callBridge("stopNpcSpeech");
+    if (window.SceneCamera && typeof window.SceneCamera.setPatrolFocus === "function") {
+      try { window.SceneCamera.setPatrolFocus("none"); } catch (_) {}
     }
 
-    callBridge("setEventText", msg, {
+    patrolState.phase = "inside_cutscene";
+    callBridge("renderUI", false);
+    callBridge("setEventText", TEXTS.patrol.heroProblemIsYou, {
+      speaker: TEXTS.speakers.hero,
+      speakerKind: "narration"
+    });
+
+    await new Promise((r) => setTimeout(r, 2500));
+    if (myToken !== patrolSeqToken) return;
+    await startPatrolConflictBranch();
+  }
+
+  async function startPatrolConflictBranch() {
+    const myToken = ++patrolSeqToken;
+    if (window.SceneCamera && typeof window.SceneCamera.setPatrolFocus === "function") {
+      try { window.SceneCamera.setPatrolFocus("none"); } catch (_) {}
+    }
+
+    patrolState.phase = "inside_cutscene";
+    setCutsceneActive(true);
+    callBridge("renderUI", false);
+    callBridge("setEventText", "");
+    callBridge("stopNpcSpeech");
+    callBridge("pauseLightForView");
+
+    if (typeof Image !== "undefined") {
+      const preloadRelease = new Image();
+      preloadRelease.src = encodeURI(PATROL_ASSETS.releaseImg);
+      const preloadDeath = new Image();
+      preloadDeath.src = encodeURI(getHostState().hasCoat ? PATROL_ASSETS.deathCoatImg : PATROL_ASSETS.deathRobeImg);
+    }
+
+    const grabImages = getGrabImages();
+    if (window.SceneRigPlayer && typeof window.SceneRigPlayer.preload === "function") {
+      window.SceneRigPlayer.preload({
+        config: PATROL_ASSETS.grabConfig,
+        baseDir: PATROL_ASSETS.grabDir,
+        images: grabImages
+      }).catch(() => {});
+    }
+    if (window.FmvModule && typeof window.FmvModule.prefetch === "function") {
+      window.FmvModule.prefetch(PATROL_ASSETS.videoRetreat);
+      window.FmvModule.prefetch(PATROL_ASSETS.videoShoot);
+    }
+
+    startPatrolLampLight();
+    callBridge("hideNpc");
+
+    clearHitShakeTimers();
+
+    let hitTriggered = false;
+    let grabAudioPromise = null;
+    const triggerHitAndGrab = () => {
+      if (hitTriggered || myToken !== patrolSeqToken) return;
+      hitTriggered = true;
+      triggerHitShake();
+      const hitP = Promise.resolve(callBridge("playSnd2", PATROL_ASSETS.audioHit, 0.98));
+      grabAudioPromise = Promise.race([
+        hitP,
+        new Promise((r) => setTimeout(r, 800))
+      ]).then(() => {
+        if (myToken !== patrolSeqToken) return false;
+        return callBridge("playSnd2", PATROL_ASSETS.audioGrab, 0.95);
+      });
+    };
+
+    let vid = null;
+    const onHitTimeUpdate = () => {
+      if (!vid || hitTriggered || myToken !== patrolSeqToken) return;
+      if (vid.duration > 0 && (vid.duration - vid.currentTime) * 1000 <= HIT_BEFORE_END_MS) {
+        triggerHitAndGrab();
+        vid.removeEventListener("timeupdate", onHitTimeUpdate);
+      }
+    };
+
+    try {
+      if (window.FmvModule && typeof window.FmvModule.play === "function") {
+        const playP = window.FmvModule.play(PATROL_ASSETS.videoHit, {
+          onBeforeFadeOut: () => {
+            if (myToken !== patrolSeqToken) return;
+            triggerHitAndGrab();
+            setBlackFade(true);
+          }
+        });
+        vid = typeof document !== "undefined" ? document.getElementById("fmv-transition-video") : null;
+        if (vid && typeof vid.addEventListener === "function") {
+          vid.addEventListener("timeupdate", onHitTimeUpdate);
+        }
+        await playP;
+      } else {
+        setBlackFade(true);
+      }
+      triggerHitAndGrab();
+    } finally {
+      if (vid && typeof vid.removeEventListener === "function") {
+        vid.removeEventListener("timeupdate", onHitTimeUpdate);
+      }
+      clearHitShakeTimers();
+    }
+
+    if (myToken !== patrolSeqToken) return;
+    setBlackFade(true);
+
+    if (window.SceneRigPlayer && typeof window.SceneRigPlayer.show === "function") {
+      await window.SceneRigPlayer.show({
+        config: PATROL_ASSETS.grabConfig,
+        baseDir: PATROL_ASSETS.grabDir,
+        images: grabImages,
+        state: "config",
+        calmHeadPreset: "threat",
+        fadeInMs: 0
+      });
+    }
+
+    if (myToken !== patrolSeqToken) return;
+    setBlackFade(false);
+
+    if (grabAudioPromise) {
+      await Promise.race([grabAudioPromise, new Promise((r) => setTimeout(r, 650))]);
+    }
+    if (myToken !== patrolSeqToken) return;
+
+    patrolState.phase = "inside_grab";
+
+    if (window.SceneRigPlayer && typeof window.SceneRigPlayer.setTalking === "function") {
+      window.SceneRigPlayer.setTalking(true);
+    }
+    callBridge("setEventText", TEXTS.patrol.grabSpeech, {
       speaker: TEXTS.speakers.patrol,
       speakerKind: "npc"
     });
     callBridge("renderUI", true);
-    callBridge("playGasMasksVoice");
+
+    const voicePromise = callBridge("playGasMasksVoice", null);
+    Promise.resolve(voicePromise).then(() => {
+      if (myToken !== patrolSeqToken) return;
+      if (patrolState.phase !== "inside_grab") return;
+      if (window.SceneRigPlayer && typeof window.SceneRigPlayer.setTalking === "function") {
+        window.SceneRigPlayer.setTalking(false);
+      }
+    });
+  }
+
+  async function handlePatrolGrabNod() {
+    const myToken = ++patrolSeqToken;
+    callBridge("stopNpcSpeech");
+
+    patrolState.phase = "inside_cutscene";
+    callBridge("renderUI", false);
+    callBridge("setEventText", "");
+    setBlackFade(true);
+
+    await new Promise((r) => setTimeout(r, 160));
+    if (myToken !== patrolSeqToken) return;
+
+    if (window.SceneRigPlayer && typeof window.SceneRigPlayer.stop === "function") {
+      window.SceneRigPlayer.stop(0);
+    }
+
+    let sceneRestored = false;
+    let restorePromise = null;
+    const restoreAfterRetreat = () => {
+      if (sceneRestored || myToken !== patrolSeqToken) return;
+      sceneRestored = true;
+      const st = getHostState();
+      st.logicalRoom = "entrance";
+      if (st.currentScene !== "entrance") {
+        callBridge("crossfadeToScene", "entrance", false);
+      }
+      restorePromise = Promise.resolve(callBridge("showNpcForContext", {
+        player: "monster",
+        sceneId: "slot_1796800517022",
+        rigContext: "apartment",
+        emotion: "angry",
+        speechMode: "idle"
+      }));
+      stopPatrolLampLight();
+      setCutsceneActive(false);
+      callBridge("resumeLightFromView");
+    };
+
+    if (window.FmvModule && typeof window.FmvModule.play === "function") {
+      const playP = window.FmvModule.play(PATROL_ASSETS.videoRetreat, {
+        onBeforeFadeOut: restoreAfterRetreat
+      });
+      revealAfterVideoStarts(myToken);
+      await playP;
+    }
+    if (myToken !== patrolSeqToken) return;
+
+    setBlackFade(false);
+    restoreAfterRetreat();
+    if (restorePromise) await restorePromise;
+    if (myToken !== patrolSeqToken) return;
+
+    patrolState.phase = "inside_after_nod";
+    speakLeftPatrolman(TEXTS.patrol.afterNodLine);
+    callBridge("renderUI", true);
+  }
+
+  async function handlePatrolGrabRefuse() {
+    const myToken = ++patrolSeqToken;
+    callBridge("stopNpcSpeech");
+
+    patrolState.phase = "inside_cutscene";
+    callBridge("renderUI", false);
+
+    if (window.SceneRigPlayer && typeof window.SceneRigPlayer.setTalking === "function") {
+      window.SceneRigPlayer.setTalking(true);
+    }
+    callBridge("setEventText", TEXTS.patrol.grabRefuseSpeech, {
+      speaker: TEXTS.speakers.patrol,
+      speakerKind: "npc"
+    });
+
+    await Promise.race([
+      Promise.resolve(callBridge("playGasMasksVoice", null)),
+      new Promise((r) => setTimeout(r, 2200))
+    ]);
+    if (myToken !== patrolSeqToken) return;
+    callBridge("stopNpcSpeech");
+
+    callBridge("setEventText", "");
+    showStaticOverlay(PATROL_ASSETS.releaseImg, false);
+    if (window.SceneRigPlayer && typeof window.SceneRigPlayer.stop === "function") {
+      window.SceneRigPlayer.stop(0);
+    }
+    if (window.FmvModule && typeof window.FmvModule.warmup === "function") {
+      window.FmvModule.warmup(PATROL_ASSETS.videoShoot);
+    }
+    await new Promise((r) => setTimeout(r, RELEASE_HOLD_MS));
+    if (myToken !== patrolSeqToken) return;
+
+    let deathShown = false;
+    const showDeathVisual = () => {
+      if (deathShown || myToken !== patrolSeqToken) return;
+      deathShown = true;
+      setBlackFade(false);
+      stopPatrolLampLight();
+      const deathImg = getHostState().hasCoat ? PATROL_ASSETS.deathCoatImg : PATROL_ASSETS.deathRobeImg;
+      showStaticOverlay(deathImg, true);
+    };
+
+    if (window.FmvModule && typeof window.FmvModule.play === "function") {
+      await window.FmvModule.play(PATROL_ASSETS.videoShoot, {
+        onBeforeFadeOut: showDeathVisual
+      });
+    }
+    if (myToken !== patrolSeqToken) return;
+    showDeathVisual();
+
+    patrolState.phase = "inside_death";
+    if (window.TimeSystem && typeof window.TimeSystem.pause === "function") {
+      try { window.TimeSystem.pause("gameover"); } catch (_) {}
+    }
+
+    const onDeathDone = () => {
+      hideStaticOverlay();
+      setCutsceneActive(false);
+      patrolState.phase = "idle";
+      const st = getHostState();
+      st.gasMasksInApartment = false;
+      if (window.TimeSystem && typeof window.TimeSystem.resume === "function") {
+        try { window.TimeSystem.resume("gameover"); } catch (_) {}
+      }
+      if (bridge && typeof bridge.openMainMenuAfterDeath === "function") {
+        callBridge("openMainMenuAfterDeath");
+      } else {
+        callBridge("openMainMenu");
+      }
+    };
+
+    if (window.DialogUI && typeof window.DialogUI.show === "function") {
+      window.DialogUI.show(TEXTS.patrol.deathText, {
+        speaker: TEXTS.speakers.ending,
+        speakerKind: "narration",
+        buttonLabel: "В главное меню",
+        onDone: onDeathDone
+      });
+    } else {
+      callBridge("setEventText", TEXTS.patrol.deathText, {
+        speaker: TEXTS.speakers.ending,
+        speakerKind: "narration",
+        buttonLabel: "В главное меню",
+        onDone: onDeathDone
+      });
+    }
+  }
+
+  function showPatrolPillHandout(qty, text) {
+    cancelPatrolSpeechAndFocus();
+    patrolState.pendingHandoutQty = qty;
+    patrolState.phase = "inside_handout";
+    callBridge("hideNpc");
+
+    if (typeof Image !== "undefined") {
+      const preloadEmpty = new Image();
+      preloadEmpty.src = encodeURI(PATROL_ASSETS.pillsEmptyImg);
+    }
+
+    const imgSrc = qty > 1 ? PATROL_ASSETS.pillsManyImg : PATROL_ASSETS.pillsOneImg;
+    showStaticOverlay(imgSrc, false);
+    callBridge("setEventText", text, {
+      speaker: TEXTS.speakers.narration,
+      speakerKind: "narration"
+    });
+    callBridge("renderUI", true);
+  }
+
+  async function handlePatrolTakeHandout() {
+    const myToken = ++patrolSeqToken;
+    const qty = patrolState.pendingHandoutQty || 1;
+    patrolState.pendingHandoutQty = 0;
+    grantPatrolPills(qty);
+    callBridge("updateBackpackBadge");
+    patrolState.phase = "inside_cutscene";
+    callBridge("renderUI", false);
+    showStaticOverlay(PATROL_ASSETS.pillsEmptyImg, false);
+    await new Promise((r) => setTimeout(r, HANDOUT_EMPTY_HOLD_MS));
+    if (myToken !== patrolSeqToken) return;
+    handlePatrolFinishInside();
   }
 
   async function handlePatrolRefuse() {
@@ -720,6 +1488,8 @@
   }
 
   function handlePatrolFinishInside() {
+    cancelPatrolSpeechAndFocus();
+    hideStaticOverlay();
     patrolState.phase = "done";
     setDialogSideLeft(false);
     const st = getHostState();
@@ -1046,17 +1816,22 @@
    * ------------------------------------------------------------------------ */
   function isActivePeepholeEvent() {
     return (
-      patrolState.phase === "peephole_step1" ||
-      patrolState.phase === "peephole_step2" ||
-      patrolState.phase === "inside" ||
+      ACTIVE_PATROL_PHASES.has(patrolState.phase) ||
       guestState.phase === "guest_step1" ||
       guestState.phase === "guest_step2" ||
       guestState.phase === "inside"
     );
   }
 
+  function wrapPatrolChoice(fn) {
+    return () => {
+      cancelPatrolSpeechAndFocus();
+      return fn();
+    };
+  }
+
   function getCenterCards() {
-    // 1) Патруль ГО
+    // 1) Патруль ГО — глазок
     if (patrolState.phase === "peephole_step1") {
       return [
         {
@@ -1092,14 +1867,119 @@
       ];
     }
 
+    // 1.2) Патруль ГО — внутри квартиры
+    if (patrolState.phase === "inside_step1") {
+      return [
+        {
+          id: "patrol_ask_epidemic", sheet: 3, icon: 4, isPriority: false,
+          caption: TEXTS.cards.patrolAskEpidemic,
+          action: wrapPatrolChoice(() => handlePatrolAskEpidemic())
+        },
+        {
+          id: "patrol_keep_silent", sheet: 5, icon: 6, isPriority: false,
+          caption: TEXTS.cards.patrolKeepSilent,
+          action: wrapPatrolChoice(() => enterPatrolStep2())
+        },
+        {
+          id: "patrol_not_interested", sheet: 2, icon: 8, isPriority: false,
+          caption: TEXTS.cards.patrolNotInterested,
+          action: wrapPatrolChoice(() => handlePatrolNotInterested())
+        }
+      ];
+    }
+
+    if (patrolState.phase === "inside_epidemic_info") {
+      return [
+        {
+          id: "patrol_listen_next", sheet: 5, icon: 6, isPriority: false,
+          caption: TEXTS.cards.patrolListenNext,
+          action: wrapPatrolChoice(() => enterPatrolStep2())
+        }
+      ];
+    }
+
+    if (patrolState.phase === "inside_step2") {
+      return [
+        {
+          id: "patrol_agree_distribute", sheet: 3, icon: 12, isPriority: false,
+          caption: TEXTS.cards.patrolAgreeDistribute,
+          action: wrapPatrolChoice(() => showPatrolPillHandout(5, TEXTS.patrol.handoutManyText))
+        },
+        {
+          id: "patrol_refuse_distribute", sheet: 2, icon: 8, isPriority: false,
+          caption: TEXTS.cards.patrolRefuseDistribute,
+          action: wrapPatrolChoice(() => handlePatrolRefuseDistribute())
+        }
+      ];
+    }
+
+    if (patrolState.phase === "inside_problem") {
+      return [
+        {
+          id: "patrol_problem_in_you", sheet: 2, icon: 8, isPriority: false,
+          caption: TEXTS.cards.patrolProblemInYou,
+          action: wrapPatrolChoice(() => handlePatrolProblemInYou())
+        },
+        {
+          id: "patrol_know_nobody", sheet: 3, icon: 4, isPriority: false,
+          caption: TEXTS.cards.patrolKnowNobody,
+          action: wrapPatrolChoice(() => showPatrolPillHandout(1, TEXTS.patrol.handoutOneText))
+        },
+        {
+          id: "patrol_no_problem", sheet: 3, icon: 12, isPriority: false,
+          caption: TEXTS.cards.patrolNoProblem,
+          action: wrapPatrolChoice(() => showPatrolPillHandout(5, TEXTS.patrol.handoutManyText))
+        }
+      ];
+    }
+
+    if (patrolState.phase === "inside_grab") {
+      return [
+        {
+          id: "patrol_grab_nod", sheet: 3, icon: 12, isPriority: false,
+          caption: TEXTS.cards.patrolGrabNod,
+          action: wrapPatrolChoice(() => handlePatrolGrabNod())
+        },
+        {
+          id: "patrol_grab_refuse", sheet: 2, icon: 8, isPriority: false,
+          caption: TEXTS.cards.patrolGrabRefuse,
+          action: wrapPatrolChoice(() => handlePatrolGrabRefuse())
+        }
+      ];
+    }
+
+    if (patrolState.phase === "inside_after_nod") {
+      return [
+        {
+          id: "patrol_take_pills", sheet: 3, icon: 12, isPriority: false,
+          caption: TEXTS.cards.patrolTakePills,
+          action: wrapPatrolChoice(() => showPatrolPillHandout(1, TEXTS.patrol.handoutOneText))
+        }
+      ];
+    }
+
+    if (patrolState.phase === "inside_handout") {
+      return [
+        {
+          id: "patrol_take_handout", sheet: 3, icon: 12, isPriority: false,
+          caption: TEXTS.cards.patrolTakeHandout,
+          action: wrapPatrolChoice(() => handlePatrolTakeHandout())
+        }
+      ];
+    }
+
     if (patrolState.phase === "inside") {
       return [
         {
           id: "patrol_finish_inside", sheet: 5, icon: 6, isPriority: false,
           caption: TEXTS.cards.patrolFinish,
-          action: () => handlePatrolFinishInside()
+          action: wrapPatrolChoice(() => handlePatrolFinishInside())
         }
       ];
+    }
+
+    if (patrolState.phase === "inside_cutscene" || patrolState.phase === "inside_death") {
+      return [];
     }
 
     // 2) Гость в глазке
@@ -1500,6 +2380,20 @@
 
   function reset() {
     lungeRunToken++;
+    patrolSeqToken++;
+    clearHitShakeTimers();
+    stopPatrolLampLight();
+    setBlackFade(false);
+    hideStaticOverlay();
+    setCutsceneActive(false);
+
+    if (window.SceneRigPlayer && typeof window.SceneRigPlayer.stop === "function") {
+      try { window.SceneRigPlayer.stop(0); } catch (_) {}
+    }
+    if (window.SceneCamera && typeof window.SceneCamera.setPatrolFocus === "function") {
+      try { window.SceneCamera.setPatrolFocus("none"); } catch (_) {}
+    }
+
     clearPatrolBreachTimer();
     clearGuestScheduler();
     setDialogSideLeft(false);
@@ -1524,6 +2418,7 @@
   }
 
   window.PeepholeFactions = {
+    PATROL_ASSETS,
     TEXTS,
     GUEST_ENCOUNTERS,
     init,
