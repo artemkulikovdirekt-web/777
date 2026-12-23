@@ -1,8 +1,8 @@
 {
   "version": 1,
   "canvas": {
-    "width": 2986,
-    "height": 1344,
+    "width": 1493,
+    "height": 672,
     "matchBgResolution": true
   },
   "globalSpeed": 1,
@@ -23,9 +23,9 @@
     {
       "id": "weapon",
       "name": "Оружие",
-      "x": 436,
-      "y": -100,
-      "scale": 129,
+      "x": 326,
+      "y": -39,
+      "scale": 141,
       "rotation": 0.5,
       "pivotX": 60,
       "pivotY": 36,
@@ -49,9 +49,9 @@
     {
       "id": "head",
       "name": "Голова",
-      "x": 280,
-      "y": -299,
-      "scale": 74,
+      "x": 187,
+      "y": -188,
+      "scale": 80,
       "rotation": 0,
       "pivotX": 54,
       "pivotY": 46,
@@ -63,7 +63,7 @@
       "id": "hand",
       "name": "Рука",
       "x": 147,
-      "y": -5,
+      "y": 12,
       "scale": 105,
       "rotation": 0.5,
       "pivotX": 73,
