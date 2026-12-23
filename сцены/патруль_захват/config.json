@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "canvas": {
+    "width": 2986,
+    "height": 1344,
+    "matchBgResolution": true
+  },
+  "globalSpeed": 1,
+  "layers": [
+    {
+      "id": "bg",
+      "name": "Фон",
+      "x": 0,
+      "y": 0,
+      "scale": 132,
+      "rotation": 0,
+      "pivotX": 50,
+      "pivotY": 50,
+      "visible": true,
+      "locked": true,
+      "parentToTorso": false
+    },
+    {
+      "id": "weapon",
+      "name": "Оружие",
+      "x": 436,
+      "y": -100,
+      "scale": 129,
+      "rotation": 0.5,
+      "pivotX": 60,
+      "pivotY": 36,
+      "visible": true,
+      "locked": false,
+      "parentToTorso": true
+    },
+    {
+      "id": "torso",
+      "name": "Торс",
+      "x": 138,
+      "y": 56,
+      "scale": 102,
+      "rotation": 0,
+      "pivotX": 58,
+      "pivotY": 85,
+      "visible": true,
+      "locked": false,
+      "parentToTorso": false
+    },
+    {
+      "id": "head",
+      "name": "Голова",
+      "x": 280,
+      "y": -299,
+      "scale": 74,
+      "rotation": 0,
+      "pivotX": 54,
+      "pivotY": 46,
+      "visible": true,
+      "locked": false,
+      "parentToTorso": true
+    },
+    {
+      "id": "hand",
+      "name": "Рука",
+      "x": 159,
+      "y": -50,
+      "scale": 100,
+      "rotation": 0,
+      "pivotX": 73,
+      "pivotY": 75,
+      "visible": true,
+      "locked": false,
+      "parentToTorso": false
+    }
+  ],
+  "animations": {
+    "torso": {
+      "preset": "idle_breath",
+      "intensity": 100,
+      "speed": 1
+    },
+    "head": {
+      "preset": "threat",
+      "intensity": 100,
+      "speed": 1
+    },
+    "hand": {
+      "preset": "pull",
+      "intensity": 90,
+      "speed": 1
+    },
+    "weapon": {
+      "preset": "sway",
+      "intensity": 100,
+      "speed": 1
+    },
+    "camera": {
+      "preset": "pov_breath",
+      "intensity": 70,
+      "speed": 1
+    }
+  }
+}
