@@ -19,10 +19,11 @@
   const STAGE_H = 720;
   const SETTINGS_KEY = "kola_settings_v1";
   const DEFAULT_SETTINGS = {
-    side: "right",       // "right" | "left"
-    autoZoom: true,      // true | false
-    textSpeed: "normal", // "normal" | "fast" | "instant"
-    volume: 100          // 0..100
+    side: "right",                 // "right" | "left"
+    autoZoom: true,                // true | false
+    textSpeed: "normal",           // "normal" | "fast" | "instant"
+    barterHelpDefault: "collapsed", // "collapsed" | "expanded"
+    volume: 100                    // 0..100
   };
 
   function clamp(val, min, max) {
@@ -40,6 +41,9 @@
           if (typeof parsed.autoZoom === "boolean") out.autoZoom = parsed.autoZoom;
           if (parsed.textSpeed === "normal" || parsed.textSpeed === "fast" || parsed.textSpeed === "instant") {
             out.textSpeed = parsed.textSpeed;
+          }
+          if (parsed.barterHelpDefault === "collapsed" || parsed.barterHelpDefault === "expanded") {
+            out.barterHelpDefault = parsed.barterHelpDefault;
           }
           if (typeof parsed.volume === "number" && Number.isFinite(parsed.volume)) {
             out.volume = clamp(Math.round(parsed.volume), 0, 100);
@@ -242,6 +246,7 @@
   });
 
   function playTypewriterTick(ch) {
+    if (document.body && document.body.classList.contains("barter-open")) return;
     if (!twAudioCtx || twAudioCtx.state !== "running") return;
     const mult = getVolumeMultiplier();
     if (mult <= 0.001) return;
@@ -287,6 +292,16 @@
       /* Скрытие старого верхнего блока текста */
       #top-event-box {
         display: none !important;
+      }
+
+      body.barter-open #sd-dialog-panel,
+      body.barter-open #sd-reopen-tab {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        visibility: hidden !important;
+      }
+      body.barter-open #scene-camera-rig {
+        transition-duration: 0.38s;
       }
 
       /* Каркас камеры #scene-camera-rig (без постоянного will-change) */
@@ -1176,6 +1191,7 @@
    * ------------------------------------------------------------------------ */
   let cameraRigEl = null;
   let cameraState = null;          // { type: "door"|"peephole"|"npc_center", apt?, b2Pair? }
+  let barterLayout = { active: false, helpExpanded: false };
   let cameraTimer = null;
   let lastAutoFocusSig = "none";
   let doorZoomPendingSig = null;
@@ -1269,6 +1285,37 @@
   }
 
   function computeCameraPlan(focus) {
+    if (barterLayout.active === true) {
+      const effectiveFocus = focus || { type: "npc_center" };
+      let cx = 0.5;
+      let cy = 0.46;
+      let usedFallbackBox = false;
+      if (effectiveFocus.type === "door") {
+        const box = findDoorBoxInDatabase(effectiveFocus);
+        if (box) {
+          cx = (box.x1 + box.x2) * 0.5;
+          cy = box.y1 + (box.y2 - box.y1) * 0.42;
+        } else {
+          usedFallbackBox = true;
+        }
+      }
+
+      const targetX = barterLayout.helpExpanded ? 0.33 : 0.50;
+      const targetY = 0.42;
+      const scale = barterLayout.helpExpanded
+        ? clamp(1.28 + Math.max(0, cx - 0.5) * 0.75, 1.28, 1.50)
+        : 1.24;
+
+      const rawTx = (targetX - 0.5 - (cx - 0.5) * scale) * STAGE_W;
+      const rawTy = (targetY - 0.5 - (cy - 0.5) * scale) * STAGE_H;
+      const maxPanX = ((scale - 1) * 0.5 + 0.042 * scale) * STAGE_W;
+      const maxPanY = ((scale - 1) * 0.5 + 0.036 * scale) * STAGE_H;
+      const tx = clamp(rawTx, -maxPanX, maxPanX);
+      const ty = clamp(rawTy, -maxPanY, maxPanY);
+
+      return { tx, ty, scale, forcedSide: null, active: true, usedFallbackBox };
+    }
+
     if (!focus || !settings.autoZoom) {
       return { tx: 0, ty: 0, scale: 1, forcedSide: null, active: false, usedFallbackBox: false };
     }
@@ -1393,11 +1440,24 @@
     focusOnNpcCenter() {
       this.reset();
     },
+    setBarterLayout(isOpen, helpExpanded = false) {
+      barterLayout.active = Boolean(isOpen);
+      barterLayout.helpExpanded = Boolean(isOpen && helpExpanded);
+      if (barterLayout.active) {
+        if (cameraTimer) { clearTimeout(cameraTimer); cameraTimer = null; }
+        const plan = computeCameraPlan(cameraState || { type: "npc_center" });
+        applyCameraTransform(plan);
+      } else {
+        this.reapply();
+      }
+    },
     reset() {
       if (cameraTimer) {
         clearTimeout(cameraTimer);
         cameraTimer = null;
       }
+      barterLayout.active = false;
+      barterLayout.helpExpanded = false;
       cameraState = null;
       cameraForcedSide = null;
       doorZoomPendingSig = null;
@@ -1411,6 +1471,11 @@
         cameraTimer = null;
       }
       doorZoomPendingSig = null;
+      if (barterLayout.active === true) {
+        const plan = computeCameraPlan(cameraState || { type: "npc_center" });
+        applyCameraTransform(plan);
+        return;
+      }
       if (!cameraState) {
         cameraForcedSide = null;
         lastUsedFallbackBox = false;
@@ -1595,7 +1660,11 @@
       return;
     }
 
-    if (settings.textSpeed === "instant" || pageText.length === 0) {
+    if (
+      settings.textSpeed === "instant" ||
+      pageText.length === 0 ||
+      (document.body && document.body.classList.contains("barter-open"))
+    ) {
       finishTypingCurrentPage();
       return;
     }
@@ -1771,6 +1840,7 @@
       if (key === "side") active = settings.side === val;
       else if (key === "autoZoom") active = String(settings.autoZoom) === val;
       else if (key === "textSpeed") active = settings.textSpeed === val;
+      else if (key === "barterHelpDefault") active = settings.barterHelpDefault === val;
       btn.classList.toggle("active", active);
     });
     if (volSliderEl) volSliderEl.value = String(settings.volume);
@@ -1801,6 +1871,9 @@
         settings.textSpeed = partial.textSpeed;
         speedChanged = true;
       }
+    }
+    if (partial.barterHelpDefault === "collapsed" || partial.barterHelpDefault === "expanded") {
+      settings.barterHelpDefault = partial.barterHelpDefault;
     }
     if (typeof partial.volume === "number" && Number.isFinite(partial.volume)) {
       const v = clamp(Math.round(partial.volume), 0, 100);
@@ -1999,6 +2072,14 @@
           </div>
 
           <div class="sd-setting-row">
+            <div class="sd-setting-label">Справка в бартере</div>
+            <div class="sd-seg-group">
+              <button type="button" class="sd-seg-btn" data-sd-setting="barterHelpDefault" data-sd-value="collapsed">Свёрнута</button>
+              <button type="button" class="sd-seg-btn" data-sd-setting="barterHelpDefault" data-sd-value="expanded">Открыта</button>
+            </div>
+          </div>
+
+          <div class="sd-setting-row">
             <div class="sd-setting-label-row">
               <span class="sd-setting-label">Общая громкость звуков</span>
               <span class="sd-setting-val" id="sd-vol-val">100%</span>
@@ -2033,6 +2114,7 @@
         if (key === "side") applySettingsChange({ side: val });
         else if (key === "autoZoom") applySettingsChange({ autoZoom: val === "true" });
         else if (key === "textSpeed") applySettingsChange({ textSpeed: val });
+        else if (key === "barterHelpDefault") applySettingsChange({ barterHelpDefault: val });
       });
     });
 
