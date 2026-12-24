@@ -30,7 +30,7 @@
     grabDir: "сцены/патруль_захват/",
     grabConfig: "сцены/патруль_захват/config.json",
     grabLayers: {
-      bg: "bg.png",
+      bg: "bg.jpeg",
       weapon: "weapon.png",
       torso: "torso.png",
       head: "head.png",
@@ -38,12 +38,12 @@
       handRobe: "hand_robe.png"
     },
     // Статичные картинки событий
-    pillsManyImg: "события/таблетки много.jpg",
-    pillsOneImg: "события/таблетки одна.jpg",
-    pillsEmptyImg: "события/без таблеток.jpg",
-    releaseImg: "события/патруль отпустил.jpg",
-    deathCoatImg: "события/смерть патруль куртка.jpg",
-    deathRobeImg: "события/смерть патруль халат.jpg"
+    pillsManyImg: "события/таблетки много.jpeg",
+    pillsOneImg: "события/таблетки одна.jpeg",
+    pillsEmptyImg: "события/без таблеток.jpeg",
+    releaseImg: "события/патруль отпустил.jpeg",
+    deathCoatImg: "события/смерть патруль куртка.jpeg",
+    deathRobeImg: "события/смерть патруль халат.jpeg"
   };
 
   const HIT_BEFORE_END_MS = 550;
@@ -523,12 +523,9 @@
 
       /* 2.5. Скрытие лишнего HUD во время катсцен и экрана смерти */
       body.pf-cutscene-active #bottom-hud,
-      body.pf-cutscene-active #menu-top-btn,
-      body.pf-cutscene-active #settings-top-btn,
       body.pf-cutscene-active #backpack-btn,
       body.pf-cutscene-active #watch-top-btn,
-      body.pf-cutscene-active #diary-btn,
-      body.pf-cutscene-active #fullscreen-btn {
+      body.pf-cutscene-active #diary-btn {
         opacity: 0 !important;
         pointer-events: none !important;
         visibility: hidden !important;
@@ -765,8 +762,31 @@
         staticOverlayImgEl = staticOverlayEl.querySelector("img");
       }
     }
-    if (staticOverlayImgEl && imgSrc) {
-      staticOverlayImgEl.src = encodeURI(imgSrc);
+    if (staticOverlayImgEl) {
+      staticOverlayImgEl.onerror = null;
+      if (imgSrc) {
+        const trimmed = String(imgSrc).trim();
+        const match = !/^(?:data:|blob:)/i.test(trimmed)
+          ? trimmed.match(/^(.*?)(\.(?:jpe?g|png|webp))(\?[^#]*)?(#.*)?$/i)
+          : null;
+        if (match) {
+          const basePart = match[1];
+          const currentExt = match[2].toLowerCase();
+          const queryPart = match[3] || "";
+          const hashPart = match[4] || "";
+          const fallbackExts = [".jpeg", ".jpg", ".png", ".webp"].filter((ext) => ext !== currentExt);
+          let fallbackIdx = 0;
+          staticOverlayImgEl.onerror = () => {
+            if (fallbackIdx < fallbackExts.length) {
+              const nextSrc = basePart + fallbackExts[fallbackIdx++] + queryPart + hashPart;
+              staticOverlayImgEl.src = encodeURI(nextSrc);
+            } else {
+              staticOverlayImgEl.onerror = null;
+            }
+          };
+        }
+        staticOverlayImgEl.src = encodeURI(trimmed);
+      }
     }
     staticOverlayEl.classList.toggle("death-mode", Boolean(isDeathMode));
     staticOverlayEl.classList.add("visible");
@@ -776,6 +796,7 @@
     if (!staticOverlayEl) return;
     staticOverlayEl.classList.remove("visible", "death-mode");
     if (staticOverlayImgEl) {
+      staticOverlayImgEl.onerror = null;
       staticOverlayImgEl.removeAttribute("src");
     }
   }
@@ -956,14 +977,16 @@
     if (st.currentScene !== "ev_peephole_lit_2") {
       await callBridge("crossfadeToScene", "ev_peephole_lit_1", false);
       await Promise.all([new Promise((r) => setTimeout(r, 220)), preloadPromise]);
-      await callBridge("crossfadeToScene", "ev_peephole_lit_2", false);
-      await callBridge("showNpcForContext", {
-        player: "monster",
-        sceneId: "slot_1796800517022",
-        rigContext: "hallway",
-        emotion: "neutral",
-        speechMode: "talk"
-      });
+      await Promise.all([
+        callBridge("crossfadeToScene", "ev_peephole_lit_2", false, 320),
+        callBridge("showNpcForContext", {
+          player: "monster",
+          sceneId: "slot_1796800517022",
+          rigContext: "hallway",
+          emotion: "neutral",
+          speechMode: "talk"
+        })
+      ]);
     } else {
       await preloadPromise;
       await callBridge("showNpcForContext", {
@@ -984,6 +1007,7 @@
   }
 
   async function handlePatrolOpen(isBreach = false) {
+    const preloadP = preloadPatrol();
     clearPatrolBreachTimer();
     cancelPatrolSpeechAndFocus();
 
@@ -1004,6 +1028,7 @@
     }
     callBridge("playSnd1", "ВХОДНАЯ ДВЕРЬ", 0.92);
     callBridge("playDoorCreakSound");
+    await preloadP;
 
     const seized = confiscatePlayerLeaflets();
     if (window.FmvModule && typeof window.FmvModule.prefetch === "function") {
@@ -1015,14 +1040,16 @@
     st.logicalRoom = "entrance";
     st.isWalking = true;
     try {
-      await callBridge("crossfadeToScene", "entrance", false);
-      await callBridge("showNpcForContext", {
-        player: "monster",
-        sceneId: "slot_1796800517022",
-        rigContext: "apartment",
-        emotion: patrolEmotion,
-        speechMode: "idle"
-      });
+      await Promise.all([
+        callBridge("crossfadeToScene", "entrance", false, 360),
+        callBridge("showNpcForContext", {
+          player: "monster",
+          sceneId: "slot_1796800517022",
+          rigContext: "apartment",
+          emotion: patrolEmotion,
+          speechMode: "idle"
+        })
+      ]);
     } finally {
       st.isWalking = false;
     }
@@ -1064,6 +1091,16 @@
 
   async function handlePatrolProblemInYou() {
     const myToken = ++patrolSeqToken;
+    if (window.FmvModule && typeof window.FmvModule.warmup === "function") {
+      window.FmvModule.warmup(PATROL_ASSETS.videoHit);
+    }
+    if (window.SceneRigPlayer && typeof window.SceneRigPlayer.preload === "function") {
+      window.SceneRigPlayer.preload({
+        config: PATROL_ASSETS.grabConfig,
+        baseDir: PATROL_ASSETS.grabDir,
+        images: getGrabImages()
+      }).catch(() => {});
+    }
     callBridge("stopNpcSpeech");
     if (window.SceneCamera && typeof window.SceneCamera.setPatrolFocus === "function") {
       try { window.SceneCamera.setPatrolFocus("none"); } catch (_) {}
@@ -1115,7 +1152,6 @@
     }
 
     startPatrolLampLight();
-    callBridge("hideNpc");
 
     clearHitShakeTimers();
 
@@ -1150,6 +1186,7 @@
           onBeforeFadeOut: () => {
             if (myToken !== patrolSeqToken) return;
             triggerHitAndGrab();
+            callBridge("hideNpc");
             setBlackFade(true);
           }
         });
@@ -1166,6 +1203,7 @@
       if (vid && typeof vid.removeEventListener === "function") {
         vid.removeEventListener("timeupdate", onHitTimeUpdate);
       }
+      callBridge("hideNpc");
       clearHitShakeTimers();
     }
 
@@ -1192,6 +1230,7 @@
     if (myToken !== patrolSeqToken) return;
 
     patrolState.phase = "inside_grab";
+    setDialogSideLeft(true);
 
     if (window.SceneRigPlayer && typeof window.SceneRigPlayer.setTalking === "function") {
       window.SceneRigPlayer.setTalking(true);
@@ -1247,6 +1286,7 @@
       }));
       stopPatrolLampLight();
       setCutsceneActive(false);
+      setDialogSideLeft(false);
       callBridge("resumeLightFromView");
     };
 
@@ -1341,6 +1381,7 @@
       }
     };
 
+    setDialogSideLeft(false);
     if (window.DialogUI && typeof window.DialogUI.show === "function") {
       window.DialogUI.show(TEXTS.patrol.deathText, {
         speaker: TEXTS.speakers.ending,

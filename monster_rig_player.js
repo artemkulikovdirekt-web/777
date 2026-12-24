@@ -6503,12 +6503,42 @@ window.MonsterRigPlayer = (function createRuntimeMonsterRigPlayer() {
                 };
             }
 
+            async function preload(opts = {}) {
+                const db = opts.database || window.MONSTER_DATABASE || window.NPC_DATABASE;
+                if (!db) return false;
+                const doorsMap = db.doorsByApt || {};
+                const doorInfo = opts.doorApt ? (doorsMap[opts.doorApt] || (Array.isArray(db.doors) && db.doors.find(d => d.aptNumber == opts.doorApt))) : null;
+                const targetId = opts.sceneId || opts.npcId || (doorInfo && doorInfo.assignedSlotId) || Object.keys(db.characters || {})[0];
+                const sceneEntry = (db.scenes && db.scenes[targetId]) || (db.characters && db.characters[targetId]);
+                if (!sceneEntry) return false;
+
+                const members = Array.isArray(sceneEntry.members) && sceneEntry.members.length > 0
+                    ? sceneEntry.members
+                    : [{ id: sceneEntry.id, name: sceneEntry.name, visible: true, sceneOffset: { x: 0, y: 0, scale: 1, zOrder: 10, flipX: false }, config: sceneEntry }];
+
+                const context = opts.context || 'door_peek';
+                const viewKey = opts.view || (context === 'walk_side' ? 'side' : (context === 'walk_away' ? 'back' : 'front'));
+                const allowSheetOverride = members.length === 1;
+
+                const tasks = members.map(async (m) => {
+                    const primaryBank = await prepareMemberBank(m, viewKey, opts, allowSheetOverride);
+                    if (!primaryBank && viewKey !== 'front') {
+                        await prepareMemberBank(m, 'front', opts, allowSheetOverride);
+                    }
+                });
+                if (context === 'door_peek' && opts.doorApt) {
+                    tasks.push(prepareDoor(doorInfo, opts));
+                }
+                await Promise.all(tasks);
+                return true;
+            }
+
             function stop() {
                 runToken++;
                 if (activeLoopId) { cancelAnimationFrame(activeLoopId); activeLoopId = null; }
                 if (activeVisibilityHandler && typeof document !== 'undefined') { document.removeEventListener('visibilitychange', activeVisibilityHandler); activeVisibilityHandler = null; }
             }
-            return { show, stop, clearCache, getDatabase: () => window.MONSTER_DATABASE };
+            return { show, preload, stop, clearCache, getDatabase: () => window.MONSTER_DATABASE };
         })();
 
 })();

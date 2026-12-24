@@ -182,6 +182,40 @@
     });
   }
 
+  const IMAGE_FALLBACK_EXTS = [".png", ".jpeg", ".jpg", ".webp"];
+
+  async function loadImageWithFallback(rawSrc, baseDir) {
+    if (!rawSrc || typeof rawSrc !== "string") return null;
+    const primaryUrl = resolveAssetUrl(rawSrc, baseDir);
+    if (!primaryUrl) return null;
+
+    const primaryImg = await loadImageStrict(primaryUrl);
+    if (primaryImg) return primaryImg;
+
+    const trimmed = rawSrc.trim();
+    if (/^(?:data:|blob:)/i.test(trimmed)) return null;
+
+    const match = trimmed.match(/^(.*?)(\.(?:png|jpe?g|webp))(\?[^#]*)?(#.*)?$/i);
+    if (!match) return null;
+
+    const basePart = match[1];
+    const currentExt = match[2].toLowerCase();
+    const queryPart = match[3] || "";
+    const hashPart = match[4] || "";
+
+    for (let i = 0; i < IMAGE_FALLBACK_EXTS.length; i++) {
+      const ext = IMAGE_FALLBACK_EXTS[i];
+      if (ext === currentExt) continue;
+      const altSrc = basePart + ext + queryPart + hashPart;
+      const altUrl = resolveAssetUrl(altSrc, baseDir);
+      if (!altUrl) continue;
+      const img = await loadImageStrict(altUrl);
+      if (img) return img;
+    }
+
+    return null;
+  }
+
   async function resolveConfig(configInput) {
     if (!configInput) return null;
     if (typeof configInput === "object") {
@@ -269,6 +303,7 @@
     const imagesMap = (opts.images && typeof opts.images === "object") ? opts.images : {};
 
     const loadedImages = {};
+    let allLoaded = true;
     const tasks = cfg.layers.map((layer) => {
       if (!layer || !layer.id) return Promise.resolve();
       const rawSrc = imagesMap[layer.id] || layer.fileName || "";
@@ -276,16 +311,18 @@
         loadedImages[layer.id] = null;
         return Promise.resolve();
       }
-      const url = resolveAssetUrl(rawSrc, baseDir);
-      return loadImageStrict(url).then((img) => {
+      return loadImageWithFallback(rawSrc, baseDir).then((img) => {
         loadedImages[layer.id] = img;
+        if (!img) {
+          allLoaded = false;
+        }
       });
     });
 
     await Promise.all(tasks);
 
     const bundle = { cfg, loadedImages };
-    if (cacheKey) {
+    if (cacheKey && allLoaded) {
       putInCache(cacheKey, bundle);
     }
     return bundle;
@@ -605,8 +642,7 @@
       return true;
     }
 
-    const url = resolveAssetUrl(src, myScene.baseDir);
-    const img = await loadImageStrict(url);
+    const img = await loadImageWithFallback(src, myScene.baseDir);
     if (activeScene !== myScene || layer.loadSeq !== seq) return false;
     if (!img) return false;
 
