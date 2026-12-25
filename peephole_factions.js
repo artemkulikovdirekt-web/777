@@ -38,6 +38,8 @@
       handRobe: "hand_robe.png"
     },
     // Статичные картинки событий
+    hitCoatImg: "события/удар куртка.jpg",
+    hitRobeImg: "события/удар халат.jpg",
     pillsManyImg: "события/таблетки много.jpeg",
     pillsOneImg: "события/таблетки одна.jpeg",
     pillsEmptyImg: "события/без таблеток.jpeg",
@@ -46,7 +48,8 @@
     deathRobeImg: "события/смерть патруль халат.jpeg"
   };
 
-  const HIT_BEFORE_END_MS = 550;
+  const HIT_BEFORE_END_MS = 350;
+  const HIT_IMAGE_HOLD_MS = 500;
   const HANDOUT_EMPTY_HOLD_MS = 950;
   const RELEASE_HOLD_MS = 500;
 
@@ -261,6 +264,8 @@
 
   let lampCanvasEl = null;
   let lampCtx = null;
+  let lampHoleStamp = null;
+  let lampWarmStamp = null;
   let lampIntervalId = null;
   let lampPhase = 0;
 
@@ -495,7 +500,8 @@
       }
       #stage-16x9.pf-hit-shake #fmv-transition-video,
       #stage-16x9.pf-hit-shake #scene-camera-rig,
-      #stage-16x9.pf-hit-shake #scene-rig-canvas {
+      #stage-16x9.pf-hit-shake #scene-rig-canvas,
+      #stage-16x9.pf-hit-shake #pf-static-overlay {
         animation: pfHitShake 320ms cubic-bezier(0.22, 0.8, 0.36, 1) both;
       }
 
@@ -591,9 +597,48 @@
     stylesInjected = true;
   }
 
+  function ensurePatrolLampStamps() {
+    if (lampHoleStamp && lampWarmStamp) return;
+    if (typeof document === "undefined") return;
+    const size = 256;
+    const half = size / 2;
+
+    if (!lampHoleStamp) {
+      lampHoleStamp = document.createElement("canvas");
+      lampHoleStamp.width = size;
+      lampHoleStamp.height = size;
+      const hCtx = lampHoleStamp.getContext("2d");
+      if (hCtx) {
+        const g = hCtx.createRadialGradient(half, half, half * 0.1, half, half, half);
+        g.addColorStop(0, "rgba(0, 0, 0, 1)");
+        g.addColorStop(0.45, "rgba(0, 0, 0, 0.92)");
+        g.addColorStop(0.75, "rgba(0, 0, 0, 0.44)");
+        g.addColorStop(1, "rgba(0, 0, 0, 0)");
+        hCtx.fillStyle = g;
+        hCtx.fillRect(0, 0, size, size);
+      }
+    }
+
+    if (!lampWarmStamp) {
+      lampWarmStamp = document.createElement("canvas");
+      lampWarmStamp.width = size;
+      lampWarmStamp.height = size;
+      const wCtx = lampWarmStamp.getContext("2d");
+      if (wCtx) {
+        const g = wCtx.createRadialGradient(half, half, 4, half, half, half);
+        g.addColorStop(0, "rgba(255, 206, 138, 0.14)");
+        g.addColorStop(0.55, "rgba(255, 178, 96, 0.06)");
+        g.addColorStop(1, "rgba(255, 160, 80, 0)");
+        wCtx.fillStyle = g;
+        wCtx.fillRect(0, 0, size, size);
+      }
+    }
+  }
+
   function ensurePatrolLampCanvas() {
     injectStyles();
     if (typeof document === "undefined") return null;
+    ensurePatrolLampStamps();
     if (lampCanvasEl && lampCanvasEl.isConnected) return lampCanvasEl;
     const host = getStageEl();
     if (!host) return null;
@@ -613,35 +658,56 @@
 
   function renderPatrolLampFrame() {
     if (!lampCtx || !lampCanvasEl) return;
+    if (typeof document !== "undefined") {
+      if (document.hidden) return;
+      const mainMenu = document.getElementById("main-menu");
+      if (mainMenu && !mainMenu.classList.contains("hidden")) return;
+    }
+    ensurePatrolLampStamps();
+    if (!lampHoleStamp || !lampWarmStamp) return;
+
     const w = lampCanvasEl.width;
     const h = lampCanvasEl.height;
     lampPhase += 0.34;
     const flicker = Math.sin(lampPhase) * 3.8 + Math.sin(lampPhase * 2.35) * 1.9 + (Math.random() * 2.6 - 1.3);
-    const radius = 265 + Math.max(-7, Math.min(7, flicker));
-    const cx = 320 + Math.sin(lampPhase * 0.9) * 1.6;
-    const cy = 245 + Math.cos(lampPhase * 1.15) * 1.4;
+    const radius = 275 + Math.max(-6, Math.min(6, flicker));
+    const cx = 320 + Math.sin(lampPhase * 0.9) * 1.5;
+    const cy = 225 + Math.cos(lampPhase * 1.1) * 1.3;
 
     lampCtx.globalCompositeOperation = "source-over";
     lampCtx.clearRect(0, 0, w, h);
     lampCtx.fillStyle = "rgba(2, 6, 14, 0.90)";
     lampCtx.fillRect(0, 0, w, h);
 
+    const hasHandLight = Boolean(
+      typeof document !== "undefined" &&
+      document.body &&
+      !document.body.classList.contains("pf-cutscene-active") &&
+      !getHostState().lightPaused &&
+      window.HandsModule &&
+      typeof window.HandsModule.isActive === "function" &&
+      window.HandsModule.isActive() &&
+      typeof window.HandsModule.getLightState === "function"
+    );
+    const hs = hasHandLight ? window.HandsModule.getLightState() : null;
+    const handActive = Boolean(hs && hs.active);
+    const hx = handActive ? hs.x1280 * 0.5 : 0;
+    const hy = handActive ? hs.y1280 * 0.5 : 0;
+    const hr = handActive ? (hs.radius640 || 160) : 0;
+
     lampCtx.globalCompositeOperation = "destination-out";
-    const cutGrad = lampCtx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
-    cutGrad.addColorStop(0, "rgba(0, 0, 0, 1)");
-    cutGrad.addColorStop(0.45, "rgba(0, 0, 0, 0.92)");
-    cutGrad.addColorStop(0.75, "rgba(0, 0, 0, 0.44)");
-    cutGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-    lampCtx.fillStyle = cutGrad;
-    lampCtx.fillRect(0, 0, w, h);
+    lampCtx.drawImage(lampHoleStamp, cx - radius, cy - radius, radius * 2, radius * 2);
+    if (handActive) {
+      lampCtx.drawImage(lampHoleStamp, hx - hr, hy - hr, hr * 2, hr * 2);
+    }
 
     lampCtx.globalCompositeOperation = "source-over";
-    const warmGrad = lampCtx.createRadialGradient(cx, cy, 8, cx, cy, radius * 0.92);
-    warmGrad.addColorStop(0, "rgba(255, 206, 138, 0.14)");
-    warmGrad.addColorStop(0.55, "rgba(255, 178, 96, 0.06)");
-    warmGrad.addColorStop(1, "rgba(255, 160, 80, 0)");
-    lampCtx.fillStyle = warmGrad;
-    lampCtx.fillRect(0, 0, w, h);
+    const warmR = radius * 0.92;
+    lampCtx.drawImage(lampWarmStamp, cx - warmR, cy - warmR, warmR * 2, warmR * 2);
+    if (handActive) {
+      const hWarmR = hr * 0.92;
+      lampCtx.drawImage(lampWarmStamp, hx - hWarmR, hy - hWarmR, hWarmR * 2, hWarmR * 2);
+    }
   }
 
   function startPatrolLampLight() {
@@ -918,6 +984,24 @@
     }
   }
 
+  function showPatrolTextWithTypingDone(text, opts = {}) {
+    if (!window.DialogUI || typeof window.DialogUI.show !== "function") {
+      callBridge("setEventText", text, opts);
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(safetyTimer);
+        resolve();
+      };
+      const safetyTimer = setTimeout(done, 14000);
+      callBridge("setEventText", text, Object.assign({}, opts, { onTypingDone: done }));
+    });
+  }
+
   function speakLeftPatrolman(text, opts = {}) {
     const myToken = ++patrolSeqToken;
     callBridge("stopNpcSpeech");
@@ -925,12 +1009,12 @@
     if (window.SceneCamera && typeof window.SceneCamera.setPatrolFocus === "function") {
       try { window.SceneCamera.setPatrolFocus("left"); } catch (_) {}
     }
-    callBridge("setEventText", text, {
+    const typingDoneP = showPatrolTextWithTypingDone(text, {
       speaker: (opts && opts.speaker) ? opts.speaker : TEXTS.speakers.patrol,
       speakerKind: (opts && opts.speakerKind) ? opts.speakerKind : "npc"
     });
-    const voicePromise = callBridge("playGasMasksVoice", 1);
-    return Promise.resolve(voicePromise).then(() => {
+    const voicePromise = Promise.resolve(callBridge("playGasMasksVoice", 1));
+    return Promise.all([typingDoneP, voicePromise]).then(() => {
       if (myToken !== patrolSeqToken) return;
       callBridge("setNpcMode", "idle", 1);
       if (window.SceneCamera && typeof window.SceneCamera.setPatrolFocus === "function") {
@@ -1022,6 +1106,7 @@
     callBridge("stopDoorKnockLoop");
     callBridge("hideNpc");
     callBridge("resumeLightFromView");
+    startPatrolLampLight();
 
     if (isBreach) {
       callBridge("playSnd2", "СТУК 2", 0.95);
@@ -1091,6 +1176,15 @@
 
   async function handlePatrolProblemInYou() {
     const myToken = ++patrolSeqToken;
+    const hasCoat = Boolean(getHostState().hasCoat);
+    if (typeof Image !== "undefined") {
+      const preloadHit = new Image();
+      preloadHit.src = encodeURI(hasCoat ? PATROL_ASSETS.hitCoatImg : PATROL_ASSETS.hitRobeImg);
+      const preloadRelease = new Image();
+      preloadRelease.src = encodeURI(PATROL_ASSETS.releaseImg);
+      const preloadDeath = new Image();
+      preloadDeath.src = encodeURI(hasCoat ? PATROL_ASSETS.deathCoatImg : PATROL_ASSETS.deathRobeImg);
+    }
     if (window.FmvModule && typeof window.FmvModule.warmup === "function") {
       window.FmvModule.warmup(PATROL_ASSETS.videoHit);
     }
@@ -1108,12 +1202,13 @@
 
     patrolState.phase = "inside_cutscene";
     callBridge("renderUI", false);
-    callBridge("setEventText", TEXTS.patrol.heroProblemIsYou, {
+    const typingDoneP = showPatrolTextWithTypingDone(TEXTS.patrol.heroProblemIsYou, {
       speaker: TEXTS.speakers.hero,
       speakerKind: "narration"
     });
 
-    await new Promise((r) => setTimeout(r, 2500));
+    await Promise.race([typingDoneP, new Promise((r) => setTimeout(r, 3800))]);
+    await new Promise((r) => setTimeout(r, 450));
     if (myToken !== patrolSeqToken) return;
     await startPatrolConflictBranch();
   }
@@ -1131,11 +1226,16 @@
     callBridge("stopNpcSpeech");
     callBridge("pauseLightForView");
 
+    const hasCoat = Boolean(getHostState().hasCoat);
+    const hitImg = hasCoat ? PATROL_ASSETS.hitCoatImg : PATROL_ASSETS.hitRobeImg;
+
     if (typeof Image !== "undefined") {
+      const preloadHit = new Image();
+      preloadHit.src = encodeURI(hitImg);
       const preloadRelease = new Image();
       preloadRelease.src = encodeURI(PATROL_ASSETS.releaseImg);
       const preloadDeath = new Image();
-      preloadDeath.src = encodeURI(getHostState().hasCoat ? PATROL_ASSETS.deathCoatImg : PATROL_ASSETS.deathRobeImg);
+      preloadDeath.src = encodeURI(hasCoat ? PATROL_ASSETS.deathCoatImg : PATROL_ASSETS.deathRobeImg);
     }
 
     const grabImages = getGrabImages();
@@ -1187,7 +1287,7 @@
             if (myToken !== patrolSeqToken) return;
             triggerHitAndGrab();
             callBridge("hideNpc");
-            setBlackFade(true);
+            showStaticOverlay(hitImg, false);
           }
         });
         vid = typeof document !== "undefined" ? document.getElementById("fmv-transition-video") : null;
@@ -1196,7 +1296,7 @@
         }
         await playP;
       } else {
-        setBlackFade(true);
+        showStaticOverlay(hitImg, false);
       }
       triggerHitAndGrab();
     } finally {
@@ -1204,11 +1304,16 @@
         vid.removeEventListener("timeupdate", onHitTimeUpdate);
       }
       callBridge("hideNpc");
-      clearHitShakeTimers();
     }
 
+    if (myToken !== patrolSeqToken) {
+      clearHitShakeTimers();
+      return;
+    }
+    showStaticOverlay(hitImg, false);
+    await new Promise((r) => setTimeout(r, HIT_IMAGE_HOLD_MS));
+    clearHitShakeTimers();
     if (myToken !== patrolSeqToken) return;
-    setBlackFade(true);
 
     if (window.SceneRigPlayer && typeof window.SceneRigPlayer.show === "function") {
       await window.SceneRigPlayer.show({
@@ -1222,10 +1327,10 @@
     }
 
     if (myToken !== patrolSeqToken) return;
-    setBlackFade(false);
+    hideStaticOverlay();
 
     if (grabAudioPromise) {
-      await Promise.race([grabAudioPromise, new Promise((r) => setTimeout(r, 650))]);
+      await Promise.race([grabAudioPromise, new Promise((r) => setTimeout(r, 450))]);
     }
     if (myToken !== patrolSeqToken) return;
 
@@ -1235,14 +1340,14 @@
     if (window.SceneRigPlayer && typeof window.SceneRigPlayer.setTalking === "function") {
       window.SceneRigPlayer.setTalking(true);
     }
-    callBridge("setEventText", TEXTS.patrol.grabSpeech, {
+    const typingDoneP = showPatrolTextWithTypingDone(TEXTS.patrol.grabSpeech, {
       speaker: TEXTS.speakers.patrol,
       speakerKind: "npc"
     });
     callBridge("renderUI", true);
 
-    const voicePromise = callBridge("playGasMasksVoice", null);
-    Promise.resolve(voicePromise).then(() => {
+    const voicePromise = Promise.resolve(callBridge("playGasMasksVoice", null));
+    Promise.all([typingDoneP, voicePromise]).then(() => {
       if (myToken !== patrolSeqToken) return;
       if (patrolState.phase !== "inside_grab") return;
       if (window.SceneRigPlayer && typeof window.SceneRigPlayer.setTalking === "function") {
@@ -1284,10 +1389,12 @@
         emotion: "angry",
         speechMode: "idle"
       }));
-      stopPatrolLampLight();
       setCutsceneActive(false);
       setDialogSideLeft(false);
       callBridge("resumeLightFromView");
+      if (window.SceneCamera && typeof window.SceneCamera.setPatrolFocus === "function") {
+        try { window.SceneCamera.setPatrolFocus("left", true); } catch (_) {}
+      }
     };
 
     if (window.FmvModule && typeof window.FmvModule.play === "function") {
@@ -1319,14 +1426,15 @@
     if (window.SceneRigPlayer && typeof window.SceneRigPlayer.setTalking === "function") {
       window.SceneRigPlayer.setTalking(true);
     }
-    callBridge("setEventText", TEXTS.patrol.grabRefuseSpeech, {
+    const typingDoneP = showPatrolTextWithTypingDone(TEXTS.patrol.grabRefuseSpeech, {
       speaker: TEXTS.speakers.patrol,
       speakerKind: "npc"
     });
+    const voiceP = Promise.resolve(callBridge("playGasMasksVoice", null));
 
     await Promise.race([
-      Promise.resolve(callBridge("playGasMasksVoice", null)),
-      new Promise((r) => setTimeout(r, 2200))
+      Promise.all([typingDoneP, voiceP]),
+      new Promise((r) => setTimeout(r, 2600))
     ]);
     if (myToken !== patrolSeqToken) return;
     callBridge("stopNpcSpeech");
@@ -1403,6 +1511,7 @@
     cancelPatrolSpeechAndFocus();
     patrolState.pendingHandoutQty = qty;
     patrolState.phase = "inside_handout";
+    callBridge("pauseLightForView");
     callBridge("hideNpc");
 
     if (typeof Image !== "undefined") {
@@ -1530,6 +1639,8 @@
 
   function handlePatrolFinishInside() {
     cancelPatrolSpeechAndFocus();
+    stopPatrolLampLight();
+    callBridge("resumeLightFromView");
     hideStaticOverlay();
     patrolState.phase = "done";
     setDialogSideLeft(false);

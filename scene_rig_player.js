@@ -596,16 +596,26 @@
 
   function setTalking(isTalking) {
     if (!activeScene || !activeScene.animations || !activeScene.animations.head) return false;
+    const head = activeScene.animations.head;
     if (isTalking) {
-      if (activeScene.animations.head.preset !== "talking") {
-        activeScene.baseHeadPreset = activeScene.animations.head.preset || "idle_sway";
+      if (!activeScene.calmHeadOverride && head.preset !== "talking") {
+        activeScene.baseHeadPreset = head.preset || "idle_sway";
       }
-      activeScene.animations.head.preset = "talking";
+      head.preset = "talking";
+      head.intensity = Math.max(115, activeScene.baseHeadIntensity || 100);
+      head.speed = Math.max(1.0, activeScene.baseHeadSpeed || 1.0);
     } else {
-      const calmPreset = activeScene.baseHeadPreset && activeScene.baseHeadPreset !== "talking"
+      const calmPreset = activeScene.calmHeadOverride || (activeScene.baseHeadPreset && activeScene.baseHeadPreset !== "talking"
         ? activeScene.baseHeadPreset
-        : "idle_sway";
-      activeScene.animations.head.preset = calmPreset;
+        : "idle_sway");
+      head.preset = calmPreset;
+      if (calmPreset === "threat") {
+        head.intensity = Math.max(120, activeScene.baseHeadIntensity || 100);
+        head.speed = Math.max(1.05, activeScene.baseHeadSpeed || 1.0);
+      } else {
+        head.intensity = activeScene.baseHeadIntensity || 100;
+        head.speed = activeScene.baseHeadSpeed || 1.0;
+      }
     }
     return true;
   }
@@ -759,6 +769,12 @@
     const baseHeadPreset = calmOverride || (initialAnimations.head.preset === "talking"
       ? "idle_sway"
       : (initialAnimations.head.preset || "idle_sway"));
+    const baseHeadIntensity = initialAnimations.head.intensity;
+    const baseHeadSpeed = initialAnimations.head.speed;
+
+    if (calmOverride && initialAnimations.head.preset === calmOverride) {
+      initialAnimations.head.intensity = Math.max(115, initialAnimations.head.intensity);
+    }
 
     cancelLoop();
 
@@ -776,6 +792,8 @@
       animations: initialAnimations,
       calmHeadOverride: calmOverride,
       baseHeadPreset,
+      baseHeadIntensity,
+      baseHeadSpeed,
       smoothAnim: createZeroSmoothAnim(),
       animTime: 0,
       lastFrameTs: 0,

@@ -18,12 +18,14 @@
   const STAGE_W = 1280;
   const STAGE_H = 720;
   const SETTINGS_KEY = "kola_settings_v1";
+  const ALLOWED_CHOICE_CARD_HEIGHTS = [145, 180, 215, 250];
   const DEFAULT_SETTINGS = {
     side: "right",                 // "right" | "left"
     autoZoom: true,                // true | false
     textSpeed: "normal",           // "normal" | "fast" | "instant"
     barterHelpDefault: "collapsed", // "collapsed" | "expanded"
     patrolSpeakerZoom: false,      // true | false
+    choiceCardHeight: 145,         // 145 | 180 | 215 | 250
     volume: 100                    // 0..100
   };
 
@@ -49,6 +51,9 @@
           if (typeof parsed.patrolSpeakerZoom === "boolean") {
             out.patrolSpeakerZoom = parsed.patrolSpeakerZoom;
           }
+          if (ALLOWED_CHOICE_CARD_HEIGHTS.includes(Number(parsed.choiceCardHeight))) {
+            out.choiceCardHeight = Number(parsed.choiceCardHeight);
+          }
           if (typeof parsed.volume === "number" && Number.isFinite(parsed.volume)) {
             out.volume = clamp(Math.round(parsed.volume), 0, 100);
           }
@@ -65,6 +70,10 @@
   }
 
   const settings = loadSettings();
+
+  function applyChoiceCardHeight() {
+    document.documentElement.style.setProperty("--sd-choice-bottom", settings.choiceCardHeight + "px");
+  }
 
   function getVolumeMultiplier() {
     return clamp((Number(settings.volume) || 0) / 100, 0, 1);
@@ -322,12 +331,12 @@
 
       /* Совместимость с карточками выбора у двери / глазка */
       #neighbor-choice-overlay {
-        padding-bottom: 24px !important;
+        padding-bottom: var(--sd-choice-bottom, 145px) !important;
         padding-top: 20px !important;
         flex-wrap: nowrap !important;
         align-items: flex-end !important;
         justify-content: center !important;
-        transition: padding 0.25s ease;
+        transition: padding 0.25s ease, opacity 0.22s ease;
       }
       body.sd-side-right #neighbor-choice-overlay {
         padding-right: 432px !important;
@@ -343,8 +352,14 @@
         padding-left: 24px !important;
         padding-right: 24px !important;
       }
-      #stage-16x9:has(#scene-back-btn.visible) #neighbor-choice-overlay {
-        padding-bottom: 76px !important;
+      #bottom-hud .deck-group {
+        transition: opacity 0.22s ease;
+      }
+      body.sd-text-typing #neighbor-choice-overlay,
+      body.sd-text-typing #bottom-hud .deck-group {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        visibility: hidden !important;
       }
 
       /* Боковой чёрный диалоговый блок в стиле Static Dread */
@@ -440,7 +455,7 @@
         position: relative;
         z-index: 2;
         height: 100%;
-        padding: 84px 30px 186px 30px;
+        padding: 84px 30px 156px 30px;
         display: flex;
         flex-direction: column;
         justify-content: flex-start;
@@ -471,7 +486,7 @@
 
       #sd-body {
         margin-top: 22px;
-        max-height: 215px;
+        max-height: 340px;
         overflow-y: auto;
         font-family: 'Courier New', Consolas, monospace;
         font-size: 15.5px;
@@ -1472,15 +1487,25 @@
         this.reapply();
       }
     },
-    setPatrolFocus(mode) {
+    setPatrolFocus(mode, instant = false) {
       patrolFocus = (mode === "left") ? "left" : "none";
       if (barterLayout.active) return;
       if (cameraTimer) { clearTimeout(cameraTimer); cameraTimer = null; }
-      if (patrolFocus === "left" && settings.patrolSpeakerZoom) {
-        const plan = computeCameraPlan(null);
-        applyCameraTransform(plan);
+      const applyFocus = () => {
+        if (patrolFocus === "left" && settings.patrolSpeakerZoom) {
+          const plan = computeCameraPlan(null);
+          applyCameraTransform(plan);
+        } else {
+          this.reapply();
+        }
+      };
+      if (instant === true && cameraRigEl) {
+        cameraRigEl.style.transition = "none";
+        applyFocus();
+        void cameraRigEl.offsetWidth;
+        cameraRigEl.style.transition = "";
       } else {
-        this.reapply();
+        applyFocus();
       }
     },
     reset() {
@@ -1624,11 +1649,20 @@
   let currentSpeakerKind = "narration";
   let currentButtonLabel = "Закрыть";
   let currentOnDone = null;
+  let currentOnTypingDone = null;
 
   let isTyping = false;
   let typingTimer = null;
   let typingCharIdx = 0;
   let lastShownRawText = "";
+
+  function fireTypingDoneOnce() {
+    const cb = currentOnTypingDone;
+    currentOnTypingDone = null;
+    if (cb) {
+      try { cb(); } catch (err) {}
+    }
+  }
 
   function stopTyping() {
     if (typingTimer) {
@@ -1636,6 +1670,9 @@
       typingTimer = null;
     }
     isTyping = false;
+    if (document.body) {
+      document.body.classList.remove("sd-text-typing");
+    }
   }
 
   function updateAnimPausedState() {
@@ -1676,6 +1713,7 @@
       bodyEl.scrollTop = bodyEl.scrollHeight;
     }
     updateActionButtonContent(true);
+    fireTypingDoneOnce();
   }
 
   function getCharDelayMs(ch) {
@@ -1708,6 +1746,9 @@
     }
 
     isTyping = true;
+    if (document.body) {
+      document.body.classList.add("sd-text-typing");
+    }
     typingCharIdx = 0;
     if (bodyEl) {
       bodyEl.textContent = "";
@@ -1732,6 +1773,7 @@
       if (typingCharIdx >= pageText.length) {
         stopTyping();
         updateActionButtonContent(true);
+        fireTypingDoneOnce();
         return;
       }
       typingTimer = setTimeout(step, getCharDelayMs(ch));
@@ -1775,6 +1817,7 @@
       if (isTyping) finishTypingCurrentPage();
     },
     clear() {
+      currentOnTypingDone = null;
       stopTyping();
       lastShownRawText = "";
       pendingNarrativeText = null;
@@ -1791,6 +1834,7 @@
       updateAnimPausedState();
     },
     show(text, opts = {}) {
+      currentOnTypingDone = null;
       const clean = String(text || "").trim();
       if (!clean && (!Array.isArray(opts.pages) || opts.pages.length === 0)) {
         DialogUI.clear();
@@ -1804,12 +1848,13 @@
       currentSpeakerKind = opts.speakerKind || auto.kind || "narration";
       currentButtonLabel = opts.buttonLabel || "Закрыть";
       currentOnDone = typeof opts.onDone === "function" ? opts.onDone : null;
+      currentOnTypingDone = typeof opts.onTypingDone === "function" ? opts.onTypingDone : null;
 
       if (Array.isArray(opts.pages) && opts.pages.length > 0) {
         currentPages = opts.pages.map((p) => String(p || "").trim()).filter(Boolean);
         if (currentPages.length === 0) currentPages = [clean];
       } else {
-        currentPages = splitTextIntoPages(clean, 240);
+        currentPages = [clean];
       }
       currentPageIdx = 0;
 
@@ -1880,6 +1925,7 @@
       else if (key === "textSpeed") active = settings.textSpeed === val;
       else if (key === "barterHelpDefault") active = settings.barterHelpDefault === val;
       else if (key === "patrolSpeakerZoom") active = String(settings.patrolSpeakerZoom) === val;
+      else if (key === "choiceCardHeight") active = String(settings.choiceCardHeight) === val;
       btn.classList.toggle("active", active);
     });
     if (volSliderEl) volSliderEl.value = String(settings.volume);
@@ -1892,6 +1938,7 @@
     let zoomChanged = false;
     let volChanged = false;
     let speedChanged = false;
+    let choiceHeightChanged = false;
 
     if (partial.side === "left" || partial.side === "right") {
       if (settings.side !== partial.side) {
@@ -1918,6 +1965,13 @@
       settings.patrolSpeakerZoom = partial.patrolSpeakerZoom;
       zoomChanged = true;
     }
+    if (partial.choiceCardHeight !== undefined) {
+      const h = Number(partial.choiceCardHeight);
+      if (ALLOWED_CHOICE_CARD_HEIGHTS.includes(h) && settings.choiceCardHeight !== h) {
+        settings.choiceCardHeight = h;
+        choiceHeightChanged = true;
+      }
+    }
     if (typeof partial.volume === "number" && Number.isFinite(partial.volume)) {
       const v = clamp(Math.round(partial.volume), 0, 100);
       if (settings.volume !== v) {
@@ -1935,6 +1989,9 @@
     }
     if (speedChanged && settings.textSpeed === "instant" && isTyping) {
       finishTypingCurrentPage();
+    }
+    if (choiceHeightChanged) {
+      applyChoiceCardHeight();
     }
     if (volChanged) {
       syncAllAudioVolumes();
@@ -2131,6 +2188,16 @@
           </div>
 
           <div class="sd-setting-row">
+            <div class="sd-setting-label">Высота карточек выбора</div>
+            <div class="sd-seg-group">
+              <button type="button" class="sd-seg-btn" data-sd-setting="choiceCardHeight" data-sd-value="145">Стандарт</button>
+              <button type="button" class="sd-seg-btn" data-sd-setting="choiceCardHeight" data-sd-value="180">Выше</button>
+              <button type="button" class="sd-seg-btn" data-sd-setting="choiceCardHeight" data-sd-value="215">Высоко</button>
+              <button type="button" class="sd-seg-btn" data-sd-setting="choiceCardHeight" data-sd-value="250">Макс.</button>
+            </div>
+          </div>
+
+          <div class="sd-setting-row">
             <div class="sd-setting-label-row">
               <span class="sd-setting-label">Общая громкость звуков</span>
               <span class="sd-setting-val" id="sd-vol-val">100%</span>
@@ -2167,6 +2234,7 @@
         else if (key === "textSpeed") applySettingsChange({ textSpeed: val });
         else if (key === "barterHelpDefault") applySettingsChange({ barterHelpDefault: val });
         else if (key === "patrolSpeakerZoom") applySettingsChange({ patrolSpeakerZoom: val === "true" });
+        else if (key === "choiceCardHeight") applySettingsChange({ choiceCardHeight: Number(val) });
       });
     });
 
@@ -2354,6 +2422,7 @@
     if (!stage) return;
 
     injectStyles();
+    applyChoiceCardHeight();
     buildCameraRig(stage);
     buildDialogDom(stage);
     buildSettingsDom(stage);

@@ -21,7 +21,7 @@ window.MONSTER_DATABASE = {
       "bgMode": "auto",
       "bgThreshold": 32,
       "light": {
-        "attachTo": "prop",
+        "attachTo": "leftArm",
         "x": 475,
         "y": 744,
         "glowRadius": 155,
@@ -214,7 +214,8 @@ window.MONSTER_DATABASE = {
           "usePropLayer": true,
           "propPendulumSwing": false,
           "headInFrontOfTorso": true,
-          "leftArmInFrontOfTorso": false,
+          "leftArmInFrontOfTorso": true,
+          "propBehindTorso": true,
           "rightArmInFrontOfTorso": true,
           "useThreeEmotions": true,
           "altViewMode": "segmented_sheet"
@@ -614,7 +615,8 @@ window.MONSTER_DATABASE = {
                 "usePropLayer": true,
                 "propPendulumSwing": false,
                 "headInFrontOfTorso": true,
-                "leftArmInFrontOfTorso": false,
+                "leftArmInFrontOfTorso": true,
+                "propBehindTorso": true,
                 "rightArmInFrontOfTorso": true,
                 "useThreeEmotions": true,
                 "altViewMode": "segmented_sheet"
@@ -997,7 +999,7 @@ window.MONSTER_DATABASE = {
             "useThreeEmotions": true,
             "altViewMode": "segmented_sheet",
             "light": {
-              "attachTo": "prop",
+              "attachTo": "leftArm",
               "x": 475,
               "y": 744,
               "glowRadius": 155,
@@ -1752,7 +1754,7 @@ window.MONSTER_DATABASE = {
       "bgMode": "auto",
       "bgThreshold": 32,
       "light": {
-        "attachTo": "prop",
+        "attachTo": "leftArm",
         "x": 475,
         "y": 744,
         "glowRadius": 155,
@@ -1945,7 +1947,8 @@ window.MONSTER_DATABASE = {
           "usePropLayer": true,
           "propPendulumSwing": false,
           "headInFrontOfTorso": true,
-          "leftArmInFrontOfTorso": false,
+          "leftArmInFrontOfTorso": true,
+          "propBehindTorso": true,
           "rightArmInFrontOfTorso": true,
           "useThreeEmotions": true,
           "altViewMode": "segmented_sheet"
@@ -2345,7 +2348,8 @@ window.MONSTER_DATABASE = {
                 "usePropLayer": true,
                 "propPendulumSwing": false,
                 "headInFrontOfTorso": true,
-                "leftArmInFrontOfTorso": false,
+                "leftArmInFrontOfTorso": true,
+                "propBehindTorso": true,
                 "rightArmInFrontOfTorso": true,
                 "useThreeEmotions": true,
                 "altViewMode": "segmented_sheet"
@@ -2728,7 +2732,7 @@ window.MONSTER_DATABASE = {
             "useThreeEmotions": true,
             "altViewMode": "segmented_sheet",
             "light": {
-              "attachTo": "prop",
+              "attachTo": "leftArm",
               "x": 475,
               "y": 744,
               "glowRadius": 155,
@@ -3743,7 +3747,8 @@ window.MONSTER_DATABASE = {
             "usePropLayer": true,
             "propPendulumSwing": false,
             "headInFrontOfTorso": true,
-            "leftArmInFrontOfTorso": false,
+            "leftArmInFrontOfTorso": true,
+            "propBehindTorso": true,
             "rightArmInFrontOfTorso": true,
             "useThreeEmotions": true,
             "altViewMode": "segmented_sheet"
@@ -4126,7 +4131,7 @@ window.MONSTER_DATABASE = {
         "useThreeEmotions": true,
         "altViewMode": "segmented_sheet",
         "light": {
-          "attachTo": "prop",
+          "attachTo": "leftArm",
           "x": 475,
           "y": 744,
           "glowRadius": 155,
@@ -4339,7 +4344,8 @@ window.MONSTER_DATABASE = {
                 "usePropLayer": true,
                 "propPendulumSwing": false,
                 "headInFrontOfTorso": true,
-                "leftArmInFrontOfTorso": false,
+                "leftArmInFrontOfTorso": true,
+                "propBehindTorso": true,
                 "rightArmInFrontOfTorso": true,
                 "useThreeEmotions": true,
                 "altViewMode": "segmented_sheet"
@@ -4722,7 +4728,7 @@ window.MONSTER_DATABASE = {
             "useThreeEmotions": true,
             "altViewMode": "segmented_sheet",
             "light": {
-              "attachTo": "prop",
+              "attachTo": "leftArm",
               "x": 475,
               "y": 744,
               "glowRadius": 155,
@@ -6316,8 +6322,25 @@ window.MonsterRigPlayer = (function createRuntimeMonsterRigPlayer() {
                                 rightArm: { x: p.rightArm.x + swayX, y: p.rightArm.y - breath * 4.2 + eTY, rot: rArmRot, scaleX: p.rightArm.scale, scaleY: p.rightArm.scale, pivotX: p.rightArm.pivotX, pivotY: p.rightArm.pivotY },
                                 leftArm: { x: p.leftArm.x + swayX, y: p.leftArm.y - breath * 4.2 + eTY, rot: lArmRot, scaleX: p.leftArm.scale, scaleY: p.leftArm.scale, pivotX: p.leftArm.pivotX, pivotY: p.leftArm.pivotY }
                             };
-                            const dxP = p.prop.x - p.leftArm.x, dyP = p.prop.y - p.leftArm.y, cosL = Math.cos(lArmRot - p.leftArm.rot * deg), sinL = Math.sin(lArmRot - p.leftArm.rot * deg);
-                            tr.prop = { x: tr.leftArm.x + (dxP * cosL - dyP * sinL) * p.leftArm.scale, y: tr.leftArm.y + (dxP * sinL + dyP * cosL) * p.leftArm.scale, rot: p.prop.rot * deg + (vcfg.propPendulumSwing ? memLantern : lArmRot), scaleX: p.prop.scale, scaleY: p.prop.scale, pivotX: p.prop.pivotX, pivotY: p.prop.pivotY };
+                            if (vcfg.propBehindTorso) {
+                                const dxT = p.prop.x - p.torso.x, dyT = p.prop.y - p.torso.y;
+                                const dTorsoRot = tr.torso.rot - p.torso.rot * deg;
+                                const cosT = Math.cos(dTorsoRot), sinT = Math.sin(dTorsoRot);
+                                const sxT = tr.torso.scaleX / Math.max(0.01, p.torso.scale);
+                                const syT = tr.torso.scaleY / Math.max(0.01, p.torso.scale);
+                                tr.prop = {
+                                    x: tr.torso.x + (dxT * cosT - dyT * sinT) * sxT,
+                                    y: tr.torso.y + (dxT * sinT + dyT * cosT) * syT,
+                                    rot: p.prop.rot * deg + dTorsoRot,
+                                    scaleX: p.prop.scale,
+                                    scaleY: p.prop.scale,
+                                    pivotX: p.prop.pivotX,
+                                    pivotY: p.prop.pivotY
+                                };
+                            } else {
+                                const dxP = p.prop.x - p.leftArm.x, dyP = p.prop.y - p.leftArm.y, cosL = Math.cos(lArmRot - p.leftArm.rot * deg), sinL = Math.sin(lArmRot - p.leftArm.rot * deg);
+                                tr.prop = { x: tr.leftArm.x + (dxP * cosL - dyP * sinL) * p.leftArm.scale, y: tr.leftArm.y + (dxP * sinL + dyP * cosL) * p.leftArm.scale, rot: p.prop.rot * deg + (vcfg.propPendulumSwing ? memLantern : lArmRot), scaleX: p.prop.scale, scaleY: p.prop.scale, pivotX: p.prop.pivotX, pivotY: p.prop.pivotY };
+                            }
                             const allow3Emo = vcfg.useThreeEmotions !== false;
                             const hk = (allow3Emo && memEmo === 'happy' && bank.head_happy && bank.head_happy.hasPixels) ? 'head_happy' : ((allow3Emo && memEmo === 'angry' && bank.head_angry && bank.head_angry.hasPixels) ? 'head_angry' : 'head');
                             const hp = p[hk] || p.head;
@@ -6400,14 +6423,15 @@ window.MonsterRigPlayer = (function createRuntimeMonsterRigPlayer() {
                                     else { trR.y -= Math.max(0, stepSwing) * 18; trL.y -= Math.max(0, -stepSwing) * 18; }
                                     drawP('rightLeg', trR); drawP('leftLeg', trL);
                                 } else { drawP('legs', tr.legs); }
+                                if (vcfg.usePropLayer && vcfg.propBehindTorso) drawP('prop', tr.prop);
                                 if (!vcfg.rightArmInFrontOfTorso) drawP('rightArm', tr.rightArm);
-                                if (!vcfg.leftArmInFrontOfTorso) { if (vcfg.usePropLayer) drawP('prop', tr.prop); drawP('leftArm', tr.leftArm); }
+                                if (!vcfg.leftArmInFrontOfTorso) { if (vcfg.usePropLayer && !vcfg.propBehindTorso) drawP('prop', tr.prop); drawP('leftArm', tr.leftArm); }
                                 drawZ('behind_torso'); if (vcfg.headInFrontOfTorso === false) drawP(hk, tr.head);
                                 drawP('torso', tr.torso); drawZ('over_torso');
                                 if (vcfg.headInFrontOfTorso !== false) drawP(hk, tr.head);
                                 drawZ('over_head');
                                 if (vcfg.rightArmInFrontOfTorso) drawP('rightArm', tr.rightArm);
-                                if (vcfg.leftArmInFrontOfTorso) { if (vcfg.usePropLayer) drawP('prop', tr.prop); drawP('leftArm', tr.leftArm); }
+                                if (vcfg.leftArmInFrontOfTorso) { if (vcfg.usePropLayer && !vcfg.propBehindTorso) drawP('prop', tr.prop); drawP('leftArm', tr.leftArm); }
                                 drawZ('over_arms');
                                 tg.restore();
                             };
